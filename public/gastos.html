@@ -1120,7 +1120,7 @@
                 </div>
                 <div class="card-body">
                     <div class="filter-bar">
-                        <input type="month" id="filterMonth" class="filter-select" onchange="loadExpenses()">
+                        <input type="month" id="filterMonth" class="filter-select" onchange="selectMonth()">
                     </div>
                 </div>
                 <div class="card-body">
@@ -1173,16 +1173,19 @@
     </div>
 
     <script>
-        const API_URL = 'https://restaurante-8cji.onrender.com/api';
+        const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
         let currentUser = null;
         let expenseItems = [];
         let currentEditItems = [];
-        let allExpenses = [];
-        let filteredExpenses = [];
 
-        // ===== Paginación infinita (20 en 20) =====
+        // ===== Gastos: paginación en el servidor (20 en 20 con scroll infinito) =====
         const PAGE_SIZE_GASTOS = 20;
-        let gastosRenderizados = 0;
+        let listaGastos = [];           // registros recibidos (todas las páginas cargadas)
+        let paginaGastos = 0;           // última página cargada
+        let totalGastosServidor = 0;    // total de registros del filtro actual
+        let cargandoGastos = false;
+        let filtrosGastos = '';         // query string de los filtros activos
+        let solicitudGastos = 0;        // token anti-carrera entre aplicaciones de filtros
         let observerGastos = null;
 
         window.addEventListener('DOMContentLoaded', async () => {
@@ -1411,27 +1414,9 @@
                 Swal.fire({ icon: (('Error al registrar los gastos').toLowerCase().includes("error") || ('Error al registrar los gastos').toLowerCase().includes("falla") || ('Error al registrar los gastos').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Error al registrar los gastos', timer: 3000, showConfirmButton: false });
             }
         });
-        async function loadExpenses() {
-            const token = localStorage.getItem('token');
-
-            // Siempre hacer fetch fresco para mantener datos actualizados
-            try {
-                const response = await fetch(`${API_URL}/expenses?userId=${currentUser._id}&limit=50000`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    allExpenses = data.data;
-                    // Actualizar caché
-                    if (window.dataCache) window.dataCache.gastos = data.data;
-                    console.log(`✅ Total gastos cargados: ${allExpenses.length}`);
-                    applyFilters();
-                }
-            } catch (error) {
-                console.error('Error:', error);
-            }
+        // ===== Filtros → consulta al servidor =====
+        function loadExpenses() {
+            return applyFilters();
         }
 
         function selectMonth() {
@@ -1450,65 +1435,98 @@
             applyFilters();
         }
 
-        function applyFilters() {
+        async function applyFilters() {
+            const params = new URLSearchParams();
             const fechaDesdeValue = document.getElementById('filterFechaDesde').value;
             const fechaHastaValue = document.getElementById('filterFechaHasta').value;
 
-            console.log('🔍 Aplicando filtros:');
-            console.log('  - Fecha desde:', fechaDesdeValue || 'Sin filtro');
-            console.log('  - Fecha hasta:', fechaHastaValue || 'Sin filtro');
+            if (fechaDesdeValue) params.set('fechaDesde', new Date(fechaDesdeValue + 'T00:00:00').toISOString());
+            if (fechaHastaValue) params.set('fechaHasta', new Date(fechaHastaValue + 'T23:59:59.999').toISOString());
 
-            let fechaDesde = null;
-            let fechaHasta = null;
+            filtrosGastos = params.toString();
+            console.log('🔍 Aplicando filtros:', filtrosGastos || '(sin filtros)');
 
-            if (fechaDesdeValue) {
-                fechaDesde = new Date(fechaDesdeValue + 'T00:00:00');
-            }
+            solicitudGastos++;
+            const miSolicitud = solicitudGastos;
 
-            if (fechaHastaValue) {
-                fechaHasta = new Date(fechaHastaValue + 'T23:59:59.999');
-            }
+            listaGastos = [];
+            paginaGastos = 0;
+            totalGastosServidor = 0;
+            cargandoGastos = false;
+            reiniciarListaGastosUI();
 
-
-            filteredExpenses = allExpenses.filter(expense => {
-                const expenseDate = new Date(expense.fecha);
-
-                let dateMatch = true;
-
-                if (fechaDesde && fechaHasta) {
-                    dateMatch = expenseDate >= fechaDesde && expenseDate <= fechaHasta;
-                } else if (fechaDesde) {
-                    dateMatch = expenseDate >= fechaDesde;
-                } else if (fechaHasta) {
-                    dateMatch = expenseDate <= fechaHasta;
-                }
-
-                return dateMatch;
-            });
-
-            console.log(`✅ Gastos filtrados: ${filteredExpenses.length} de ${allExpenses.length}`);
-
-            updateStatistics();
-            displayExpenses(filteredExpenses);
+            await Promise.all([
+                cargarStatsGastos(miSolicitud),
+                cargarPaginaGastos(1, miSolicitud)
+            ]);
         }
 
-        function updateStatistics() {
-            const totalRegistros = filteredExpenses.length;
-            const totalGastos = filteredExpenses.reduce((sum, expense) => sum + expense.gastos.length, 0);
-            const montoTotal = filteredExpenses.reduce((sum, expense) => sum + expense.total, 0);
+        async function cargarStatsGastos(miSolicitud) {
+            const token = localStorage.getItem('token');
+            try {
+                const sufijo = filtrosGastos ? '?' + filtrosGastos : '';
+                const response = await fetch(`${API_URL}/expenses/stats/summary${sufijo}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (miSolicitud !== solicitudGastos) return; // respuesta obsoleta
+                if (!data.success) throw new Error(data.message || 'Error al cargar el resumen');
 
-            // Calcular total de transferencias
-            const totalTransferencias = filteredExpenses.reduce((sum, expense) => {
-                const transferencias = expense.gastos
-                    .filter(gasto => gasto.metodoPago === 'transferencia')
-                    .reduce((subSum, gasto) => subSum + gasto.monto, 0);
-                return sum + transferencias;
-            }, 0);
+                actualizarEstadisticasGastos(data.data);
+            } catch (error) {
+                if (miSolicitud === solicitudGastos) console.error('Error al cargar resumen:', error);
+            }
+        }
 
-            document.getElementById('statTotalRegistros').textContent = totalRegistros;
-            document.getElementById('statTotalGastos').textContent = totalGastos;
-            document.getElementById('statMontoTotal').textContent = `$${montoTotal.toLocaleString('es-CO')}`;
-            document.getElementById('statTotalTransferencias').textContent = `$${totalTransferencias.toLocaleString('es-CO')}`;
+        async function cargarPaginaGastos(page, miSolicitud = solicitudGastos) {
+            if (miSolicitud !== solicitudGastos) return; // solicitud obsoleta
+            if (cargandoGastos) return;                  // ya hay una página en curso
+            if (page > 1 && listaGastos.length >= totalGastosServidor) return; // sin más páginas
+
+            cargandoGastos = true;
+            const token = localStorage.getItem('token');
+            let hayMas = false;
+
+            try {
+                const params = new URLSearchParams(filtrosGastos);
+                params.set('page', page);
+                params.set('limit', PAGE_SIZE_GASTOS);
+
+                const response = await fetch(`${API_URL}/expenses?${params}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+
+                if (miSolicitud !== solicitudGastos) return; // llega tarde: la nueva solicitud manda
+                if (!data.success) throw new Error(data.message || 'Error al cargar gastos');
+
+                paginaGastos = page;
+                totalGastosServidor = data.total || 0;
+                appendGastosALista(data.data || []);
+                actualizarEstadoGastos();
+
+                hayMas = listaGastos.length < totalGastosServidor;
+            } catch (error) {
+                if (miSolicitud === solicitudGastos) {
+                    console.error('Error:', error);
+                    if (page === 1) mostrarErrorGastos();
+                }
+            } finally {
+                if (miSolicitud === solicitudGastos) cargandoGastos = false;
+            }
+
+            // Si el sentinel sigue visible (pantalla grande/pocos elementos), traer la siguiente ya
+            if (hayMas && miSolicitud === solicitudGastos && sentinelGastosVisible()) {
+                cargarPaginaGastos(page + 1, miSolicitud);
+            }
+        }
+
+        function actualizarEstadisticasGastos(data) {
+            if (!data) return;
+            document.getElementById('statTotalRegistros').textContent = data.totalRegistros || 0;
+            document.getElementById('statTotalGastos').textContent = data.totalGastosCount || 0;
+            document.getElementById('statMontoTotal').textContent = `$${Number(data.montoTotal || 0).toLocaleString('es-CO')}`;
+            document.getElementById('statTotalTransferencias').textContent = `$${Number(data.totalTransferencias || 0).toLocaleString('es-CO')}`;
         }
 
 
@@ -1575,37 +1593,73 @@
     `;
         }
 
+        function sentinelGastosVisible() {
+            const sentinel = document.getElementById('expensesListSentinel');
+            return !!sentinel && sentinel.getBoundingClientRect().top < window.innerHeight + 600;
+        }
+
+        function reiniciarListaGastosUI() {
+            const list = document.getElementById('expensesList');
+            if (list) {
+                list.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">⏳</div>
+                <p>Cargando gastos...</p>
+            </div>
+        `;
+            }
+            initInfiniteScrollGastos();
+            actualizarEstadoGastos();
+        }
+
+        function mostrarErrorGastos() {
+            const list = document.getElementById('expensesList');
+            if (list) {
+                list.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">⚠️</div>
+                <p>No se pudieron cargar los gastos. Intenta de nuevo.</p>
+            </div>
+        `;
+            }
+        }
+
+        function mostrarEstadosVaciosGastos() {
+            const list = document.getElementById('expensesList');
+            if (list) {
+                list.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <p>No hay gastos registrados en este período</p>
+            </div>
+        `;
+            }
+        }
+
+        function appendGastosALista(nuevos) {
+            if (!nuevos || nuevos.length === 0) {
+                if (listaGastos.length === 0) mostrarEstadosVaciosGastos();
+                return;
+            }
+
+            const list = document.getElementById('expensesList');
+            if (listaGastos.length === 0) list.innerHTML = '';
+            list.insertAdjacentHTML('beforeend', nuevos.map(renderExpenseCard).join(''));
+            listaGastos.push(...nuevos);
+        }
+
         function actualizarEstadoGastos() {
             const el = document.getElementById('expensesListStatus');
             if (!el) return;
-            if (filteredExpenses.length === 0) {
+
+            if (totalGastosServidor === 0) {
                 el.textContent = '';
                 return;
             }
-            el.innerHTML = gastosRenderizados >= filteredExpenses.length
-                ? `✅ Has llegado al final · ${filteredExpenses.length} registro(s)`
-                : `Mostrando <strong>${gastosRenderizados}</strong> de <strong>${filteredExpenses.length}</strong> registros · sigue bajando para ver más`;
-        }
 
-        function appendExpenses() {
-            const list = document.getElementById('expensesList');
-            if (gastosRenderizados >= filteredExpenses.length) {
-                actualizarEstadoGastos();
-                return;
-            }
-
-            const next = filteredExpenses.slice(gastosRenderizados, gastosRenderizados + PAGE_SIZE_GASTOS);
-            list.insertAdjacentHTML('beforeend', next.map(renderExpenseCard).join(''));
-            gastosRenderizados += next.length;
-            actualizarEstadoGastos();
-
-            // Si el sentinel sigue visible (pantalla grande/pocos elementos), cargar el siguiente lote
-            if (gastosRenderizados < filteredExpenses.length) {
-                const sentinel = document.getElementById('expensesListSentinel');
-                if (sentinel && sentinel.getBoundingClientRect().top < window.innerHeight + 600) {
-                    appendExpenses();
-                }
-            }
+            el.innerHTML = listaGastos.length >= totalGastosServidor
+                ? `✅ Has llegado al final · ${totalGastosServidor} registro(s)`
+                : `Mostrando <strong>${listaGastos.length}</strong> de <strong>${totalGastosServidor}</strong> registros · sigue bajando para ver más`;
         }
 
         function initInfiniteScrollGastos() {
@@ -1613,30 +1667,12 @@
             const sentinel = document.getElementById('expensesListSentinel');
             if (sentinel && 'IntersectionObserver' in window) {
                 observerGastos = new IntersectionObserver(() => {
-                    if (gastosRenderizados < filteredExpenses.length) appendExpenses();
+                    if (!cargandoGastos && listaGastos.length < totalGastosServidor) {
+                        cargarPaginaGastos(paginaGastos + 1);
+                    }
                 }, { rootMargin: '600px 0px' });
                 observerGastos.observe(sentinel);
             }
-        }
-
-        function displayExpenses(expenses) {
-            const list = document.getElementById('expensesList');
-            gastosRenderizados = 0;
-            list.innerHTML = '';
-
-            if (expenses.length === 0) {
-                list.innerHTML = `
-            <div class="empty-state">
-                <div class="empty-icon">📋</div>
-                <p>No hay gastos registrados en este período</p>
-            </div>
-        `;
-                actualizarEstadoGastos();
-                return;
-            }
-
-            appendExpenses();
-            initInfiniteScrollGastos();
         }
 
 

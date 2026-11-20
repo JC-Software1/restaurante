@@ -9,6 +9,7 @@ const { checkPermission } = require('../middleware/permissions');
 const { notifyOrderStatusChange } = require('../services/pushNotification'); // ✅ Push notifications
 const { notifyMandaoStatusChange } = require('../services/mandaoIntegration'); // ✅ Integración Mandao
 const Mesa = require('../models/Mesa'); // ✅ Auto-crear mesas
+const { computeReportStats, ventanaAnterior } = require('../services/reportStats');
 
 // ✅ FUNCIÓN PARA DESCONTAR STOCK DE ALIMENTOS
 async function descontarStockAlimentos(items, userId, ignorarStock = false) {
@@ -235,6 +236,37 @@ function normalizeText(text) {
     .trim();
 }
 
+// ✅ Filtros compartidos entre GET / y GET /report-stats para que los totales
+// del servidor coincidan exactamente con la lista paginada
+function buildReportQuery(params) {
+  const { estado, fechaDesde, fechaHasta, producto } = params;
+  const query = {};
+
+  if (estado) query.estado = estado;
+
+  if (producto) {
+    if (/^[0-9a-fA-F]{24}$/.test(producto)) {
+      query['items.producto'] = new mongoose.Types.ObjectId(producto);
+    } else {
+      const escaped = producto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query['items.nombreProducto'] = { $regex: escaped, $options: 'i' };
+    }
+  }
+
+  const createdAt = {};
+  if (fechaDesde) {
+    const d = new Date(fechaDesde);
+    if (!isNaN(d.getTime())) createdAt.$gte = d;
+  }
+  if (fechaHasta) {
+    const d = new Date(fechaHasta);
+    if (!isNaN(d.getTime())) createdAt.$lte = d;
+  }
+  if (createdAt.$gte || createdAt.$lte) query.createdAt = createdAt;
+
+  return query;
+}
+
 // ⭐ RUTA PÚBLICA - Sin protect
 router.get('/mesa/:numeroMesa', async (req, res) => {
   try {
@@ -437,6 +469,10 @@ router.get('/', protect, checkPermission('verPedidos'), async (req, res) => {
       mes.setMonth(mes.getMonth() - 1);
       query.createdAt = { $gte: mes };
     }
+
+    // ✅ Reportes: rango de fechas explícito + filtro por producto (el rango
+    // explícito prevalece sobre el atajo fecha=hoy/semana/mes)
+    Object.assign(query, buildReportQuery(req.query));
 
     // ✅ OPTIMIZACIÓN: Usar proyección en lugar de populate
     let ordersQuery = Order.find(query, {
@@ -737,6 +773,107 @@ router.get('/stats/productos-mas-vendidos', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error al obtener productos más vendidos',
+      error: error.message
+    });
+  }
+});
+
+// ✅ Estadísticas de reportes calculadas en el servidor: totales, cambios vs
+// período anterior, gráficos (semanas/categorías/comparación) y ranking.
+// Devuelve JSON pequeño para que el navegador NO descargue todos los pedidos.
+router.get('/report-stats', protect, checkPermission('verPedidos'), async (req, res) => {
+  try {
+    const { fechaDesde, fechaHasta } = req.query;
+
+    let desde = null;
+    let hasta = null;
+    if (fechaDesde) {
+      const d = new Date(fechaDesde);
+      if (!isNaN(d.getTime())) desde = d;
+    }
+    if (fechaHasta) {
+      const d = new Date(fechaHasta);
+      if (!isNaN(d.getTime())) hasta = d;
+    }
+
+    const query = { userId: { $in: req.userIdsRestaurante }, ...buildReportQuery(req.query) };
+
+    // Pedidos del período con proyección ligera (sin pagos/facturación/etc.)
+    const orders = await Order.find(query, {
+      createdAt: 1,
+      estado: 1,
+      total: 1,
+      metodoPago: 1,
+      items: 1
+    }).sort({ createdAt: -1 }).lean();
+
+    // Normalizar items con productoInfo (misma lógica que GET /)
+    const productIds = new Set();
+    orders.forEach(order => {
+      order.items.forEach(item => {
+        if (item.producto) productIds.add(item.producto);
+      });
+    });
+
+    const productsMap = new Map();
+    if (productIds.size > 0) {
+      const products = await Product.find(
+        { _id: { $in: Array.from(productIds) } },
+        'nombre categoria'
+      ).lean();
+      products.forEach(p => productsMap.set(p._id.toString(), p));
+    }
+
+    const ordersNormalizados = orders.map(order => ({
+      ...order,
+      items: order.items.map(item => {
+        if (item.producto) {
+          const product = productsMap.get(item.producto.toString());
+          return {
+            ...item,
+            productoInfo: {
+              nombre: product ? product.nombre : 'Producto eliminado',
+              categoria: product ? product.categoria : 'Sin categoría'
+            }
+          };
+        }
+        return {
+          ...item,
+          productoInfo: {
+            nombre: item.nombreProducto || 'Producto eliminado',
+            categoria: item.categoriaProducto || 'Sin categoría'
+          }
+        };
+      })
+    }));
+
+    // Ventana anterior (solo fechas del período actual, sin filtros de
+    // estado/producto — igual que el cálculo que hacía el cliente)
+    let prevOrders = [];
+    if (desde && hasta) {
+      const vent = ventanaAnterior(desde, hasta);
+      prevOrders = await Order.find(
+        {
+          userId: { $in: req.userIdsRestaurante },
+          createdAt: { $gte: vent.start, $lte: vent.end }
+        },
+        { createdAt: 1, estado: 1, total: 1 }
+      ).lean();
+    }
+
+    const data = computeReportStats({
+      orders: ordersNormalizados,
+      prevOrders,
+      desde,
+      hasta
+    });
+
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('❌ Error en report-stats:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener estadísticas de reportes',
       error: error.message
     });
   }

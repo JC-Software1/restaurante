@@ -1596,15 +1596,18 @@
     </div>
 
     <script>
-        const API_URL = 'https://restaurante-8cji.onrender.com/api';
+        const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
         let currentUser = null;
-        let allOrders = [];
-        let filteredOrders = [];
 
-        // ===== Paginación infinita (20 en 20) =====
+        // ===== Pedidos: paginación en el servidor (20 en 20 con scroll infinito) =====
         const PAGE_SIZE_LISTAS = 20;
-        let cardsRenderizados = 0;
-        let tablaRenderizados = 0;
+        let listaPedidos = [];          // pedidos recibidos (todas las páginas cargadas)
+        let paginaPedidos = 0;          // última página cargada
+        let totalPedidosServidor = 0;   // total de pedidos del filtro actual
+        let cargandoPagina = false;
+        let statsReportes = null;       // payload de /orders/report-stats
+        let filtrosQuery = '';          // query string de los filtros activos
+        let solicitudId = 0;            // token anti-carrera entre aplicaciones de filtros
         let observerCards = null;
         let observerTabla = null;
         let allProducts = [];
@@ -1672,7 +1675,7 @@
 
                 setDefaultDates();
                 await loadProducts();
-                await loadOrders();
+                await applyFilters();
             } catch (error) {
                 console.error('❌ Error de red:', error);
                 Swal.fire({ icon: (('Error de conexión. Recargue la página.').toLowerCase().includes("error") || ('Error de conexión. Recargue la página.').toLowerCase().includes("falla") || ('Error de conexión. Recargue la página.').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Error de conexión. Recargue la página.', timer: 3000, showConfirmButton: false });
@@ -1798,151 +1801,241 @@
             }
         }
 
-        async function loadOrders() {
+        // ===== Filtros → consulta al servidor =====
+        function construirParamsFiltros() {
+            const params = new URLSearchParams();
+            const fechaDesdeValue = document.getElementById('fechaDesde').value;
+            const fechaHastaValue = document.getElementById('fechaHasta').value;
+            const estado = document.getElementById('filterEstado').value;
+            const producto = document.getElementById('filterProducto').value;
+
+            if (fechaDesdeValue) params.set('fechaDesde', new Date(fechaDesdeValue + 'T00:00:00').toISOString());
+            if (fechaHastaValue) params.set('fechaHasta', new Date(fechaHastaValue + 'T23:59:59.999').toISOString());
+            if (estado) params.set('estado', estado);
+            if (producto) params.set('producto', producto);
+
+            return params;
+        }
+
+        async function applyFilters() {
+            filtrosQuery = construirParamsFiltros().toString();
+
+            console.log('🔎 Aplicando filtros:', filtrosQuery || '(sin filtros)');
+
+            solicitudId++;
+            const miSolicitud = solicitudId;
+
+            listaPedidos = [];
+            paginaPedidos = 0;
+            totalPedidosServidor = 0;
+            cargandoPagina = false;
+            statsReportes = null;
+            reiniciarListasUI();
+
+            await Promise.all([
+                cargarStatsReportes(miSolicitud),
+                cargarPaginaPedidos(1, miSolicitud)
+            ]);
+        }
+
+        async function cargarStatsReportes(miSolicitud) {
             const token = localStorage.getItem('token');
             try {
-                console.log('🔍 Cargando pedidos para userId:', currentUser._id);
+                const response = await fetch(`${API_URL}/orders/report-stats${filtrosQuery ? '?' + filtrosQuery : ''}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (miSolicitud !== solicitudId) return; // respuesta obsoleta
+                if (!data.success) throw new Error(data.message || 'Error al cargar estadísticas');
 
-                const response = await fetch(`${API_URL}/orders?userId=${currentUser._id}&limit=2000`, {
+                statsReportes = data.data;
+                updateStatistics(statsReportes);
+                updateSalesChart(statsReportes.ventasPorSemana);
+                updateCategoryChart(statsReportes.categorias);
+                updateComparisonChart(statsReportes.comparacion);
+                updateProductsRanking();
+            } catch (error) {
+                if (miSolicitud === solicitudId) console.error('❌ Error al cargar estadísticas:', error);
+            }
+        }
+
+        async function cargarPaginaPedidos(page, miSolicitud = solicitudId) {
+            if (miSolicitud !== solicitudId) return; // solicitud obsoleta
+            if (cargandoPagina) return;               // ya hay una página en curso
+            if (page > 1 && listaPedidos.length >= totalPedidosServidor) return; // sin más páginas
+
+            cargandoPagina = true;
+            const token = localStorage.getItem('token');
+            let hayMas = false;
+
+            try {
+                const params = new URLSearchParams(filtrosQuery);
+                params.set('page', page);
+                params.set('limit', PAGE_SIZE_LISTAS);
+
+                const response = await fetch(`${API_URL}/orders?${params}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await response.json();
 
-                console.log('📦 Respuesta del servidor:', data);
+                if (miSolicitud !== solicitudId) return; // llega tarde: la nueva solicitud manda
+                if (!data.success) throw new Error(data.message || 'Error al cargar pedidos');
 
-                if (data.success) {
-                    allOrders = data.data;
-                    console.log(`✅ Total de pedidos cargados: ${allOrders.length}`);
+                paginaPedidos = page;
+                totalPedidosServidor = data.total || 0;
+                appendPedidosAListas(data.data || []);
+                actualizarEstadosListas();
 
-                    // Mostrar fechas de los pedidos para debug
-                    allOrders.forEach((order, index) => {
-                        console.log(`Pedido ${index + 1}: Mesa ${order.mesa}, Fecha: ${new Date(order.createdAt).toLocaleString('es-CO')}, Estado: ${order.estado}`);
-                    });
-
-                    applyFilters();
-                }
+                hayMas = listaPedidos.length < totalPedidosServidor;
             } catch (error) {
-                console.error('❌ Error al cargar pedidos:', error);
+                if (miSolicitud === solicitudId) {
+                    console.error('❌ Error al cargar pedidos:', error);
+                    if (page === 1) mostrarErrorListas();
+                }
+            } finally {
+                if (miSolicitud === solicitudId) cargandoPagina = false;
+            }
+
+            // Si el sentinel sigue visible (pantalla grande/pocos elementos), traer la siguiente ya
+            if (hayMas && miSolicitud === solicitudId && sentinelVisible()) {
+                cargarPaginaPedidos(page + 1, miSolicitud);
             }
         }
 
-        function applyFilters() {
-            const fechaDesdeValue = document.getElementById('fechaDesde').value;
-            const fechaHastaValue = document.getElementById('fechaHasta').value;
+        function sentinelVisible() {
+            const limite = window.innerHeight + 600;
+            const a = document.getElementById('ordersCardsSentinel');
+            const b = document.getElementById('ordersTableSentinel');
+            return (!!a && a.getBoundingClientRect().top < limite) ||
+                   (!!b && b.getBoundingClientRect().top < limite);
+        }
 
-            console.log('🔎 Aplicando filtros:');
-            console.log('  - Fecha desde:', fechaDesdeValue || 'Sin filtro');
-            console.log('  - Fecha hasta:', fechaHastaValue || 'Sin filtro');
+        function reiniciarListasUI() {
+            const cards = document.getElementById('ordersCards');
+            const tbody = document.getElementById('ordersTableBody');
+            if (cards) {
+                cards.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">⏳</div>
+                <p>Cargando pedidos...</p>
+            </div>
+        `;
+            }
+            if (tbody) {
+                tbody.innerHTML = `
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <p>Cargando pedidos...</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            }
+            initInfiniteScroll();
+            actualizarEstadosListas();
+        }
 
-            // Crear fechas solo si existen valores
-            let fechaDesde = null;
-            let fechaHasta = null;
+        function mostrarErrorListas() {
+            const cards = document.getElementById('ordersCards');
+            const tbody = document.getElementById('ordersTableBody');
+            const mensaje = 'No se pudieron cargar los pedidos. Intenta de nuevo.';
+            if (cards) {
+                cards.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">⚠️</div>
+                <p>${mensaje}</p>
+            </div>
+        `;
+            }
+            if (tbody) {
+                tbody.innerHTML = `
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <p>${mensaje}</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            }
+        }
 
-            if (fechaDesdeValue) {
-                fechaDesde = new Date(fechaDesdeValue + 'T00:00:00');
+        function mostrarEstadosVacios() {
+            const cards = document.getElementById('ordersCards');
+            const tbody = document.getElementById('ordersTableBody');
+            if (cards) {
+                cards.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <p>No hay pedidos para mostrar en este período</p>
+            </div>
+        `;
+            }
+            if (tbody) {
+                tbody.innerHTML = `
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <div class="empty-icon">📋</div>
+                            <p>No hay pedidos para mostrar</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            }
+        }
+
+        function appendPedidosAListas(nuevos) {
+            if (!nuevos || nuevos.length === 0) {
+                if (listaPedidos.length === 0) mostrarEstadosVacios();
+                return;
             }
 
-            if (fechaHastaValue) {
-                fechaHasta = new Date(fechaHastaValue + 'T23:59:59.999');
+            const primeraCarga = listaPedidos.length === 0;
+            const cards = document.getElementById('ordersCards');
+            const tbody = document.getElementById('ordersTableBody');
+
+            if (primeraCarga) {
+                cards.innerHTML = '';
+                tbody.innerHTML = '';
             }
 
-            const estado = document.getElementById('filterEstado').value;
-            const producto = document.getElementById('filterProducto').value;
-
-            console.log('  - Estado:', estado || 'Todos');
-            console.log('  - Producto:', producto || 'Todos');
-
-            filteredOrders = allOrders.filter(order => {
-                const orderDate = new Date(order.createdAt);
-                // Si no hay fechas, mostrar todos los pedidos
-                let dateMatch = true;
-
-                if (fechaDesde && fechaHasta) {
-                    // Si ambas fechas están definidas
-                    dateMatch = orderDate >= fechaDesde && orderDate <= fechaHasta;
-                } else if (fechaDesde) {
-                    // Solo fecha desde
-                    dateMatch = orderDate >= fechaDesde;
-                } else if (fechaHasta) {
-                    // Solo fecha hasta
-                    dateMatch = orderDate <= fechaHasta;
-                }
-                const estadoMatch = !estado || order.estado === estado;
-
-                let productoMatch = !producto;
-                if (producto) {
-                    productoMatch = order.items.some(item => item.producto._id === producto);
-                }
-
-                // Debug para cada pedido
-                if (!dateMatch) {
-                    console.log(`❌ Pedido excluido por fecha: Mesa ${order.mesa}, Fecha: ${orderDate.toLocaleString('es-CO')}`);
-                }
-
-                return dateMatch && estadoMatch && productoMatch;
-            });
-
-            console.log(`✅ Pedidos filtrados: ${filteredOrders.length} de ${allOrders.length}`);
-
-            updateStatistics();
-            updateCharts();
-            updateProductsRanking();
-            displayOrders();
-            displayOrdersCards();
+            cards.insertAdjacentHTML('beforeend', nuevos.map(renderOrderCard).join(''));
+            tbody.insertAdjacentHTML('beforeend', nuevos.map(renderOrderRow).join(''));
+            listaPedidos.push(...nuevos);
         }
 
-        function updateCharts() {
-            updateSalesChart();
-            updateCategoryChart();
-            updateComparisonChart();
+        function actualizarEstadosListas() {
+            const elCards = document.getElementById('ordersCardsStatus');
+            const elTabla = document.getElementById('ordersTableStatus');
+            if (!elCards || !elTabla) return;
+
+            const total = totalPedidosServidor;
+            const mostrados = listaPedidos.length;
+
+            if (total === 0) {
+                elCards.textContent = '';
+                elTabla.textContent = '';
+                return;
+            }
+
+            const texto = mostrados >= total
+                ? `✅ Has llegado al final · ${total} pedido(s)`
+                : `Mostrando <strong>${mostrados}</strong> de <strong>${total}</strong> pedidos · sigue bajando para ver más`;
+
+            elCards.innerHTML = texto;
+            elTabla.innerHTML = texto;
         }
 
-        function getWeek(date) {
-            const d = new Date(date);
-            d.setHours(0, 0, 0, 0);
-            d.setDate(d.getDate() + 4 - (d.getDay() || 7));
-            const yearStart = new Date(d.getFullYear(), 0, 1);
-            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
-            return { year: d.getFullYear(), week: weekNo };
-        }
-
-        function getStartOfWeek(date) {
-            const d = new Date(date);
-            const day = d.getDay() || 7;
-            if (day !== 1) d.setHours(-24 * (day - 1));
-            return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
-        }
-
-        function updateSalesChart() {
+        function updateSalesChart(ventas) {
             const canvas = document.getElementById('salesChart');
             const ctx = canvas.getContext('2d');
-            
-            // Agrupar ventas por SEMANA
-            const salesByWeek = {};
-            filteredOrders.filter(o => o.estado !== 'cancelado').forEach(order => {
-                const date = new Date(order.createdAt);
-                const weekInfo = getWeek(date);
-                const weekKey = `${weekInfo.year}-W${weekInfo.week.toString().padStart(2, '0')}`;
-                
-                if (!salesByWeek[weekKey]) {
-                    salesByWeek[weekKey] = {
-                        total: 0,
-                        label: `Sem ${weekInfo.week} (${getStartOfWeek(date)})`
-                    };
-                }
-                salesByWeek[weekKey].total += Number(order.total || 0);
-            });
 
-            const sortedWeeks = Object.keys(salesByWeek).sort();
-            const labels = sortedWeeks.map(wk => salesByWeek[wk].label);
-            const dataDaily = sortedWeeks.map(wk => salesByWeek[wk].total);
-            
-            // Calcular datos acumulados
-            let runningTotal = 0;
-            const dataCumulative = dataDaily.map(value => {
-                runningTotal += value;
-                return runningTotal;
-            });
+            // Series calculadas en el servidor (semanas, diario y acumulado)
+            const labels = (ventas && ventas.labels) || [];
+            const dataDaily = (ventas && ventas.diario) || [];
+            const dataCumulative = (ventas && ventas.acumulado) || [];
 
             if (salesChart) salesChart.destroy();
 
@@ -2067,21 +2160,12 @@
             });
         }
 
-        function updateCategoryChart() {
+        function updateCategoryChart(categorias) {
             const ctx = document.getElementById('categoryChart').getContext('2d');
-            
-            const categoryStats = {};
-            filteredOrders.filter(o => o.estado !== 'cancelado').forEach(order => {
-                order.items.forEach(item => {
-                    const cat = (item.productoInfo && item.productoInfo.categoria) || 
-                                (item.producto && item.producto.categoria) || 
-                                item.categoriaProducto || 'Sin Categoría';
-                    categoryStats[cat] = (categoryStats[cat] || 0) + (item.precio * item.cantidad);
-                });
-            });
 
-            const labels = Object.keys(categoryStats);
-            const data = labels.map(l => categoryStats[l]);
+            // Montos por categoría calculados en el servidor
+            const labels = (categorias && categorias.labels) || [];
+            const data = (categorias && categorias.montos) || [];
 
             if (categoryChart) categoryChart.destroy();
 
@@ -2115,31 +2199,23 @@
             });
         }
 
-        function updateComparisonChart() {
-            const ctx = document.getElementById('comparisonChart').getContext('2d');
-            
-            // Obtener fechas para el período anterior
-            const fechaDesdeValue = document.getElementById('fechaDesde').value;
-            const fechaHastaValue = document.getElementById('fechaHasta').value;
-            
-            if (!fechaDesdeValue || !fechaHastaValue) return;
+        function updateComparisonChart(comparacion) {
+            const canvas = document.getElementById('comparisonChart');
+            const ctx = canvas.getContext('2d');
 
-            const fechaDesde = new Date(fechaDesdeValue + 'T00:00:00');
-            const fechaHasta = new Date(fechaHastaValue + 'T23:59:59.999');
-            const periodDiff = fechaHasta - fechaDesde;
-            
-            const prevDesde = new Date(fechaDesde.getTime() - periodDiff - 1000);
-            const prevHasta = new Date(fechaDesde.getTime() - 1000);
+            if (comparisonChart) {
+                comparisonChart.destroy();
+                comparisonChart = null;
+            }
 
-            const currentTotal = filteredOrders.filter(o => o.estado !== 'cancelado')
-                                             .reduce((sum, o) => sum + o.total, 0);
-            
-            const prevTotal = allOrders.filter(o => {
-                const d = new Date(o.createdAt);
-                return d >= prevDesde && d <= prevHasta && o.estado !== 'cancelado';
-            }).reduce((sum, o) => sum + o.total, 0);
+            // Sin fechas completas no hay período anterior que comparar
+            if (!comparacion) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
 
-            if (comparisonChart) comparisonChart.destroy();
+            const prevTotal = Number(comparacion.anterior || 0);
+            const currentTotal = Number(comparacion.actual || 0);
 
             comparisonChart = new Chart(ctx, {
                 type: 'bar',
@@ -2261,111 +2337,29 @@
     `;
         }
 
-        function actualizarEstadoCards() {
-            const el = document.getElementById('ordersCardsStatus');
-            if (!el) return;
-            if (filteredOrders.length === 0) {
-                el.textContent = '';
-                return;
-            }
-            el.innerHTML = cardsRenderizados >= filteredOrders.length
-                ? `✅ Has llegado al final · ${filteredOrders.length} pedido(s)`
-                : `Mostrando <strong>${cardsRenderizados}</strong> de <strong>${filteredOrders.length}</strong> pedidos · sigue bajando para ver más`;
-        }
+        function updateStatistics(stats) {
+            if (!stats || !stats.totales) return;
 
-        function appendOrdersCards() {
-            const container = document.getElementById('ordersCards');
-            if (cardsRenderizados >= filteredOrders.length) {
-                actualizarEstadoCards();
-                return;
-            }
-
-            const next = filteredOrders.slice(cardsRenderizados, cardsRenderizados + PAGE_SIZE_LISTAS);
-            container.insertAdjacentHTML('beforeend', next.map(renderOrderCard).join(''));
-            cardsRenderizados += next.length;
-            actualizarEstadoCards();
-
-            // Si el sentinel sigue visible (pantalla grande/pocos elementos), cargar el siguiente lote
-            if (cardsRenderizados < filteredOrders.length) {
-                const sentinel = document.getElementById('ordersCardsSentinel');
-                if (sentinel && sentinel.getBoundingClientRect().top < window.innerHeight + 600) {
-                    appendOrdersCards();
-                }
-            }
-        }
-
-        function displayOrdersCards() {
-            const container = document.getElementById('ordersCards');
-            cardsRenderizados = 0;
-            container.innerHTML = '';
-
-            if (filteredOrders.length === 0) {
-                container.innerHTML = `
-            <div class="empty-state">
-                <div class="empty-icon">📋</div>
-                <p>No hay pedidos para mostrar en este período</p>
-            </div>
-        `;
-                actualizarEstadoCards();
-                return;
-            }
-
-            appendOrdersCards();
-            initInfiniteScroll();
-        }
-
-        function updateStatistics() {
-            const totalPedidos = filteredOrders.length;
-            const totalIngresos = filteredOrders
-                .filter(o => o.estado !== 'cancelado')
-                .reduce((sum, order) => sum + order.total, 0);
-
-            const totalProductos = filteredOrders
-                .filter(o => o.estado !== 'cancelado')
-                .reduce((sum, order) => {
-                    return sum + order.items.reduce((itemSum, item) => itemSum + Number(item.cantidad || 0), 0);
-                }, 0);
-
-            const ticketPromedio = totalPedidos > 0 ? totalIngresos / totalPedidos : 0;
-
-            // Calcular total de transferencias
-            const pedidosTransferencia = filteredOrders.filter(o => o.estado !== 'cancelado' && o.metodoPago === 'transferencia');
-            const totalTransferencias = pedidosTransferencia.reduce((sum, order) => sum + order.total, 0);
+            const totalPedidos = stats.totalRegistros;
+            const totalIngresos = Number(stats.totales.totalIngresos || 0);
+            const totalProductos = Number(stats.totales.totalProductos || 0);
+            const ticketPromedio = Number(stats.totales.ticketPromedio || 0);
+            const totalTransferencias = Number(stats.totales.totalTransferencias || 0);
+            const pedidosTransferenciaCount = Number(stats.totales.pedidosTransferenciaCount || 0);
 
             document.getElementById('totalPedidos').textContent = totalPedidos;
             document.getElementById('totalIngresos').textContent = `$${totalIngresos.toLocaleString('es-CO')}`;
             document.getElementById('totalProductos').textContent = totalProductos;
             document.getElementById('ticketPromedio').textContent = `$${Math.round(ticketPromedio).toLocaleString('es-CO')}`;
             document.getElementById('totalTransferencias').textContent = `$${totalTransferencias.toLocaleString('es-CO')}`;
-            document.getElementById('changeTransferencias').textContent = `${pedidosTransferencia.length} pedidos`;
+            document.getElementById('changeTransferencias').textContent = `${pedidosTransferenciaCount} pedidos`;
 
+            // Cambios vs período anterior (calculados en el servidor)
+            const cambios = stats.cambios;
 
-            // Calcular cambios vs período anterior
-            const fechaDesdeVal = document.getElementById('fechaDesde').value;
-            const fechaHastaVal = document.getElementById('fechaHasta').value;
-
-            if (fechaDesdeVal && fechaHastaVal) {
-                const fechaDesde = new Date(fechaDesdeVal + 'T00:00:00');
-                const fechaHasta = new Date(fechaHastaVal + 'T23:59:59.999');
-                const periodDays = Math.ceil((fechaHasta - fechaDesde) / (1000 * 60 * 60 * 24)) + 1;
-
-                const previousStart = new Date(fechaDesde);
-                previousStart.setDate(previousStart.getDate() - periodDays);
-                const previousEnd = new Date(fechaDesde);
-                previousEnd.setDate(previousEnd.getDate() - 1);
-
-                const previousOrders = allOrders.filter(order => {
-                    const orderDate = new Date(order.createdAt);
-                    return orderDate >= previousStart && orderDate <= previousEnd;
-                });
-
-                const previousTotal = previousOrders.filter(o => o.estado !== 'cancelado')
-                    .reduce((sum, order) => sum + order.total, 0);
-
-                const changeIngresos = previousTotal > 0 ?
-                    ((totalIngresos - previousTotal) / previousTotal * 100).toFixed(1) : 0;
-                const changePedidos = previousOrders.length > 0 ?
-                    ((totalPedidos - previousOrders.length) / previousOrders.length * 100).toFixed(1) : 0;
+            if (cambios) {
+                const changeIngresos = cambios.ingresos;
+                const changePedidos = cambios.pedidos;
 
                 document.getElementById('changeIngresos').textContent =
                     `${changeIngresos >= 0 ? '+' : ''}${changeIngresos}% vs período anterior`;
@@ -2386,8 +2380,10 @@
 
         function updateProductsRanking() {
             const container = document.getElementById('productsRanking');
-            
-            if (filteredOrders.length === 0) {
+            const rankingCompleto = (statsReportes && statsReportes.ranking) || [];
+            const hayRegistros = statsReportes && statsReportes.totalRegistros > 0;
+
+            if (!hayRegistros) {
                 container.innerHTML = `
                     <div class="empty-state">
                         <div class="empty-icon">📊</div>
@@ -2397,31 +2393,7 @@
                 return;
             }
 
-            const productStats = {};
-            filteredOrders.filter(o => o.estado !== 'cancelado').forEach(order => {
-                order.items.forEach(item => {
-                    // Resolver ID del producto de forma robusta
-                    const pid = (item.producto && typeof item.producto === 'object' ? item.producto._id : item.producto) || 
-                                (item.productoInfo && item.productoInfo._id) || 
-                                item.nombreProducto || 
-                                'deleted';
-
-                    if (!productStats[pid]) {
-                        productStats[pid] = {
-                            nombre: (item.productoInfo && item.productoInfo.nombre) || (item.producto && item.producto.nombre) || item.nombreProducto || 'Producto',
-                            categoria: (item.productoInfo && item.productoInfo.categoria) || (item.producto && item.producto.categoria) || item.categoriaProducto || 'Categoría',
-                            cantidadTotal: 0,
-                            ingresosTotales: 0
-                        };
-                    }
-                    productStats[pid].cantidadTotal += Number(item.cantidad || 0);
-                    productStats[pid].ingresosTotales += (Number(item.precio || 0) * Number(item.cantidad || 0));
-                });
-            });
-
-            const ranking = Object.values(productStats)
-                .sort((a, b) => b.cantidadTotal - a.cantidadTotal)
-                .slice(0, 3); // Mostrar exactamente el Top 3
+            const ranking = rankingCompleto.slice(0, 3); // Mostrar exactamente el Top 3
 
             if (ranking.length === 0) {
                 container.innerHTML = `
@@ -2468,70 +2440,15 @@
         `;
         }
 
-        function actualizarEstadoTabla() {
-            const el = document.getElementById('ordersTableStatus');
-            if (!el) return;
-            if (filteredOrders.length === 0) {
-                el.textContent = '';
-                return;
-            }
-            el.innerHTML = tablaRenderizados >= filteredOrders.length
-                ? `✅ Has llegado al final · ${filteredOrders.length} pedido(s)`
-                : `Mostrando <strong>${tablaRenderizados}</strong> de <strong>${filteredOrders.length}</strong> pedidos · sigue bajando para ver más`;
-        }
-
-        function appendOrdersRows() {
-            const tbody = document.getElementById('ordersTableBody');
-            if (tablaRenderizados >= filteredOrders.length) {
-                actualizarEstadoTabla();
-                return;
-            }
-
-            const next = filteredOrders.slice(tablaRenderizados, tablaRenderizados + PAGE_SIZE_LISTAS);
-            tbody.insertAdjacentHTML('beforeend', next.map(renderOrderRow).join(''));
-            tablaRenderizados += next.length;
-            actualizarEstadoTabla();
-
-            // Si el sentinel sigue visible, cargar el siguiente lote
-            if (tablaRenderizados < filteredOrders.length) {
-                const sentinel = document.getElementById('ordersTableSentinel');
-                if (sentinel && sentinel.getBoundingClientRect().top < window.innerHeight + 600) {
-                    appendOrdersRows();
-                }
-            }
-        }
-
-        function displayOrders() {
-            const tbody = document.getElementById('ordersTableBody');
-            tablaRenderizados = 0;
-            tbody.innerHTML = '';
-
-            if (filteredOrders.length === 0) {
-                tbody.innerHTML = `
-                <tr>
-                    <td colspan="6">
-                        <div class="empty-state">
-                            <div class="empty-icon">📋</div>
-                            <p>No hay pedidos para mostrar</p>
-                        </div>
-                    </td>
-                </tr>
-            `;
-                actualizarEstadoTabla();
-                return;
-            }
-
-            appendOrdersRows();
-            initInfiniteScroll();
-        }
-
         // Observadores de scroll infinito (se crean una sola vez)
         function initInfiniteScroll() {
             if (!observerCards) {
                 const sentinelCards = document.getElementById('ordersCardsSentinel');
                 if (sentinelCards && 'IntersectionObserver' in window) {
                     observerCards = new IntersectionObserver(() => {
-                        if (cardsRenderizados < filteredOrders.length) appendOrdersCards();
+                        if (!cargandoPagina && listaPedidos.length < totalPedidosServidor) {
+                            cargarPaginaPedidos(paginaPedidos + 1);
+                        }
                     }, { rootMargin: '600px 0px' });
                     observerCards.observe(sentinelCards);
                 }
@@ -2541,43 +2458,76 @@
                 const sentinelTabla = document.getElementById('ordersTableSentinel');
                 if (sentinelTabla && 'IntersectionObserver' in window) {
                     observerTabla = new IntersectionObserver(() => {
-                        if (tablaRenderizados < filteredOrders.length) appendOrdersRows();
+                        if (!cargandoPagina && listaPedidos.length < totalPedidosServidor) {
+                            cargarPaginaPedidos(paginaPedidos + 1);
+                        }
                     }, { rootMargin: '600px 0px' });
                     observerTabla.observe(sentinelTabla);
                 }
             }
         }
 
-        function exportToCSV() {
-            if (filteredOrders.length === 0) {
-                Swal.fire({ icon: (('No hay datos para exportar').toLowerCase().includes("error") || ('No hay datos para exportar').toLowerCase().includes("falla") || ('No hay datos para exportar').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'No hay datos para exportar', timer: 3000, showConfirmButton: false });
+        async function exportToCSV() {
+            if (totalPedidosServidor === 0) {
+                Swal.fire({ icon: 'error', text: 'No hay datos para exportar', timer: 3000, showConfirmButton: false });
                 return;
             }
 
-            let csv = 'Fecha,Pedido,Mesa,Estado,Productos,Cantidad,Total\n';
+            const token = localStorage.getItem('token');
+            Swal.fire({ title: 'Exportando...', text: 'Descargando todos los pedidos del filtro actual', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-            filteredOrders.forEach(order => {
-                const fecha = new Date(order.createdAt).toLocaleString('es-CO');
-                const pedido = `#${order._id.slice(-6).toUpperCase()}`;
-                const productos = order.items.map(item =>
-                    `${item.producto.nombre} (x${item.cantidad})`
-                ).join(' | ');
-                const cantidadTotal = order.items.reduce((sum, item) => sum + item.cantidad, 0);
+            try {
+                // Recorrer TODAS las páginas del filtro actual (1000 por petición)
+                const todos = [];
+                let page = 1;
+                let pages = 1;
 
-                csv += `"${fecha}","${pedido}",${order.mesa},"${order.estado}","${productos}",${cantidadTotal},${order.total}\n`;
-            });
+                do {
+                    const params = new URLSearchParams(filtrosQuery);
+                    params.set('page', page);
+                    params.set('limit', 1000);
 
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            const url = URL.createObjectURL(blob);
+                    const response = await fetch(`${API_URL}/orders?${params}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const data = await response.json();
+                    if (!data.success) throw new Error(data.message || 'Error al exportar');
 
-            link.setAttribute('href', url);
-            link.setAttribute('download', `reporte_pedidos_${new Date().getTime()}.csv`);
-            link.style.visibility = 'hidden';
+                    todos.push(...(data.data || []));
+                    pages = data.pages || 1;
+                    page++;
+                } while (page <= pages && todos.length < 50000);
 
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+                let csv = 'Fecha,Pedido,Mesa,Estado,Productos,Cantidad,Total\n';
+
+                todos.forEach(order => {
+                    const fecha = new Date(order.createdAt).toLocaleString('es-CO');
+                    const pedido = `#${order._id.slice(-6).toUpperCase()}`;
+                    const productos = order.items.map(item =>
+                        `${(item.productoInfo && item.productoInfo.nombre) || item.nombreProducto || 'Producto'} (x${item.cantidad})`
+                    ).join(' | ');
+                    const cantidadTotal = order.items.reduce((sum, item) => sum + item.cantidad, 0);
+
+                    csv += `"${fecha}","${pedido}",${order.mesa},"${order.estado}","${productos}",${cantidadTotal},${order.total}\n`;
+                });
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+
+                link.setAttribute('href', url);
+                link.setAttribute('download', `reporte_pedidos_${new Date().getTime()}.csv`);
+                link.style.visibility = 'hidden';
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                Swal.close();
+            } catch (error) {
+                console.error('❌ Error al exportar CSV:', error);
+                Swal.fire({ icon: 'error', text: 'Error al exportar: ' + error.message, timer: 3000, showConfirmButton: false });
+            }
         }
 
         function printReport() {
@@ -2589,35 +2539,13 @@
             const body = document.getElementById('modalBody');
             modal.classList.add('active');
 
-            if (filteredOrders.length === 0) {
+            // Ranking completo calculado en el servidor (ordenado por cantidad)
+            const fullRanking = (statsReportes && statsReportes.ranking) || [];
+
+            if (fullRanking.length === 0) {
                 body.innerHTML = '<p style="text-align:center; padding:20px;">No hay datos para mostrar.</p>';
                 return;
             }
-
-            // Usar la misma lógica que el Top 3 pero para TODOS
-            const productStats = {};
-            filteredOrders.filter(o => o.estado !== 'cancelado').forEach(order => {
-                order.items.forEach(item => {
-                    const pid = (item.producto && typeof item.producto === 'object' ? item.producto._id : item.producto) || 
-                                (item.productoInfo && item.productoInfo._id) || 
-                                item.nombreProducto || 
-                                'deleted';
-
-                    if (!productStats[pid]) {
-                        productStats[pid] = {
-                            nombre: (item.productoInfo && item.productoInfo.nombre) || (item.producto && item.producto.nombre) || item.nombreProducto || 'Producto',
-                            categoria: (item.productoInfo && item.productoInfo.categoria) || (item.producto && item.producto.categoria) || item.categoriaProducto || 'Categoría',
-                            cantidadTotal: 0,
-                            ingresosTotales: 0
-                        };
-                    }
-                    productStats[pid].cantidadTotal += Number(item.cantidad || 0);
-                    productStats[pid].ingresosTotales += (Number(item.precio || 0) * Number(item.cantidad || 0));
-                });
-            });
-
-            const fullRanking = Object.values(productStats)
-                .sort((a, b) => b.cantidadTotal - a.cantidadTotal);
 
             let html = `
                 <div style="margin-bottom: 20px; font-size: 14px; color: #718096;">

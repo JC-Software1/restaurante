@@ -8,7 +8,7 @@ const { checkPermission } = require('../middleware/permissions');
 // Obtener todos los gastos del restaurante
 router.get('/', protect, checkPermission('verGastos'), async (req, res) => {
   try {
-    const { month, page = 1, limit = 50 } = req.query;
+    const { month, page = 1, limit = 50, fechaDesde, fechaHasta } = req.query;
     
     const pageNum = parseInt(page) || 1;
     const limitNum = Math.min(parseInt(limit) || 50, 100);
@@ -16,7 +16,19 @@ router.get('/', protect, checkPermission('verGastos'), async (req, res) => {
 
     let query = { userId: { $in: req.userIdsRestaurante } };
 
-    if (month) {
+    // ✅ Reportes: rango de fechas explícito (prevalece sobre el atajo month)
+    if (fechaDesde || fechaHasta) {
+      const rango = {};
+      if (fechaDesde) {
+        const d = new Date(fechaDesde);
+        if (!isNaN(d.getTime())) rango.$gte = d;
+      }
+      if (fechaHasta) {
+        const d = new Date(fechaHasta);
+        if (!isNaN(d.getTime())) rango.$lte = d;
+      }
+      if (rango.$gte || rango.$lte) query.fecha = rango;
+    } else if (month) {
       const [year, monthNum] = month.split('-');
       const startDate = new Date(year, monthNum - 1, 1);
       const endDate = new Date(year, monthNum, 0, 23, 59, 59);
@@ -172,39 +184,91 @@ router.delete('/:id', protect, checkPermission('eliminarGastos'), async (req, re
 
 router.get('/stats/summary', protect, async (req, res) => {
   try {
-    const { startDate, endDate } = req.query;
+    // Acepta startDate/endDate o fechaDesde/fechaHasta (mismos nombres que GET /)
+    const { startDate, endDate, fechaDesde, fechaHasta } = req.query;
+    const desde = startDate || fechaDesde;
+    const fin = endDate || fechaHasta;
     
     const query = { userId: { $in: req.userIdsRestaurante } };
     
-    if (startDate && endDate) {
-      query.fecha = {
-        $gte: new Date(startDate),
-        $lte: new Date(endDate)
-      };
+    if (desde || fin) {
+      const rango = {};
+      if (desde) {
+        const d = new Date(desde);
+        if (!isNaN(d.getTime())) rango.$gte = d;
+      }
+      if (fin) {
+        const d = new Date(fin);
+        if (!isNaN(d.getTime())) rango.$lte = d;
+      }
+      if (rango.$gte || rango.$lte) query.fecha = rango;
     }
 
+    // Dos facetas: registros (sin unwind, para montos por registro) y
+    // detalle gasto a gasto (para sumas de montos/método de pago)
     const result = await Expense.aggregate([
       { $match: query },
-      { $unwind: '$gastos' },
       {
-        $group: {
-          _id: null,
-          totalGastos: { $sum: '$gastos.monto' },
-          cantidadRegistros: { $addToSet: '$_id' },
-          cantidadGastos: { $sum: 1 }
+        $facet: {
+          registros: [
+            {
+              $group: {
+                _id: null,
+                totalRegistros: { $sum: 1 },
+                montoTotal: { $sum: '$total' }
+              }
+            }
+          ],
+          detalle: [
+            { $unwind: { path: '$gastos', preserveNullAndEmptyArrays: true } },
+            {
+              $group: {
+                _id: null,
+                totalGastos: { $sum: { $ifNull: ['$gastos.monto', 0] } },
+                cantidadGastos: { $sum: { $cond: [{ $ifNull: ['$gastos', false] }, 1, 0] } },
+                totalTransferencias: {
+                  $sum: {
+                    $cond: [
+                      { $eq: ['$gastos.metodoPago', 'transferencia'] },
+                      { $ifNull: ['$gastos.monto', 0] },
+                      0
+                    ]
+                  }
+                },
+                cantidadTransferencias: {
+                  $sum: { $cond: [{ $eq: ['$gastos.metodoPago', 'transferencia'] }, 1, 0] }
+                }
+              }
+            }
+          ]
         }
       }
     ]);
 
-    const data = result[0] || { totalGastos: 0, cantidadRegistros: [], cantidadGastos: 0 };
-    
+    const registros = (result[0] && result[0].registros && result[0].registros[0]) ||
+      { totalRegistros: 0, montoTotal: 0 };
+    const detalle = (result[0] && result[0].detalle && result[0].detalle[0]) ||
+      { totalGastos: 0, cantidadGastos: 0, totalTransferencias: 0, cantidadTransferencias: 0 };
+
+    const totalRegistros = registros.totalRegistros || 0;
+    const montoTotal = registros.montoTotal || 0;
+    const totalGastos = detalle.totalGastos || 0;
+    const cantidadGastos = detalle.cantidadGastos || 0;
+
     res.json({
       success: true,
       data: {
-        totalGastos: data.totalGastos,
-        cantidadRegistros: data.cantidadRegistros.length,
-        cantidadGastos: data.cantidadGastos,
-        promedioporRegistro: data.cantidadRegistros.length > 0 ? data.totalGastos / data.cantidadRegistros.length : 0
+        // Campos nuevos (los consume la página de gastos)
+        totalRegistros,
+        totalGastosCount: cantidadGastos,
+        montoTotal,
+        totalTransferencias: detalle.totalTransferencias || 0,
+        totalTransferenciasCount: detalle.cantidadTransferencias || 0,
+        // Campos originales (compatibilidad con consumidores existentes)
+        totalGastos,
+        cantidadRegistros: totalRegistros,
+        cantidadGastos,
+        promedioporRegistro: totalRegistros > 0 ? totalGastos / totalRegistros : 0
       }
     });
   } catch (error) {
