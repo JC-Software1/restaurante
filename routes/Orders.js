@@ -105,7 +105,7 @@ async function descontarStockAlimentos(items, userId, ignorarStock = false) {
               operaciones.push({
                 updateOne: {
                   filter: { _id: alimentoData._id },
-                  update: { $inc: { stock: -descontado } }
+                  update: { $inc: { stock: -descontado, usado: descontado } }
                 }
               });
               console.log(`📦 Descontando ${descontado} de "${alimentoData.nombre}" (ignorar stock)`);
@@ -120,7 +120,7 @@ async function descontarStockAlimentos(items, userId, ignorarStock = false) {
             operaciones.push({
               updateOne: {
                 filter: { _id: alimentoData._id },
-                update: { $inc: { stock: -cantidadADescontar } }
+                update: { $inc: { stock: -cantidadADescontar, usado: cantidadADescontar } }
               }
             });
             console.log(`📦 Descontando ${cantidadADescontar} de "${alimentoData.nombre}"`);
@@ -204,7 +204,7 @@ async function revertirStockAlimentos(items, userId) {
         operaciones.push({
           updateOne: {
             filter: { _id: alimentoData._id },
-            update: { $inc: { stock: cantidadADevolver } }
+            update: { $inc: { stock: cantidadADevolver, usado: -cantidadADevolver } }
           }
         });
         console.log(`📦 Devolviendo ${cantidadADevolver} a "${alimentoData.nombre}"`);

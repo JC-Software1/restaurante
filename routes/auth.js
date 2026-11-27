@@ -101,6 +101,8 @@ async function syncMandaoData(jcrtUserId, mandaoProducts, mandaoAlimentos) {
           userId: jcrtUserId,
           nombre: mAlimento.nombre,
           stock: mAlimento.stock || 0,
+          stockInicial: mAlimento.stockInicial ?? mAlimento.stock ?? 0,
+          usado: mAlimento.usado || 0,
           valor: mAlimento.costo || mAlimento.valor || 0, // Mandao podría usar 'costo'
           productos: productosVinculados
         });

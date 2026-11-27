@@ -2481,7 +2481,7 @@
                                     <span class="resumen-kpi-icon">📦</span>
                                 </div>
                                 <div class="resumen-kpi-value" id="resumenInicio">0</div>
-                                <div class="resumen-kpi-note">Stock registrado al crear o ajustar cada insumo</div>
+                                <div class="resumen-kpi-note">Stock al crear o ajustar manualmente cada insumo</div>
                             </div>
                             <div class="resumen-kpi usado" style="animation-delay:70ms;">
                                 <div class="resumen-kpi-top">
@@ -2489,7 +2489,7 @@
                                     <span class="resumen-kpi-icon">🔻</span>
                                 </div>
                                 <div class="resumen-kpi-value" id="resumenUsado">0</div>
-                                <div class="resumen-kpi-note">Descuentos por pedidos desde ese último ajuste</div>
+                                <div class="resumen-kpi-note">Solo pedidos que llevan este insumo desde el último ajuste</div>
                             </div>
                             <div class="resumen-kpi queda" style="animation-delay:140ms;">
                                 <div class="resumen-kpi-top">
@@ -2731,8 +2731,9 @@
             const detalle = inventario.map(a => {
                 const stock = Math.max(0, num(a.stock));
                 const declarado = Math.max(0, num(a.stockInicial));
-                const inicial = Math.max(declarado, stock);
-                const usadoItem = Math.max(0, round1(inicial - stock));
+                const usadoRegistrado = typeof a.usado === 'number' ? a.usado : declarado - stock;
+                const usadoItem = Math.max(0, round1(usadoRegistrado));
+                const inicial = round1(stock + usadoItem);
                 const pct = inicial > 0 ? Math.min(100, (usadoItem / inicial) * 100) : 0;
 
                 inicio += inicial;
@@ -2817,13 +2818,13 @@
             const nota = document.getElementById('resumenNota');
             if (nota) {
                 nota.textContent = data.usado === 0
-                    ? 'No hay consumos registrados desde el último ajuste manual del stock.'
-                    : `Se han usado ${fmtCant(data.usado)} de ${fmtCant(data.inicio)} (${pctTexto}). Quedan ${fmtCant(data.queda)} por utilizar.`;
+                    ? 'No hay pedidos que hayan consumido este inventario desde el último ajuste.'
+                    : `Se han usado ${fmtCant(data.usado)} de ${fmtCant(data.inicio)} (${pctTexto}) en pedidos. Quedan ${fmtCant(data.queda)} por utilizar.`;
             }
 
             const sub = document.getElementById('resumenSubtitle');
             if (sub) {
-                sub.textContent = `${inventario.length} insumo${inventario.length === 1 ? '' : 's'} · stock desde la última modificación manual`;
+                sub.textContent = `${inventario.length} insumo${inventario.length === 1 ? '' : 's'} · solo consumo real de pedidos desde el último ajuste`;
             }
 
             if (inventario.length === 0) {
@@ -3473,7 +3474,14 @@
         function elegirPlato(id) {
             if (platoSeleccionado === id) return;
             platoSeleccionado = id;
-            seleccion.clear();          // empezar de cero
+            seleccion.clear();
+
+            insumosDelPlato(id).forEach(a => {
+                const config = (a.productos || []).find(p => String(prodId(p)) === String(id));
+                const cant = config ? num(config.cantidadRequerida) : 0;
+                if (cant > 0) seleccion.set(a._id, round1(cant));
+            });
+
             lastChanged = null;
             renderAsignar();
         }
@@ -3505,7 +3513,7 @@
                 if (note) {
                     if (previos > 0) {
                         note.className = 'note';
-                        note.innerHTML = `⚠️ <b>"${esc(plato ? plato.nombre : '')}"</b> ya tiene ${previos} insumo${previos === 1 ? '' : 's'} asignado${previos === 1 ? '' : 's'}. Al guardar, <b>se reemplazarán</b> por la selección actual.`;
+                        note.innerHTML = `⚠️ <b>"${esc(plato ? plato.nombre : '')}"</b> ya tiene ${previos} insumo${previos === 1 ? '' : 's'} asignado${previos === 1 ? '' : 's'}. Los mostramos precargados con su contador; ajusta las cantidades y guarda para actualizar.`;
                     } else {
                         note.className = 'note info';
                         note.innerHTML = `🆕 <b>"${esc(plato ? plato.nombre : '')}"</b> aún no tiene insumos. Marca los que necesita.`;

@@ -33,9 +33,10 @@ async function descontarStockAlimentos(items, userId) {
 
                 if (productoConfig) {
                     const cantidadADescontar = productoConfig.cantidadRequerida * cantidadPedida;
-                    console.log(`   📉 Alimento: ${alimento.nombre} | Stock anterior: ${alimento.stock} | Descontando: ${cantidadADescontar}`);
-                    alimento.stock -= cantidadADescontar;
-                    if (alimento.stock < 0) alimento.stock = 0;
+                    const stockAnterior = Math.max(0, Number(alimento.stock) || 0);
+                    console.log(`   📉 Alimento: ${alimento.nombre} | Stock anterior: ${stockAnterior} | Descontando: ${cantidadADescontar}`);
+                    alimento.stock = Math.max(0, stockAnterior - cantidadADescontar);
+                    alimento.usado = Math.max(0, Number(alimento.usado) || 0) + (stockAnterior - alimento.stock);
                     await alimento.save();
                     console.log(`      ✅ Nuevo stock: ${alimento.stock}`);
                 }
