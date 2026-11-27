@@ -1,8 +1,12 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const Alimento = require('../models/Alimento');
 const Product = require('../models/Product');
 const { protect } = require('../middleware/auth');
+
+// Evita errores de regex con nombres que contengan caracteres especiales
+const escapeRegex = str => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 
 router.get('/public/restaurante', async (req, res) => {
@@ -134,15 +138,28 @@ router.post('/', protect, async (req, res) => {
       });
     }
 
-    // Validar campos obligatorios
-    if (!nombre || !productos || productos.length === 0) {
+    // Validar campos obligatorios (productos ahora es opcional: permite crear
+    // insumos de inventario que todavía no están asignados a ningún plato)
+    if (!nombre) {
       return res.status(400).json({
         success: false,
-        message: 'Faltan campos obligatorios. Debe incluir al menos un producto.'
+        message: 'Faltan campos obligatorios. El nombre del insumo es requerido.'
       });
     }
 
+    const productosList = Array.isArray(productos) ? productos : [];
+    for (const p of productosList) {
+      const cant = Number(p.cantidadRequerida);
+      if (!p.productoId || isNaN(cant) || cant <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cada plato necesita un insumo válido y una cantidad mayor a 0'
+        });
+      }
+    }
+
     const nombreNorm = nombre.trim();
+    const medidaNorm = (typeof medida === 'string' ? medida.trim() : '') || 'porcion';
     // ✅ USAR req.mainAdminId para centralizar propiedad del restaurante
     const ownerId = req.mainAdminId || req.user._id;
 
@@ -150,12 +167,12 @@ router.post('/', protect, async (req, res) => {
     // Buscar si ya existe un alimento con el mismo nombre para este restaurante
     let alimento = await Alimento.findOne({
       userId: ownerId,
-      nombre: { $regex: new RegExp(`^${nombreNorm}$`, 'i') }
+      nombre: { $regex: new RegExp(`^${escapeRegex(nombreNorm)}$`, 'i') }
     });
 
     if (alimento) {
       // SI YA EXISTE: Vincular los nuevos productos al ingrediente existente
-      for (const prod of productos) {
+      for (const prod of productosList) {
         // Verificar si el producto ya está vinculado
         const prodExistente = alimento.productos.find(p => p.productoId.toString() === prod.productoId.toString());
         
@@ -173,7 +190,7 @@ router.post('/', protect, async (req, res) => {
       
       // Opcionalmente actualizar stock y medida si se proporcionaron (prevalece lo último enviado)
       if (stock !== undefined) alimento.stock = stockNumero;
-      if (medida) alimento.medida = medida;
+      if (medida) alimento.medida = medidaNorm;
       if (valor !== undefined) alimento.valor = valorNumero;
 
       await alimento.save();
@@ -183,7 +200,7 @@ router.post('/', protect, async (req, res) => {
 
       return res.status(200).json({
         success: true,
-        message: 'Producto vinculado al ingrediente existente',
+        message: productosList.length ? 'Producto vinculado al ingrediente existente' : 'Insumo actualizado',
         data: alimentoCompleto
       });
     }
@@ -193,8 +210,8 @@ router.post('/', protect, async (req, res) => {
       nombre: nombreNorm,
       stock: stockNumero,
       valor: valorNumero || 0,
-      medida: medida || 'uds',
-      productos: productos.map(p => ({
+      medida: medidaNorm,
+      productos: productosList.map(p => ({
         productoId: p.productoId,
         cantidadRequerida: Number(p.cantidadRequerida)
       })),
@@ -231,8 +248,8 @@ router.put('/:id', protect, async (req, res) => {
       nombre: nombre ? nombre.trim() : undefined,
       stock: stock !== undefined ? Number(stock) : undefined,
       valor: valor !== undefined ? Number(valor) : undefined,
-      medida: medida ? medida.trim() : undefined,
-      productos: productos ? productos.map(p => ({
+      medida: typeof medida === 'string' ? (medida.trim() || 'porcion') : undefined,
+      productos: Array.isArray(productos) ? productos.map(p => ({
         productoId: p.productoId,
         cantidadRequerida: Number(p.cantidadRequerida)
       })) : undefined
@@ -250,7 +267,7 @@ router.put('/:id', protect, async (req, res) => {
       const ownerId = req.mainAdminId || req.user._id;
       const existeRecienRenombrado = await Alimento.findOne({
         userId: ownerId,
-        nombre: { $regex: new RegExp(`^${updateData.nombre}$`, 'i') },
+        nombre: { $regex: new RegExp(`^${escapeRegex(updateData.nombre)}$`, 'i') },
         _id: { $ne: req.params.id }
       });
 
@@ -311,6 +328,87 @@ router.delete('/:id', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error al eliminar el alimento',
+      error: error.message
+    });
+  }
+});
+
+// ✅ ASIGNAR INSUMOS A UN PLATO (reemplaza por completo las asignaciones previas)
+router.post('/asignar', protect, async (req, res) => {
+  try {
+    const { productoId, items } = req.body;
+    const ownerId = req.mainAdminId || req.user._id;
+    const restaurantIds = req.userIdsRestaurante && req.userIdsRestaurante.length
+      ? req.userIdsRestaurante
+      : [ownerId];
+
+    if (!productoId || !mongoose.isValidObjectId(productoId)) {
+      return res.status(400).json({ success: false, message: 'El plato seleccionado no es válido' });
+    }
+
+    if (!Array.isArray(items)) {
+      return res.status(400).json({ success: false, message: 'La lista de insumos debe ser un arreglo' });
+    }
+
+    // Validar que el plato pertenezca al restaurante
+    const productoExiste = await Product.countDocuments({ _id: productoId, userId: { $in: restaurantIds } });
+    if (!productoExiste) {
+      return res.status(404).json({ success: false, message: 'El plato seleccionado no existe' });
+    }
+
+    // Normalizar y validar cada insumo
+    const limpios = [];
+    const vistos = new Set();
+    for (const item of items) {
+      const alimentoId = item && item.alimentoId;
+      const cantidad = Number(item && item.cantidadRequerida);
+
+      if (!alimentoId || !mongoose.isValidObjectId(alimentoId)) {
+        return res.status(400).json({ success: false, message: 'Insumo inválido en la selección' });
+      }
+      if (isNaN(cantidad) || cantidad <= 0) {
+        return res.status(400).json({ success: false, message: 'Cada cantidad debe ser un número mayor a 0' });
+      }
+      if (vistos.has(String(alimentoId))) continue;
+      vistos.add(String(alimentoId));
+      limpios.push({ alimentoId, cantidadRequerida: cantidad });
+    }
+
+    // Todos los insumos deben pertenecer a este restaurante
+    if (limpios.length) {
+      const ids = limpios.map(i => i.alimentoId);
+      const encontrados = await Alimento.countDocuments({ _id: { $in: ids }, userId: ownerId });
+      if (encontrados !== ids.length) {
+        return res.status(404).json({ success: false, message: 'Algunos insumos ya no existen en el inventario' });
+      }
+    }
+
+    // 1) Quitar este plato de TODOS los insumos (desasigna los no marcados)
+    await Alimento.updateMany(
+      { userId: ownerId, 'productos.productoId': productoId },
+      { $pull: { productos: { productoId } } }
+    );
+
+    // 2) Registrar los insumos seleccionados con su cantidad
+    if (limpios.length) {
+      await Promise.all(limpios.map(i => Alimento.updateOne(
+        { _id: i.alimentoId, userId: ownerId },
+        { $push: { productos: { productoId, cantidadRequerida: i.cantidadRequerida } } }
+      )));
+    }
+
+    res.json({
+      success: true,
+      message: limpios.length
+        ? `${limpios.length} insumo(s) asignados al plato`
+        : 'Se retiraron todos los insumos del plato',
+      data: { asignados: limpios.length }
+    });
+  } catch (error) {
+    console.error('❌ Error al asignar insumos:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al asignar los insumos',
       error: error.message
     });
   }
