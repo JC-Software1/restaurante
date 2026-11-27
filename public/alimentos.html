@@ -307,43 +307,45 @@
             color: #718096;
         }
 
-        /* LAYOUT */
-        .layout {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 2rem;
-            align-items: start;
+        .card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            transition: box-shadow 0.3s ease;
         }
 
-
-
         .card:hover {
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
         }
 
         .card-header {
-            padding: 1.5rem;
-            border-bottom: 1px solid #e2e8f0;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            color: white;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid #E6DDC8;
+            background: #FBF7EE;
+            color: #2B2118;
         }
 
         .card-header h2 {
             font-size: 18px;
             font-weight: 700;
             margin: 0;
+            color: #2B2118;
+        }
+
+        .card-header p {
+            font-size: 12.5px;
+            color: #6B614F;
+            margin-top: 4px;
         }
 
         .card-body {
             padding: 1.5rem;
-            height: -300px;
         }
 
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-
-        .form-label {
+        .form-label,
+        .form-group .form-label {
             display: block;
             font-size: 13px;
             font-weight: 600;
@@ -371,116 +373,6 @@
             box-shadow: 0 0 0 3px rgba(24, 58, 55, 0.1);
         }
 
-        .form-textarea {
-            resize: vertical;
-            min-height: 80px;
-        }
-
-        /* SELECT CON BÚSQUEDA */
-        .select-search-wrapper {
-            position: relative;
-        }
-
-        /* SELECT CON BÚSQUEDA */
-        .select-search-wrapper {
-            position: relative;
-        }
-
-        .producto-list {
-            max-height: 350px;
-            /* ✅ Aumentado de 200px a 350px */
-            overflow-y: auto;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            display: none;
-            position: absolute;
-            background: white;
-            width: 100%;
-            z-index: 1000;
-            margin-top: 4px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-            /* ✅ Sombra más pronunciada */
-            animation: fadeIn 0.2s ease;
-        }
-
-        .producto-list.show {
-            display: block;
-        }
-
-        .producto-list::-webkit-scrollbar {
-            width: 10px;
-            /* ✅ Aumentado de 8px a 10px */
-        }
-
-        .producto-list::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 5px;
-        }
-
-        .producto-list::-webkit-scrollbar-thumb {
-            background: #183A37;
-            border-radius: 5px;
-        }
-
-        .producto-list::-webkit-scrollbar-thumb:hover {
-            background: #183A37;
-        }
-
-        .producto-option {
-            padding: 16px;
-            /* ✅ Aumentado de 12px a 16px */
-            cursor: pointer;
-            transition: all 0.2s;
-            border-bottom: 1px solid #f7fafc;
-        }
-
-        .producto-option:last-child {
-            border-bottom: none;
-        }
-
-        .producto-option:hover {
-            background: #f7fafc;
-            transform: translateX(4px);
-        }
-
-        .selected-producto-badge {
-            display: inline-block;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
-            margin-top: 8px;
-            font-size: 14px;
-            animation: fadeIn 0.3s ease;
-        }
-
-        .producto-option {
-            padding: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-            border-bottom: 1px solid #f7fafc;
-        }
-
-        .producto-option:last-child {
-            border-bottom: none;
-        }
-
-        .producto-option:hover {
-            background: #f7fafc;
-            transform: translateX(4px);
-        }
-
-        .selected-producto-badge {
-            display: inline-block;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
-            margin-top: 8px;
-            font-size: 14px;
-            animation: fadeIn 0.3s ease;
-        }
-
         .btn-primary {
             width: 100%;
             padding: 12px;
@@ -503,6 +395,13 @@
             transform: translateY(0);
         }
 
+        .btn-primary:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
         .btn-secondary {
             width: 100%;
             padding: 12px;
@@ -521,153 +420,11 @@
             background: #cbd5e0;
         }
 
-        /* GRID DE ALIMENTOS */
-        .alimentos-grid {
-            display: grid;
-            grid-template-columns: repeat(1, 1fr);
-            gap: 1.5rem;
-        }
-
-        @media (min-width: 640px) {
-            .alimentos-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        @media (min-width: 1200px) {
-            .alimentos-grid {
-                grid-template-columns: repeat(4, 1fr);
-            }
-        }
-
-        .alimento-card {
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 1.5rem;
-            transition: all 0.3s ease;
-            animation: fadeIn 0.5s ease;
-        }
-
-        .alimento-card:hover {
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-            transform: translateY(-4px);
-            border-color: #183A37;
-        }
-
-        .alimento-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: start;
-            margin-bottom: 1rem;
-        }
-
-        .alimento-title {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #1a202c;
-            margin: 0;
-        }
-
-        .alimento-badge {
-            display: inline-block;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            color: white;
-            padding: 4px 12px;
-            border-radius: 12px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-
-        .alimento-info {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.75rem;
-            margin-bottom: 1rem;
-        }
-
-        .info-item {
-            background: #f7fafc;
-            padding: 0.75rem;
-            border-radius: 8px;
-            border-left: 3px solid #183A37;
-        }
-
-        .info-label {
-            font-size: 0.75rem;
-            color: #718096;
-            margin-bottom: 4px;
-        }
-
-        .info-value {
-            font-size: 1rem;
-            font-weight: 700;
-            color: #1a202c;
-        }
-
-        .alimento-producto {
-            background: #F5EFE1;
-            padding: 0.75rem;
-            border-radius: 8px;
-            margin-bottom: 1rem;
-            border-left: 3px solid #183A37;
-        }
-
-        .alimento-producto-title {
-            font-size: 0.75rem;
-            color: #2c5282;
-            margin-bottom: 4px;
-        }
-
-        .alimento-producto-name {
-            font-weight: 600;
-            color: #2c5282;
-        }
-
-        .alimento-actions {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.5rem;
-            margin-top: 1rem;
-        }
-
-        .btn-edit,
-        .btn-delete {
-            padding: 10px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 0.85rem;
-            transition: all 0.2s;
-        }
-
-        .btn-edit {
-            background: #183A37;
-            color: white;
-        }
-
-        .btn-edit:hover {
-            background: #183A37;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(24, 58, 55, 0.3);
-        }
-
-        .btn-delete {
-            background: #ef4444;
-            color: white;
-        }
-
-        .btn-delete:hover {
-            background: #dc2626;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
-        }
-
         .empty-state {
             text-align: center;
             padding: 3rem;
             color: #718096;
+            grid-column: 1 / -1;
         }
 
         .empty-icon {
@@ -681,6 +438,7 @@
             justify-content: center;
             align-items: center;
             padding: 3rem;
+            grid-column: 1 / -1;
         }
 
         .spinner {
@@ -782,17 +540,1186 @@
             }
         }
 
-        /* RESPONSIVE */
-        @media (max-width: 1024px) {
-            .layout {
-                grid-template-columns: 1fr;
+        /* Ocultar flechas en inputs de numero */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* =========================================================
+           PESTAÑAS
+           ========================================================= */
+        .tabs {
+            position: relative;
+            display: flex;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 6px;
+            margin-bottom: 1.75rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+        }
+
+        .tab-indicator {
+            position: absolute;
+            top: 6px;
+            bottom: 6px;
+            left: 6px;
+            width: 0;
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            border-radius: 11px;
+            box-shadow: 0 6px 16px rgba(24, 58, 55, 0.35);
+            transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1), width 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+        }
+
+        .tab {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            padding: 13px 16px;
+            border: none;
+            background: transparent;
+            color: #4a5568;
+            font-family: inherit;
+            font-size: 14.5px;
+            font-weight: 700;
+            border-radius: 11px;
+            cursor: pointer;
+            transition: color 0.28s ease;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            color: #183A37;
+        }
+
+        .tab.active {
+            color: #ffffff;
+        }
+
+        .tab-badge {
+            font-size: 11px;
+            font-weight: 800;
+            background: rgba(24, 58, 55, 0.12);
+            color: #183A37;
+            padding: 2px 8px;
+            border-radius: 20px;
+            transition: all 0.28s ease;
+        }
+
+        .tab.active .tab-badge {
+            background: rgba(255, 255, 255, 0.25);
+            color: #fff;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+            animation: panelIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+        }
+
+        @keyframes panelIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
             }
 
-            .alimentos-grid {
-                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
         }
 
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes morphIn {
+            0% {
+                opacity: 0.35;
+                transform: scale(0.92);
+            }
+
+            60% {
+                transform: scale(1.03);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes pulseRow {
+            0% {
+                background: #F5EFE1;
+            }
+
+            100% {
+                background: #f8fafc;
+            }
+        }
+
+        /* =========================================================
+           PESTAÑA 1 · INVENTARIO
+           ========================================================= */
+        .inv-toolbar {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .inv-toolbar .form-input {
+            max-width: 300px;
+        }
+
+        .inv-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        @media (min-width: 1100px) {
+            .inv-layout {
+                grid-template-columns: 400px 1fr;
+            }
+        }
+
+        .sticky-card {
+            position: sticky;
+            top: 1rem;
+        }
+
+        /* Stepper de lote */
+        .lote-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 12px 14px;
+        }
+
+        .lote-row .lote-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .lote-row .lote-label small {
+            display: block;
+            font-weight: 500;
+            color: #a0aec0;
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        .qty-stepper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 5px;
+        }
+
+        .qty-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            border: 1px solid #e2e8f0;
+            background: #f7fafc;
+            color: #4a5568;
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .qty-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #183A37, #2B2118);
+            border-color: #183A37;
+            color: #fff;
+            transform: scale(1.08);
+        }
+
+        .qty-btn:active:not(:disabled) {
+            transform: scale(0.94);
+        }
+
+        .qty-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .qty-num {
+            width: 66px;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-family: inherit;
+            font-size: 17px;
+            font-weight: 800;
+            color: #1a202c;
+        }
+
+        .qty-num:focus {
+            outline: none;
+        }
+
+        .btn-gen {
+            width: 100%;
+            margin-top: 12px;
+            padding: 11px;
+            border: 1px dashed #183A37;
+            background: #F5EFE1;
+            color: #183A37;
+            font-weight: 700;
+            font-size: 13.5px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn-gen:hover {
+            background: #183A37;
+            color: #fff;
+            border-style: solid;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(24, 58, 55, 0.3);
+        }
+
+        .rows-scroll {
+            margin-top: 14px;
+            max-height: 55vh;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .rows-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .rows-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 4px;
+        }
+
+        .rows-scroll::-webkit-scrollbar-thumb:hover {
+            background: #183A37;
+        }
+
+        .ins-row-form {
+            background: #f8fafc;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            column-gap: 12px;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #183A37;
+            border-radius: 10px;
+            padding: 10px 11px;
+            margin-bottom: 8px;
+            animation: fadeInUp 0.3s ease both;
+            align-items: start;
+        }
+
+        .ins-row-form.row-error {
+            border-color: #fc8181;
+            border-left-color: #e53e3e;
+            animation: pulseRow 0.6s ease 2;
+        }
+
+        @media (max-width: 700px) {
+            .ins-row-form {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .fld {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 7px;
+        }
+
+        .fld:last-child {
+            margin-bottom: 0;
+        }
+
+        .fld-duo {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .lbl {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #718096;
+        }
+
+        .bulk-input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 7px;
+            font-size: 13.5px;
+            font-family: inherit;
+            background: #fff;
+            transition: all 0.2s ease;
+        }
+
+        .bulk-input:focus {
+            outline: none;
+            border-color: #183A37;
+            box-shadow: 0 0 0 3px rgba(24, 58, 55, 0.12);
+        }
+
+        .row-remove {
+            float: right;
+            width: 24px;
+            height: 24px;
+            border: none;
+            background: #fff5f5;
+            color: #e53e3e;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            line-height: 1;
+            transition: all 0.2s ease;
+        }
+
+        .row-remove:hover {
+            background: #e53e3e;
+            color: #fff;
+        }
+
+        .bulk-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-bulk-save {
+            flex: 2;
+            padding: 11px;
+            background: linear-gradient(135deg, #183A37, #2B2118);
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-weight: 700;
+            font-size: 13.5px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .btn-bulk-save:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(24, 58, 55, 0.35);
+        }
+
+        .btn-bulk-cancel {
+            flex: 1;
+            padding: 11px;
+            background: #edf2f7;
+            color: #4a5568;
+            border: none;
+            border-radius: 9px;
+            font-weight: 700;
+            font-size: 13.5px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .btn-bulk-cancel:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-add-more {
+            width: 100%;
+            padding: 9px;
+            background: #ffffff;
+            color: #4a5568;
+            border: 1px dashed #cbd5e0;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        .btn-add-more:hover {
+            background: #e2e8f0;
+            border-color: #183A37;
+            color: #183A37;
+        }
+
+        /* Grid de insumos */
+        .insumos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+            gap: 1rem;
+        }
+
+        .insumo-card {
+            position: relative;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 14px 14px 14px 17px;
+            overflow: hidden;
+            transition: all 0.25s ease;
+            animation: fadeInUp 0.35s ease both;
+        }
+
+        .insumo-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, #183A37, #2B2118);
+        }
+
+        .insumo-card:hover {
+            transform: translateY(-4px);
+            border-color: #183A37;
+            box-shadow: 0 10px 24px rgba(24, 58, 55, 0.16);
+        }
+
+        .insumo-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .insumo-ico {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #183A37, #2B2118);
+            color: #fff;
+            font-weight: 800;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(24, 58, 55, 0.3);
+        }
+
+        .insumo-nom {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .insumo-nom h4 {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #1a202c;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .insumo-med {
+            font-size: 11px;
+            color: #718096;
+            font-weight: 600;
+        }
+
+        .chip-stock {
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .chip-stock.ok {
+            background: #dcffe4;
+            color: #22543d;
+        }
+
+        .chip-stock.low {
+            background: #fffaf0;
+            color: #975a16;
+        }
+
+        .chip-stock.zero {
+            background: #fff5f5;
+            color: #c53030;
+        }
+
+        .insumo-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11.5px;
+            color: #718096;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 7px 9px;
+            margin-top: 11px;
+        }
+
+        .insumo-meta b {
+            color: #2d3748;
+        }
+
+        .insumo-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .btn-ghost {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .btn-ghost.edit {
+            color: #183A37;
+        }
+
+        .btn-ghost.edit:hover {
+            background: #F5EFE1;
+            border-color: #183A37;
+        }
+
+        .btn-ghost.del {
+            color: #e53e3e;
+        }
+
+        .btn-ghost.del:hover {
+            background: #fff5f5;
+            border-color: #fc8181;
+        }
+
+        .edit-form {
+            animation: fadeIn 0.25s ease;
+        }
+
+        .edit-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .edit-actions button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 12.5px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .edit-actions .save {
+            background: #48bb78;
+            color: #fff;
+        }
+
+        .edit-actions .save:hover {
+            background: #38a169;
+        }
+
+        .edit-actions .cancel {
+            background: #edf2f7;
+            color: #4a5568;
+        }
+
+        .edit-actions .cancel:hover {
+            background: #e2e8f0;
+        }
+
+        /* =========================================================
+           PESTAÑA 2 · ASIGNAR INSUMOS
+           ========================================================= */
+        .assign-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        @media (min-width: 1024px) {
+            .assign-layout {
+                grid-template-columns: 1.35fr 1fr;
+            }
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step-num {
+            width: 26px;
+            height: 26px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #183A37, #2B2118);
+            color: #F5EFE1;
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .panel-sub {
+            font-size: 12.5px;
+            margin-top: 5px;
+            color: #6B614F;
+        }
+
+        .note {
+            font-size: 12.5px;
+            line-height: 1.5;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #fffbeb;
+            border-left: 4px solid #f6ad55;
+            color: #7b341e;
+            margin-bottom: 14px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .note.info {
+            background: #ebf8ff;
+            border-left-color: #3182ce;
+            color: #2a4365;
+        }
+
+        .note.neutral {
+            background: #f7fafc;
+            border-left-color: #cbd5e0;
+            color: #4a5568;
+        }
+
+        .search-inline {
+            margin-bottom: 12px;
+        }
+
+        /* Lista de platos */
+        .plato-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .plato-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .plato-list::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 4px;
+        }
+
+        .plato-list::-webkit-scrollbar-thumb:hover {
+            background: #183A37;
+        }
+
+        .plato-card {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 13px;
+            background: #fff;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            animation: fadeInUp 0.3s ease both;
+        }
+
+        .plato-card:hover {
+            border-color: #183A37;
+            box-shadow: 0 6px 16px rgba(24, 58, 55, 0.15);
+        }
+
+        .plato-card.selected {
+            border-color: #183A37;
+            background: linear-gradient(135deg, #F5EFE1 0%, #EDE3CD 100%);
+            box-shadow: 0 6px 18px rgba(24, 58, 55, 0.22);
+        }
+
+        .plato-ico {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            transition: all 0.2s ease;
+        }
+
+        .plato-card.selected .plato-ico {
+            background: linear-gradient(135deg, #183A37, #2B2118);
+        }
+
+        .plato-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .plato-info strong {
+            display: block;
+            font-size: 13.5px;
+            color: #1a202c;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .plato-info small {
+            font-size: 11px;
+            color: #718096;
+        }
+
+        .plato-count {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #183A37;
+            background: #F5EFE1;
+            padding: 3px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .plato-check {
+            width: 25px;
+            height: 25px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #183A37, #2B2118);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0.4);
+            transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .plato-card.selected .plato-check {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Panel de insumos (multi-selección) */
+        .ins-wrap {
+            position: relative;
+        }
+
+        .ins-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+            gap: 10px;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 3px;
+        }
+
+        .ins-grid::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .ins-grid::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 4px;
+        }
+
+        .ins-grid::-webkit-scrollbar-thumb:hover {
+            background: #183A37;
+        }
+
+        .ins-chip {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: stretch;
+            text-align: left;
+            background: #fff;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 11px 12px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            animation: fadeInUp 0.3s ease both;
+        }
+
+        .ins-chip:hover:not(.selected) {
+            border-color: #183A37;
+            box-shadow: 0 6px 16px rgba(24, 58, 55, 0.15);
+        }
+
+        .ins-chip.selected {
+            cursor: default;
+            border-color: #183A37;
+            background: linear-gradient(135deg, rgba(24, 58, 55, 0.10) 0%, rgba(43, 33, 24, 0.10) 100%);
+            box-shadow: 0 6px 18px rgba(24, 58, 55, 0.22);
+        }
+
+        .ins-chip.morph {
+            animation: morphIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .ins-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1a202c;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ins-meta {
+            font-size: 11px;
+            color: #718096;
+            font-weight: 600;
+        }
+
+        .ins-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .stepper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #fff;
+            border: 1px solid #cbd5e0;
+            border-radius: 10px;
+            padding: 4px;
+        }
+
+        .step-btn {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            border: none;
+            border-radius: 8px;
+            background: #F5EFE1;
+            color: #183A37;
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.18s ease;
+        }
+
+        .step-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #183A37, #2B2118);
+            color: #fff;
+            transform: scale(1.09);
+        }
+
+        .step-btn:active:not(:disabled) {
+            transform: scale(0.9);
+        }
+
+        .step-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .step-val {
+            flex: 1;
+            min-width: 42px;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 800;
+            color: #2B2118;
+            padding: 4px 2px;
+        }
+
+        .step-val:focus {
+            outline: none;
+            background: #fff;
+            border-radius: 6px;
+            box-shadow: 0 0 0 2px rgba(24, 58, 55, 0.3);
+        }
+
+        .ins-cancel {
+            width: 34px;
+            height: 34px;
+            flex-shrink: 0;
+            border: 1px solid #fed7d7;
+            background: #fff5f5;
+            color: #e53e3e;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .ins-cancel:hover {
+            background: #e53e3e;
+            border-color: #e53e3e;
+            color: #fff;
+            transform: rotate(90deg);
+        }
+
+        .ins-name-sm {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #4a5568;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ins-name-sm span {
+            font-weight: 600;
+            color: #a0aec0;
+        }
+
+        /* Estado bloqueado */
+        .lock-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(245, 239, 225, 0.82);
+            backdrop-filter: blur(2px);
+            border-radius: 14px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .lock-card {
+            background: #fff;
+            border: 1.5px dashed #183A37;
+            border-radius: 13px;
+            padding: 16px 20px;
+            text-align: center;
+            max-width: 320px;
+            box-shadow: 0 10px 28px rgba(24, 58, 55, 0.18);
+            animation: fadeInUp 0.35s ease;
+        }
+
+        .lock-card .lock-ico {
+            font-size: 26px;
+            margin-bottom: 6px;
+        }
+
+        .lock-card strong {
+            display: block;
+            font-size: 14px;
+            color: #1a202c;
+            margin-bottom: 4px;
+        }
+
+        .lock-card span {
+            font-size: 12.5px;
+            color: #718096;
+            line-height: 1.5;
+        }
+
+        /* Barra de asignación */
+        .assign-bar {
+            position: sticky;
+            bottom: 14px;
+            z-index: 20;
+            margin-top: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 13px 18px;
+            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.13);
+            animation: fadeInUp 0.35s ease both;
+        }
+
+        .assign-bar-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+
+        .assign-plato {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #1a202c;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .assign-plato .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #cbd5e0;
+            transition: all 0.3s ease;
+        }
+
+        .assign-plato.on .dot {
+            background: #48bb78;
+            box-shadow: 0 0 0 4px rgba(72, 187, 120, 0.2);
+        }
+
+        .assign-count {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #4a5568;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 5px 11px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .assign-count b {
+            color: #183A37;
+        }
+
+        .btn-assign {
+            padding: 13px 26px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            transition: all 0.22s ease;
+            box-shadow: 0 8px 20px rgba(24, 58, 55, 0.35);
+        }
+
+        .btn-assign:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(24, 58, 55, 0.45);
+        }
+
+        .btn-assign:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-assign:disabled {
+            background: #cbd5e0;
+            color: #718096;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .hint-inline {
+            font-size: 12px;
+            color: #a0aec0;
+        }
+
+        /* RESPONSIVE */
         @media (max-width: 768px) {
             .container {
                 padding: 1rem;
@@ -802,192 +1729,59 @@
                 font-size: 24px;
             }
 
-            .alimento-info {
+            .tab {
+                font-size: 13px;
+                padding: 12px 8px;
+                gap: 5px;
+            }
+
+            .tab-badge {
+                display: none;
+            }
+
+            .sticky-card {
+                position: static;
+            }
+
+            .insumos-grid {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            }
+
+            .ins-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .plato-list {
+                max-height: 45vh;
+            }
+
+            .assign-bar {
+                bottom: 8px;
+                padding: 11px 13px;
+            }
+
+            .btn-assign {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .lote-row {
+                justify-content: center;
             }
         }
 
-        /* SELECT CON BÚSQUEDA */
-        .select-search-wrapper {
-            position: relative;
-        }
+        @media (prefers-reduced-motion: reduce) {
 
-        .producto-list {
-            max-height: 500px;
-            /* ✅ */
-            overflow-y: auto;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            display: none;
-            position: absolute;
-            background: white;
-            width: 100%;
-            z-index: 1000;
-            margin-top: 4px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-            animation: fadeIn 0.2s ease;
-        }
-
-        .producto-list.show {
-            display: block;
-        }
-
-        .producto-list::-webkit-scrollbar {
-            width: 10px;
-        }
-
-        .producto-list::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 5px;
-        }
-
-        .producto-list::-webkit-scrollbar-thumb {
-            background: #183A37;
-            border-radius: 5px;
-        }
-
-        .producto-list::-webkit-scrollbar-thumb:hover {
-            background: #183A37;
-        }
-
-        .producto-option {
-            padding: 16px;
-            /* ✅ */
-            cursor: pointer;
-            transition: all 0.2s;
-            border-bottom: 1px solid #f7fafc;
-        }
-
-        .producto-option:last-child {
-            border-bottom: none;
-        }
-
-        .producto-option:hover {
-            background: #f7fafc;
-            transform: translateX(4px);
-        }
-
-        .selected-producto-badge {
-            display: inline-block;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
-            margin-top: 8px;
-            font-size: 14px;
-            animation: fadeIn 0.3s ease;
-        }
-        /* Ocultar flechas en inputs de numero */
-        input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { 
-            -webkit-appearance: none; 
-            margin: 0; 
-        }
-        input[type=number] {
-            -moz-appearance: textfield;
-        }
-
-        /* ESTILOS CARGA MASIVA */
-        .bulk-add-section {
-            margin-top: 1rem;
-            padding-top: 1rem;
-            border-top: 1px dashed #e2e8f0;
-        }
-
-        .bulk-add-container {
-            background: #f8fafc;
-            padding: 1rem;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            margin-top: 0.5rem;
-        }
-
-        .bulk-row {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 8px;
-            animation: fadeIn 0.3s ease;
-        }
-
-        .bulk-input {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #cbd5e0;
-            border-radius: 6px;
-            font-size: 13px;
-        }
-
-        .bulk-input:focus {
-            outline: none;
-            border-color: #183A37;
-            box-shadow: 0 0 0 2px rgba(24, 58, 55, 0.1);
-        }
-
-        .btn-add-more {
-            width: 100%;
-            padding: 10px;
-            background: #edf2f7;
-            color: #4a5568;
-            border: 1px dashed #cbd5e0;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            margin-top: 0.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .btn-add-more:hover {
-            background: #e2e8f0;
-            border-color: #183A37;
-            color: #183A37;
-        }
-
-        .bulk-actions {
-            display: flex;
-            gap: 8px;
-            margin-top: 10px;
-        }
-
-        .btn-bulk-save {
-            flex: 2;
-            padding: 8px;
-            background: #48bb78;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .btn-bulk-cancel {
-            flex: 1;
-            padding: 8px;
-            background: #a0aec0;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .badge-stock {
-            font-weight: 700;
-            color: #2d3748;
-            background: #edf2f7;
-            padding: 2px 6px;
-            border-radius: 4px;
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
     </style>
-    <link rel="stylesheet" href="/theme.css">
-    <script src="/theme.js" defer></script>
-    <script src="/icons.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="/performance-mode.js" defer></script>
 </head>
 
 <body>
@@ -1010,63 +1804,64 @@
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
         </div>
 
-                <nav class="sidebar-nav">
+        <nav class="sidebar-nav">
             <div class="nav-section">
                 <div class="nav-section-title">Principal</div>
-                <a href="productos.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="productos.html" class="nav-item">
+                    <span class="nav-icon">📦</span>
                     <span>Platos</span>
                 </a>
-                <a href="pedidos.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="pedidos.html" class="nav-item">
+                    <span class="nav-icon">🍽️</span>
                     <span>Pedidos</span>
                 </a>
-                <a href="gastos.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="gastos.html" class="nav-item">
+                    <span class="nav-icon">🧾</span>
                     <span>Gastos</span>
                 </a>
-                <a href="qr-generator.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="qr-generator.html" class="nav-item">
+                    <span class="nav-icon">📱</span>
                     <span>QR Generador</span>
                 </a>
-                <a href="reportes.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="reportes.html" class="nav-item">
+                    <span class="nav-icon">📊</span>
                     <span>Reportes</span>
                 </a>
-                <a href="cocina.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="cocina.html" class="nav-item">
+                    <span class="nav-icon">👨‍🍳</span>
                     <span>Cocina</span>
                 </a>
-                <a href="catalogo-productos.html" class="nav-item ">
-                    <span class="nav-icon"></span>
-                    <span>Todos los platos</span>
+                <a href="catalogo-productos.html" class="nav-item">
+                    <span class="nav-icon">📜📦</span>
+                    <span>Inventario</span>
                 </a>
                 <a href="alimentos.html" class="nav-item active">
-                    <span class="nav-icon"></span>
+                    <span class="nav-icon">🥘</span>
                     <span>Alimentos</span>
                 </a>
             </div>
 
+            <!-- SOLO PARA ADMINISTRADORES -->
             <div class="nav-section" id="adminSection" style="display: none;">
                 <div class="nav-section-title">Administración</div>
-                <a href="administrador.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="administrador.html" class="nav-item">
+                    <span class="nav-icon">👥</span>
                     <span>Gestión de Meseros</span>
                 </a>
-                <a href="liquidacion.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="liquidacion.html" class="nav-item">
+                    <span class="nav-icon">💵</span>
                     <span>Liquidación</span>
                 </a>
-                <a href="historial-liquidaciones.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="historial-liquidaciones.html" class="nav-item">
+                    <span class="nav-icon">📋</span>
                     <span>Hist. Liquidaciones</span>
                 </a>
-                <a href="solicitudes.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="solicitudes.html" class="nav-item">
+                    <span class="nav-icon">👤✅</span>
                     <span>Aceptación de Empleados</span>
                 </a>
-                <a href="ajustes.html" class="nav-item ">
-                    <span class="nav-icon"></span>
+                <a href="ajustes.html" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
                     <span>Ajustes</span>
                 </a>
             </div>
@@ -1080,6 +1875,7 @@
                     <p id="sidebarUserRole">Usuario</p>
                 </div>
             </div>
+
         </div>
     </aside>
 
@@ -1088,18 +1884,18 @@
         <div class="container">
             <div class="page-header">
                 <h1 class="page-title">🥘 Gestión de Alimentos</h1>
-                <p class="page-subtitle">Configura tus recetas y monitorea tu inventario en un solo lugar</p>
+                <p class="page-subtitle">Crea tu inventario de insumos y asígnalos a tus platos en dos pasos</p>
             </div>
 
-            <!-- Estadísticas Consolidadas -->
+            <!-- Estadísticas -->
             <div class="stats-grid">
                 <div class="stat-card">
                     <div class="stat-header">
                         <div class="stat-icon">🥘</div>
                     </div>
-                    <div class="stat-label">Total Ingredientes</div>
+                    <div class="stat-label">Total Insumos</div>
                     <div class="stat-value" id="totalAlimentos">0</div>
-                    <div class="stat-description">Registrados en el sistema</div>
+                    <div class="stat-description">Registrados en el inventario</div>
                 </div>
 
                 <div class="stat-card">
@@ -1121,38 +1917,187 @@
                 </div>
             </div>
 
-            <div class="layout">
-                <!-- Lista de alimentos (Centrada en platos) -->
-                <div class="card">
-                    <div class="card-header">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-                            <h2>Recetario por Platos</h2>
-                            <div style="display: flex; gap: 0.5rem; align-items: center;">
-                                <button class="btn-primary" onclick="sincronizarDuplicados()" style="padding: 8px 15px; font-size: 13px; width: auto; margin: 0; background: #48bb78; white-space: nowrap;">✨ Sincronizar Inventario</button>
-                                <input type="text" id="alimentoSearch" class="form-input" placeholder="🔍 Buscar plato o ingrediente..." style="max-width: 300px;">
+            <!-- PESTAÑAS -->
+            <div class="tabs" role="tablist">
+                <div class="tab-indicator" id="tabIndicator"></div>
+                <button class="tab active" data-tab="inventario" role="tab">
+                    📦 Inventario de insumos
+                    <span class="tab-badge" id="tabBadgeInv">0</span>
+                </button>
+                <button class="tab" data-tab="asignar" role="tab">
+                    🍽️ Asignar insumos
+                    <span class="tab-badge" id="tabBadgePlatos">0</span>
+                </button>
+            </div>
+
+            <!-- ============ PANEL 1 · INVENTARIO ============ -->
+            <section class="tab-panel active" id="panel-inventario">
+                <div class="inv-layout">
+
+                    <!-- Agregar inventario -->
+                    <div class="card sticky-card">
+                        <div class="card-header">
+                            <h2>➕ Agregar inventario de insumos</h2>
+                            <p>Define cuántos insumos quieres crear y completa sus datos</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="lote-row">
+                                <div class="lote-label">
+                                    Cantidad a crear
+                                    <small>Mínimo 1 · máximo 100</small>
+                                </div>
+                                <div class="qty-stepper">
+                                    <button type="button" class="qty-btn" id="loteMinus" onclick="pasoLote(-1)">−</button>
+                                    <input type="number" id="loteNum" class="qty-num" value="1" min="1" max="100"
+                                        onchange="setLote(this.value)">
+                                    <button type="button" class="qty-btn" id="lotePlus" onclick="pasoLote(1)">+</button>
+                                </div>
                             </div>
+
+                            <button type="button" class="btn-gen" onclick="generarFilas()">✨ Generar filas de insumos</button>
+
+                            <div id="filasContainer"></div>
                         </div>
                     </div>
-                    <div class="card-body">
-                        <div class="alimentos-grid" id="alimentosGrid">
-                            <div class="loading-spinner">
-                                <div class="spinner"></div>
+
+                    <!-- Lista de insumos -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="inv-toolbar">
+                                <div style="flex:1; min-width:200px;">
+                                    <h2>🧤 Insumos en inventario</h2>
+                                    <p id="invSubtitle">Cargando insumos...</p>
+                                </div>
+                                <input type="text" id="insumoSearch" class="form-input"
+                                    placeholder="🔍 Buscar insumo...">
+                                <button class="btn-primary" onclick="sincronizarDuplicados()"
+                                    style="padding: 10px 15px; font-size: 13px; width: auto; margin: 0; background: #48bb78; white-space: nowrap;">✨
+                                    Sincronizar</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="insumos-grid" id="insumosGrid">
+                                <div class="loading-spinner">
+                                    <div class="spinner"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
+
+            <!-- ============ PANEL 2 · ASIGNAR ============ -->
+            <section class="tab-panel" id="panel-asignar">
+                <div class="assign-layout">
+
+                    <!-- Insumos (multi-selección) -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="panel-title">
+                                <span class="step-num">2</span>
+                                <div>
+                                    <h2>Marca los insumos del plato</h2>
+                                    <p class="panel-sub" id="insumosPanelSub">Elige un plato para comenzar</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="note neutral" id="assignNote">
+                                👈 Primero selecciona un plato en el panel derecho. Después marca todos los insumos que
+                                lleva.
+                            </div>
+
+                            <div class="search-inline">
+                                <input type="text" id="insumoSearch2" class="form-input"
+                                    placeholder="🔍 Buscar insumo...">
+                            </div>
+
+                            <div class="ins-wrap" id="insWrap">
+                                <div class="ins-grid" id="insGrid">
+                                    <div class="loading-spinner">
+                                        <div class="spinner"></div>
+                                    </div>
+                                </div>
+                                <div class="lock-overlay" id="lockOverlay">
+                                    <div class="lock-card">
+                                        <div class="lock-ico">🍽️</div>
+                                        <strong>Paso 1: elige un plato</strong>
+                                        <span>Selecciona el plato al que quieres asignar insumos para poder marcarlos
+                                            aquí.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Platos (selección única) -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="panel-title">
+                                <span class="step-num">1</span>
+                                <div>
+                                    <h2>Elige un plato</h2>
+                                    <p class="panel-sub" id="platosPanelSub">Cargando platos...</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="search-inline">
+                                <input type="text" id="platoSearch" class="form-input" placeholder="🔍 Buscar plato...">
+                            </div>
+                            <div class="plato-list" id="platoList">
+                                <div class="loading-spinner">
+                                    <div class="spinner"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra de asignación -->
+                <div class="assign-bar">
+                    <div class="assign-bar-info">
+                        <div class="assign-plato" id="assignPlato"><span class="dot"></span> Ningún plato seleccionado
+                        </div>
+                        <div class="assign-count" id="assignCount"><b>0</b> de <b>0</b> insumos seleccionados</div>
+                        <span class="hint-inline" id="assignHint">Selecciona un plato para comenzar</span>
+                    </div>
+                    <button class="btn-assign" id="btnAsignar" disabled onclick="asignarInsumos()">
+                        ✔ Asignar insumos
+                    </button>
+                </div>
+            </section>
         </div>
     </div>
 
     <script>
         const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
+        const MAX_LOTE = 100;
+        const MIN_CANT = 0.1;
+
         let currentUser = null;
         let productos = [];
-        let editState = { id: null, cardId: null };
+        let inventario = [];
+        let editInsumoId = null;
+        let loteCount = 1;
+
+        // ASIGNACIÓN
+        let platoSeleccionado = null;   // id del plato activo
+        let seleccion = new Map();      // alimentoId -> cantidad
+        let lastChanged = null;         // id animado en la última acción
+
         window.dataCache = { alimentos: [] };
 
-        // CARGA INICIAL
+        const esc = s => String(s == null ? '' : s)
+            .replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+        const num = n => (typeof n === 'number' && !isNaN(n) ? n : parseFloat(n) || 0);
+        const prodId = p => (p && p.productoId && p.productoId._id) ? p.productoId._id : (p ? p.productoId : null);
+        const round1 = n => Math.round(n * 10) / 10;
+
+        /* =======================================================
+           CARGA INICIAL / SESIÓN
+           ======================================================= */
         window.addEventListener('DOMContentLoaded', async () => {
             const token = localStorage.getItem('token');
             if (!token) {
@@ -1166,34 +2111,24 @@
                 });
 
                 if (response.status === 401) {
-                    console.warn('⚠️ Token expirado');
                     localStorage.removeItem('token');
                     window.location.href = 'index.html';
                     return;
                 }
 
                 if (!response.ok) {
-                    console.error('Error al cargar usuario');
-                    Swal.fire({ icon: (('Error al cargar datos. Intente recargar.').toLowerCase().includes("error") || ('Error al cargar datos. Intente recargar.').toLowerCase().includes("falla") || ('Error al cargar datos. Intente recargar.').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Error al cargar datos. Intente recargar.', timer: 3000, showConfirmButton: false });
+                    Swal.fire({ icon: 'error', text: 'Error al cargar datos. Intente recargar.', timer: 3000, showConfirmButton: false });
                     return;
                 }
 
                 const data = await response.json();
                 currentUser = data.data;
-                
-                if (data.data) {
-                    localStorage.setItem('usuario', JSON.stringify(data.data));
-                }
 
-                if (currentUser.id && !currentUser._id) {
-                    currentUser._id = currentUser.id;
-                }
+                if (data.data) localStorage.setItem('usuario', JSON.stringify(data.data));
 
-                if (!currentUser || !currentUser._id) {
-                    throw new Error('Datos de usuario incompletos');
-                }
+                if (currentUser.id && !currentUser._id) currentUser._id = currentUser.id;
 
-                console.log('✅ Usuario cargado:', currentUser);
+                if (!currentUser || !currentUser._id) throw new Error('Datos de usuario incompletos');
 
                 document.getElementById('sidebarUserName').textContent = currentUser.nombre;
                 document.getElementById('sidebarUserAvatar').textContent = currentUser.nombre.charAt(0).toUpperCase();
@@ -1203,570 +2138,800 @@
                     document.getElementById('adminSection').style.display = 'block';
                 }
 
-                // OCULTAR MENÚ NO NECESARIO PARA MESEROS
                 if (currentUser.rol === 'mesero') {
                     document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => {
                         const href = item.getAttribute('href');
-                        if (href && !href.includes('pedidos.html')) {
-                            item.style.display = 'none';
-                        }
+                        if (href && !href.includes('pedidos.html')) item.style.display = 'none';
                     });
                     document.querySelectorAll('.sidebar-nav .nav-section-title').forEach(el => {
                         el.style.display = 'none';
                     });
                 }
 
-                await cargarProductos();
-                await cargarAlimentos();
+                initTabs();
+                initBusquedas();
+
+                await Promise.all([cargarProductos(), cargarAlimentos()]);
+                moverIndicador();
             } catch (error) {
                 console.error('❌ Error de red:', error);
-                Swal.fire({ icon: (('Error de conexión. Recargue la página.').toLowerCase().includes("error") || ('Error de conexión. Recargue la página.').toLowerCase().includes("falla") || ('Error de conexión. Recargue la página.').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Error de conexión. Recargue la página.', timer: 3000, showConfirmButton: false });
+                Swal.fire({ icon: 'error', text: 'Error de conexión. Recargue la página.', timer: 3000, showConfirmButton: false });
             }
         });
 
-        // ACTUALIZAR ESTADÍSTICAS
-        function actualizarEstadisticas(alimentos) {
-            const totalAlimentos = alimentos.length;
-            const alimentosEnStock = alimentos.filter(a => (a.stock || 0) > 10).length;
-            const alimentosStockBajo = alimentos.filter(a => {
-                const stock = a.stock || 0;
-                return stock > 0 && stock <= 10;
-            }).length;
-
-            document.getElementById('totalAlimentos').textContent = totalAlimentos;
-            document.getElementById('alimentosEnStock').textContent = alimentosEnStock;
-            document.getElementById('alimentosStockBajo').textContent = alimentosStockBajo;
+        /* =======================================================
+           PESTAÑAS
+           ======================================================= */
+        function initTabs() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => activarTab(tab.dataset.tab));
+            });
+            window.addEventListener('resize', moverIndicador);
+            window.addEventListener('load', moverIndicador);
+            requestAnimationFrame(moverIndicador);
         }
 
-        // CARGAR PRODUCTOS
+        function activarTab(nombre) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === nombre));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + nombre));
+            moverIndicador();
+            if (nombre === 'asignar') renderAsignar();
+        }
+
+        function moverIndicador() {
+            const activa = document.querySelector('.tab.active');
+            const ind = document.getElementById('tabIndicator');
+            if (!activa || !ind) return;
+            ind.style.width = activa.offsetWidth + 'px';
+            ind.style.transform = `translateX(${activa.offsetLeft - 6}px)`;
+        }
+
+        /* =======================================================
+           BÚSQUEDAS
+           ======================================================= */
+        function initBusquedas() {
+            document.getElementById('insumoSearch').addEventListener('input', pintarInventario);
+            document.getElementById('insumoSearch2').addEventListener('input', renderInsumos);
+            document.getElementById('platoSearch').addEventListener('input', renderPlatos);
+        }
+
+        /* =======================================================
+           ESTADÍSTICAS
+           ======================================================= */
+        function actualizarEstadisticas() {
+            const total = inventario.length;
+            const enStock = inventario.filter(a => num(a.stock) > 10).length;
+            const bajo = inventario.filter(a => {
+                const s = num(a.stock);
+                return s > 0 && s <= 10;
+            }).length;
+
+            document.getElementById('totalAlimentos').textContent = total;
+            document.getElementById('alimentosEnStock').textContent = enStock;
+            document.getElementById('alimentosStockBajo').textContent = bajo;
+            document.getElementById('tabBadgeInv').textContent = total;
+            document.getElementById('tabBadgePlatos').textContent = productos.length;
+
+            const sub = document.getElementById('invSubtitle');
+            if (sub) sub.textContent = `${total} insumo${total === 1 ? '' : 's'} registrado${total === 1 ? '' : 's'}`;
+        }
+
+        /* =======================================================
+           CARGA DE DATOS
+           ======================================================= */
         async function cargarProductos() {
             const token = localStorage.getItem('token');
             try {
                 const response = await fetch(`${API_URL}/products`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
-
                 const result = await response.json();
                 if (result.success) {
-                    productos = result.data;
-                    console.log('✅ Productos cargados:', productos.length);
+                    productos = result.data || [];
+                    renderPlatos();
+                    actualizarEstadisticas();
                 }
             } catch (error) {
                 console.error('Error al cargar productos:', error);
             }
         }
 
-        // MOSTRAR PRODUCTOS EN LISTA DE BÚSQUEDA
-        function mostrarProductos(productosAMostrar) {
-            const productoList = document.getElementById('productoList');
-            productoList.innerHTML = '';
-
-            if (productosAMostrar.length === 0) {
-                productoList.innerHTML = '<div class="producto-option" style="color: #718096; text-align: center; padding: 1rem;">No se encontraron productos</div>';
-                return;
-            }
-
-            productosAMostrar.forEach(producto => {
-                const div = document.createElement('div');
-                div.className = 'producto-option';
-                div.innerHTML = `
-            <strong style="color: #1a202c;">${producto.nombre}</strong><br>
-            <small style="color: #718096;">${producto.categoria} - $${producto.precio.toLocaleString('es-CO')}</small>
-        `;
-                div.addEventListener('click', () => agregarProductoSeleccionado(producto));
-                productoList.appendChild(div);
-            });
-        }
-
-
-
-        // AGREGAR PRODUCTO A LA LISTA SELECCIONADA
-        function agregarProductoSeleccionado(producto) {
-            const yaExiste = productosSeleccionados.find(p => p.productoId === producto._id);
-            if (yaExiste) {
-                Swal.fire({ icon: (('⚠️ Este producto ya está en la lista').toLowerCase().includes("error") || ('⚠️ Este producto ya está en la lista').toLowerCase().includes("falla") || ('⚠️ Este producto ya está en la lista').toLowerCase().includes("incorrect")) ? "error" : "success", text: '⚠️ Este producto ya está en la lista', timer: 3000, showConfirmButton: false });
-                return;
-            }
-
-            productosSeleccionados.push({
-                productoId: producto._id,
-                nombre: producto.nombre,
-                categoria: producto.categoria,
-                cantidadRequerida: 1
-            });
-
-            document.getElementById('productoSearch').value = '';
-            document.getElementById('productoList').classList.remove('show');
-
-            actualizarListaProductosSeleccionados();
-        }
-
-        // ACTUALIZAR VISTA DE PRODUCTOS SELECCIONADOS
-        function actualizarListaProductosSeleccionados() {
-            const container = document.getElementById('selectedProducto');
-
-            if (productosSeleccionados.length === 0) {
-                container.innerHTML = '<p style="color: #a0aec0; font-size: 14px; text-align: center; padding: 1rem; background: #f7fafc; border-radius: 8px; border: 1px dashed #cbd5e0;">No hay productos seleccionados</p>';
-                return;
-            }
-
-            container.innerHTML = productosSeleccionados.map((prod, index) => `
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 12px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(24, 58, 55, 0.3); transition: all 0.2s;">
-            <div style="flex: 1;">
-                <div style="font-weight: 700; font-size: 15px; margin-bottom: 2px;">${prod.nombre}</div>
-                <div style="font-size: 12px; opacity: 0.9;">${prod.categoria}</div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.2); padding: 6px 10px; border-radius: 8px;">
-                    <button type="button" onclick="cambiarCantidad(${index}, -1)" 
-                            style="width: 28px; height: 28px; background: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.5); border-radius: 6px; color: white; cursor: pointer; font-weight: bold; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.2s;"
-                            onmouseover="this.style.background='rgba(255,255,255,0.4)'"
-                            onmouseout="this.style.background='rgba(255,255,255,0.3)'">
-                        −
-                    </button>
-                    <input type="number" value="${prod.cantidadRequerida}" onchange="cambiarCantidadManual(${index}, this.value)" style="width: 50px; text-align: center; border-radius: 6px; border: 1px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.2); color: white; font-weight: 800; font-size: 16px; padding: 4px; /* remove arrows */ -moz-appearance: textfield;" min="0" step="any">
-                    <button type="button" onclick="cambiarCantidad(${index}, 1)" 
-                            style="width: 28px; height: 28px; background: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.5); border-radius: 6px; color: white; cursor: pointer; font-weight: bold; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.2s;"
-                            onmouseover="this.style.background='rgba(255,255,255,0.4)'"
-                            onmouseout="this.style.background='rgba(255,255,255,0.3)'">
-                        +
-                    </button>
-                </div>
-                <button onclick="eliminarProductoSeleccionado(${index})" 
-                        style="background: rgba(239, 68, 68, 0.9); color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s;"
-                        onmouseover="this.style.background='#ef4444'"
-                        onmouseout="this.style.background='rgba(239, 68, 68, 0.9)'">
-                    🗑️
-                </button>
-            </div>
-        </div>
-    `).join('');
-        }
-
-        // CARGAR ALIMENTOS
         async function cargarAlimentos() {
             const token = localStorage.getItem('token');
-
-            // Siempre hacer fetch fresco para mantener datos actualizados
             try {
                 const response = await fetch(`${API_URL}/alimentos?userId=${currentUser._id}&limit=50000`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
-
                 const result = await response.json();
                 if (result.success) {
-                    window.dataCache.alimentos = result.data;
-                    mostrarAlimentos(result.data);
-                    actualizarEstadisticas(result.data);
+                    inventario = result.data || [];
+                    window.dataCache.alimentos = inventario;
+                    actualizarEstadisticas();
+                    pintarInventario();
+                    renderInsumos();
+                    renderPlatos();
+                    renderBarra();
                 }
             } catch (error) {
                 console.error('Error al cargar alimentos:', error);
-                document.getElementById('alimentosGrid').innerHTML = `
-            <div class="empty-state">
-                <div class="empty-icon">⚠️</div>
-                <p style="font-size: 1.2rem; font-weight: 600;">Error al cargar alimentos</p>
-                <p>Por favor, recargue la página</p>
-            </div>
-        `;
+                document.getElementById('insumosGrid').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">⚠️</div>
+                        <p style="font-size: 1.1rem; font-weight: 600;">Error al cargar el inventario</p>
+                        <p>Por favor, recargue la página</p>
+                    </div>`;
             }
         }
 
-        // MOSTRAR ALIMENTOS
-        // MOSTRAR ALIMENTOS
-        function mostrarAlimentos(alimentos, searchTerm = '') {
-            const grid = document.getElementById('alimentosGrid');
-            const term = searchTerm.toLowerCase().trim();
+        /* =======================================================
+           PESTAÑA 1 · LISTADO DE INSUMOS
+           ======================================================= */
+        function pintarInventario() {
+            const grid = document.getElementById('insumosGrid');
+            if (!grid) return;
 
-            if (!productos || productos.length === 0) {
+            const term = (document.getElementById('insumoSearch').value || '').toLowerCase().trim();
+            const lista = inventario.filter(a => a.nombre.toLowerCase().includes(term));
+
+            if (inventario.length === 0) {
                 grid.innerHTML = `
                     <div class="empty-state">
-                        <div class="empty-icon">📦</div>
-                        <p style="font-size: 1.2rem; font-weight: 600;">Cargando platos...</p>
+                        <div class="empty-icon">🧂</div>
+                        <p style="font-size: 1.15rem; font-weight: 700; color:#2d3748;">Tu inventario está vacío</p>
+                        <p>Crea tus primeros insumos con el formulario de la izquierda</p>
                     </div>`;
                 return;
             }
 
-            // Agrupar alimentos por producto
-            const recetas = {};
-            productos.forEach(p => {
-                recetas[p._id] = {
-                    producto: p,
-                    ingredientes: alimentos.filter(a => 
-                        a.productos && a.productos.some(ap => (ap.productoId?._id || ap.productoId) === p._id)
-                    )
-                };
-            });
-
-            // Alimentos sin plato
-            const alimentosSinPlato = alimentos.filter(a => !a.productos || a.productos.length === 0);
-
-            let html = '';
-
-            // Renderizar tarjetas de Platos
-            Object.values(recetas).forEach(receta => {
-                const p = receta.producto;
-                
-                // Si hay búsqueda, solo mostrar si el plato coincide o tiene ingredientes que coincidan
-                if (term) {
-                    const nombrePlatoMatches = p.nombre.toLowerCase().includes(term);
-                    const tieneIngredientesMatch = receta.ingredientes.length > 0;
-                    if (!nombrePlatoMatches && !tieneIngredientesMatch) return;
-                }
-
-                html += `
-                <div class="alimento-card" id="card-${p._id}">
-                    <div class="alimento-header">
-                        <h3 class="alimento-title">${p.nombre}</h3>
-                        <span class="alimento-badge">🍽️ PLATO</span>
-                    </div>
-                    
-                    <div class="alimento-producto-title" style="margin-top: 10px; color: #718096; font-size: 12px; text-transform: uppercase;">Ingredientes:</div>
-                    <div class="recipe-list" style="margin: 10px 0;">
-                        ${receta.ingredientes.length > 0 ? receta.ingredientes.map(a => {
-                            const rel = a.productos.find(ap => (ap.productoId?._id || ap.productoId) === p._id);
-                            const isEditing = editState.id === a._id && editState.cardId === p._id;
-
-                            if (isEditing) {
-                                return `
-                                <div style="padding: 12px; background: #F5EFE1; border: 2px solid #183A37; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 4px 12px rgba(24,58,55,0.1);">
-                                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 8px;">
-                                        <input type="text" id="edit-nombre-${a._id}" class="bulk-input" value="${a.nombre}" placeholder="Nombre">
-                                        <input type="text" id="edit-medida-${a._id}" class="bulk-input" value="${a.medida || ''}" placeholder="g, kg, ml">
-                                    </div>
-                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                                        <div>
-                                            <div style="font-size: 10px; color: #718096; margin-left: 4px;">STOCK</div>
-                                            <input type="number" id="edit-stock-${a._id}" class="bulk-input" value="${a.stock}" step="any">
-                                        </div>
-                                        <div>
-                                            <div style="font-size: 10px; color: #718096; margin-left: 4px;">USA EN PLATO</div>
-                                            <input type="number" id="edit-uso-${a._id}" class="bulk-input" value="${rel.cantidadRequerida}" step="any">
-                                        </div>
-                                    </div>
-                                    <div style="display: flex; gap: 6px;">
-                                        <button onclick="saveEditInline('${a._id}', '${p._id}')" class="btn-bulk-save" style="font-size: 12px; padding: 6px;">✅ Guardar</button>
-                                        <button onclick="cancelarEditInline()" class="btn-bulk-cancel" style="font-size: 12px; padding: 6px;">❌</button>
-                                    </div>
-                                </div>`;
-                            }
-
-                            return `
-                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; background: #f8fafc; border-radius: 8px; margin-bottom: 6px; border-left: 3px solid #183A37;">
-                                <div style="flex: 1;">
-                                    <div style="font-size: 14px; font-weight: 600;">${a.nombre}</div>
-                                    <div style="font-size: 11px; color: #718096;">Stock: ${a.stock} ${a.medida || ''}</div>
-                                </div>
-                                <div style="display: flex; gap: 10px; align-items: center;">
-                                    <div style="font-size: 13px; color: #183A37; font-weight: 800;">x${rel.cantidadRequerida} ${a.medida || ''}</div>
-                                    <div style="display: flex; gap: 4px;">
-                                        <button onclick="editarAlimentoInline('${a._id}', '${p._id}')" style="background: #F5EFE1; color: #183A37; border: none; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center;">✏️</button>
-                                        <button onclick="eliminarAlimento('${a._id}', '${a.nombre}')" style="background: #FEE2E2; color: #e53e3e; border: none; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center;">🗑️</button>
-                                    </div>
-                                </div>
-                            </div>`;
-                        }).join('') : '<p style="color: #a0aec0; font-size: 13px; font-style: italic;">Sin ingredientes asignados</p>'}
-                    </div>
-
-                    <div class="bulk-add-section" id="bulk-section-${p._id}">
-                        <button class="btn-add-more" onclick="expandirCargaMasiva('${p._id}')">
-                            ➕ Agregar más alimentos
-                        </button>
-                    </div>
-                </div>`;
-            });
-
-            // Sección opcional para alimentos huérfanos
-            let orphansToDisplay = alimentosSinPlato;
-            if (term) {
-                orphansToDisplay = alimentosSinPlato.filter(a => a.nombre.toLowerCase().includes(term));
-            }
-
-            if (orphansToDisplay.length > 0) {
-                html += `
-                <div class="alimento-card" style="grid-column: 1 / -1; background: #f1f5f9; border: 2px dashed #cbd5e0;">
-                    <h3 class="alimento-title" style="margin-bottom: 1rem;">🥘 Alimentos sin asignar a un plato</h3>
-                    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-                        ${orphansToDisplay.map(a => `
-                            <div style="background: white; padding: 8px 15px; border-radius: 20px; border: 1px solid #e2e8f0; display: flex; gap: 10px; align-items: center;">
-                                <strong>${a.nombre}</strong>
-                                <span style="font-size: 12px; color: #718096;">Stock: ${a.stock} ${a.medida || ''}</span>
-                                <div style="display: flex; gap: 5px;">
-                                    <button onclick="editarAlimentoInline('${a._id}', 'orphans')" style="background: none; border: none; cursor: pointer; font-size: 14px;">✏️</button>
-                                    <button onclick="eliminarAlimento('${a._id}', '${a.nombre}')" style="background: none; border: none; cursor: pointer; font-size: 14px;">🗑️</button>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>`;
-            }
-
-            grid.innerHTML = html;
-        }
-
-        // FUNCIONES PARA CARGA MASIVA
-        function expandirCargaMasiva(productId) {
-            const container = document.getElementById(`bulk-section-${productId}`);
-            container.innerHTML = `
-                <div class="bulk-add-container">
-                    <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">¿Cuántos ingredientes nuevos quieres agregar?</div>
-                    <div style="display: flex; gap: 8px;">
-                        <input type="number" id="count-${productId}" class="bulk-input" min="1" max="10" value="1" style="width: 80px;">
-                        <button class="btn-bulk-save" onclick="generarInputsMasivos('${productId}')" style="background: #183A37;">Generar</button>
-                        <button class="btn-bulk-cancel" onclick="restaurarBotonAdd('${productId}')">❌</button>
-                    </div>
-                    <div id="inputs-container-${productId}" style="margin-top: 15px;"></div>
-                </div>`;
-        }
-
-        function generarInputsMasivos(productId) {
-            const count = parseInt(document.getElementById(`count-${productId}`).value);
-            const container = document.getElementById(`inputs-container-${productId}`);
-            
-            if (count < 1 || count > 10) {
-                Swal.fire({ icon: 'warning', text: 'Elige un número entre 1 y 10' });
+            if (lista.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <p style="font-weight: 600;">No se encontraron insumos para "${esc(term)}"</p>
+                    </div>`;
                 return;
             }
 
-            let html = `
-                <div class="bulk-row" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 10px;">
-                    <div style="font-size: 11px; font-weight: 700; color: #718096;">NOMBRE</div>
-                    <div style="font-size: 11px; font-weight: 700; color: #718096; text-align: center;">STOCK</div>
-                    <div style="font-size: 11px; font-weight: 700; color: #718096; text-align: center;">UNIDAD</div>
-                    <div style="font-size: 11px; font-weight: 700; color: #718096; text-align: center;">USA</div>
+            grid.innerHTML = lista.map((a, i) => tarjetaInsumo(a, i)).join('');
+        }
+
+        function tarjetaInsumo(a, i) {
+            const stock = num(a.stock);
+            const cls = stock === 0 ? 'zero' : stock <= 10 ? 'low' : 'ok';
+            const platos = (a.productos || []).length;
+            const delay = Math.min(i, 18) * 30;
+
+            if (editInsumoId === a._id) {
+                return `
+                <div class="insumo-card edit-form" style="animation-delay:0ms;">
+                    <div class="fld">
+                        <label class="lbl" for="e-nombre-${a._id}">Nombre</label>
+                        <input type="text" class="bulk-input e-nombre" id="e-nombre-${a._id}" value="${esc(a.nombre)}">
+                    </div>
+                    <div class="fld-duo">
+                        <div class="fld">
+                            <label class="lbl" for="e-stock-${a._id}">Stock</label>
+                            <input type="number" class="bulk-input e-stock" id="e-stock-${a._id}" step="any" min="0" value="${stock}">
+                        </div>
+                        <div class="fld">
+                            <label class="lbl" for="e-medida-${a._id}">Medida</label>
+                            <input type="text" class="bulk-input e-medida" id="e-medida-${a._id}" placeholder="porcion" value="${esc(a.medida || '')}">
+                        </div>
+                    </div>
+                    <div class="edit-actions">
+                        <button class="save" onclick="guardarEdicion('${a._id}')">✅ Guardar</button>
+                        <button class="cancel" onclick="cancelarEdicion()">Cancelar</button>
+                    </div>
                 </div>`;
-
-            for (let i = 0; i < count; i++) {
-                html += `
-                <div class="bulk-row">
-                    <input type="text" class="bulk-input name-input-${productId}" 
-                           placeholder="Nombre" list="alimentosDataList"
-                           oninput="checkExistingAlimento(this, '${productId}', ${i})">
-                    <input type="number" id="stock-${productId}-${i}" class="bulk-input stock-input-${productId}" value="0" step="any">
-                    <input type="text" id="measure-${productId}-${i}" class="bulk-input measure-input-${productId}" placeholder="g, kg..." value="uds">
-                    <input type="number" class="bulk-input usage-input-${productId}" value="0" step="any">
-                </div>`;
             }
 
-            html += `
-                <div class="bulk-actions">
-                    <button class="btn-bulk-save" onclick="guardarCargaMasiva('${productId}')">💾 Guardar ${count} Ingredientes</button>
-                    <button class="btn-bulk-cancel" onclick="restaurarBotonAdd('${productId}')">Cancelar</button>
-                </div>`;
-            
-            container.innerHTML = html;
+            return `
+            <div class="insumo-card" style="animation-delay:${delay}ms;">
+                <div class="insumo-head">
+                    <div class="insumo-ico">${esc((a.nombre || '?').charAt(0).toUpperCase())}</div>
+                    <div class="insumo-nom">
+                        <h4 title="${esc(a.nombre)}">${esc(a.nombre)}</h4>
+                        <span class="insumo-med">${esc(a.medida || 'porcion')}</span>
+                    </div>
+                    <span class="chip-stock ${cls}">${stock}</span>
+                </div>
+                <div class="insumo-meta">
+                    <span>Stock: <b>${stock}</b> ${esc(a.medida || 'porcion')}</span>
+                    <span>${platos} plato${platos === 1 ? '' : 's'}</span>
+                </div>
+                <div class="insumo-actions">
+                    <button class="btn-ghost edit" onclick="editarInsumo('${a._id}')">✏️ Editar</button>
+                    <button class="btn-ghost del" onclick="eliminarInsumo('${a._id}')">🗑️ Quitar</button>
+                </div>
+            </div>`;
         }
 
-        function restaurarBotonAdd(productId) {
-            const container = document.getElementById(`bulk-section-${productId}`);
-            container.innerHTML = `
-                <button class="btn-add-more" onclick="expandirCargaMasiva('${productId}')">
-                    ➕ Agregar más alimentos
-                </button>`;
+        function editarInsumo(id) {
+            editInsumoId = id;
+            pintarInventario();
+            setTimeout(() => {
+                const el = document.getElementById('e-nombre-' + id);
+                if (el) el.focus();
+            }, 60);
         }
 
-        async function guardarCargaMasiva(productId) {
-            const names = document.querySelectorAll(`.name-input-${productId}`);
-            const stocks = document.querySelectorAll(`.stock-input-${productId}`);
-            const measures = document.querySelectorAll(`.measure-input-${productId}`);
-            const usages = document.querySelectorAll(`.usage-input-${productId}`);
-            
-            const ingredientes = [];
-            for (let i = 0; i < names.length; i++) {
-                const nombre = names[i].value.trim();
-                const stock = parseFloat(stocks[i].value) || 0;
-                const medida = measures[i].value.trim() || 'uds';
-                const usage = parseFloat(usages[i].value) || 0;
-
-                if (!nombre) continue;
-
-                ingredientes.push({
-                    nombre: nombre,
-                    stock: stock,
-                    medida: medida,
-                    valor: 0,
-                    productos: productId !== 'orphans' ? [{
-                        productoId: productId,
-                        cantidadRequerida: usage
-                    }] : []
-                });
-            }
-
-            if (ingredientes.length === 0) {
-                Swal.fire({ icon: 'warning', text: 'Ingresa al menos un nombre de ingrediente' });
-                return;
-            }
-
-            Swal.fire({
-                title: 'Guardando ingredientes...',
-                didOpen: () => Swal.showLoading()
-            });
-
-            try {
-                const token = localStorage.getItem('token');
-                const promesas = ingredientes.map(data => 
-                    fetch(`${API_URL}/alimentos`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        body: JSON.stringify(data)
-                    })
-                );
-
-                const resultados = await Promise.all(promesas);
-                const errores = resultados.filter(r => !r.ok);
-
-                if (errores.length > 0) {
-                    Swal.fire({ icon: 'error', text: `Se guardaron ${ingredientes.length - errores.length} ingredientes, pero hubo errores en ${errores.length}.` });
-                } else {
-                    Swal.fire({ icon: 'success', text: `✅ Se agregaron ${ingredientes.length} ingredientes correctamente`, timer: 2000, showConfirmButton: false });
-                    await cargarAlimentos();
-                }
-            } catch (error) {
-                console.error('Error en carga masiva:', error);
-                Swal.fire({ icon: 'error', text: 'Error de conexión' });
-            }
+        function cancelarEdicion() {
+            editInsumoId = null;
+            pintarInventario();
         }
 
-        // INLINE EDITING FUNCTIONS
-        function editarAlimentoInline(id, cardId) {
-            editState = { id, cardId };
-            mostrarAlimentos(window.dataCache.alimentos);
-        }
+        async function guardarEdicion(id) {
+            const a = inventario.find(x => x._id === id);
+            if (!a) return;
 
-        function cancelarEditInline() {
-            editState = { id: null, cardId: null };
-            mostrarAlimentos(window.dataCache.alimentos);
-        }
-
-        async function saveEditInline(id, productId) {
-            const nombre = document.getElementById(`edit-nombre-${id}`).value.trim();
-            const stock = parseFloat(document.getElementById(`edit-stock-${id}`).value);
-            const medida = document.getElementById(`edit-medida-${id}`).value.trim();
-            const uso = parseFloat(document.getElementById(`edit-uso-${id}`).value);
+            const nombre = document.getElementById('e-nombre-' + id).value.trim();
+            const stock = parseFloat(document.getElementById('e-stock-' + id).value);
+            const medida = document.getElementById('e-medida-' + id).value.trim() || 'porcion';
 
             if (!nombre) {
                 Swal.fire({ icon: 'warning', text: 'El nombre es obligatorio' });
                 return;
             }
 
-            Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
+            const duplicado = inventario.find(x => x._id !== id && x.nombre.toLowerCase() === nombre.toLowerCase());
+            if (duplicado) {
+                Swal.fire({ icon: 'warning', text: 'Ya existe un insumo con ese nombre' });
+                return;
+            }
 
             try {
-                // Primero obtener el alimento actual para no perder otros productos vinculados
                 const token = localStorage.getItem('token');
-                const responseGet = await fetch(`${API_URL}/alimentos/${id}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                const currentData = await responseGet.json();
-                
-                if (!currentData.success) throw new Error('No se pudo obtener el dato actual');
-
-                const alimento = currentData.data;
-                
-                // Actualizar info básica
-                const updateData = {
-                    nombre,
-                    stock,
-                    medida,
-                    valor: alimento.valor || 0,
-                    productos: [...alimento.productos]
-                };
-
-                // Actualizar uso en este producto específico
-                if (productId !== 'orphans') {
-                    const prodIndex = updateData.productos.findIndex(p => (p.productoId?._id || p.productoId) === productId);
-                    if (prodIndex >= 0) {
-                        updateData.productos[prodIndex].cantidadRequerida = uso;
-                    } else {
-                        // Si era huérfano o no estaba en este plato, lo añadimos
-                        updateData.productos.push({ productoId: productId, cantidadRequerida: uso });
-                    }
-                }
-
-                const responsePut = await fetch(`${API_URL}/alimentos/${id}`, {
+                const response = await fetch(`${API_URL}/alimentos/${id}`, {
                     method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify(updateData)
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({
+                        nombre,
+                        stock: isNaN(stock) ? 0 : Math.max(0, stock),
+                        medida,
+                        valor: num(a.valor),
+                        productos: (a.productos || []).map(p => ({
+                            productoId: prodId(p),
+                            cantidadRequerida: num(p.cantidadRequerida)
+                        }))
+                    })
                 });
 
-                if (responsePut.ok) {
-                    Swal.fire({ icon: 'success', text: 'Actualizado correctamente', timer: 1500, showConfirmButton: false });
-                    editState = { id: null, cardId: null };
-                    await cargarAlimentos();
-                } else {
-                    const err = await responsePut.json();
-                    throw new Error(err.message || 'Error al actualizar');
-                }
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'Error al actualizar');
+
+                editInsumoId = null;
+                Swal.fire({ icon: 'success', text: 'Insumo actualizado', timer: 1400, showConfirmButton: false });
+                await cargarAlimentos();
             } catch (error) {
-                console.error('Error al editar inline:', error);
+                console.error('Error al editar:', error);
                 Swal.fire({ icon: 'error', text: error.message });
             }
         }
 
-        // ELIMINAR ALIMENTO
-        async function eliminarAlimento(id, nombre) {
-            if (!confirm(`¿Eliminar "${nombre}"?\n\nEsta acción no se puede deshacer.`)) {
-                return;
-            }
+        async function eliminarInsumo(id) {
+            const a = inventario.find(x => x._id === id);
+            if (!a) return;
+
+            const { isConfirmed } = await Swal.fire({
+                title: '¿Eliminar insumo?',
+                text: `"${a.nombre}" se borrará del inventario. Los platos que lo usen dejarán de tenerlo asignado.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#ef4444'
+            });
+            if (!isConfirmed) return;
 
             const token = localStorage.getItem('token');
-
             try {
                 const response = await fetch(`${API_URL}/alimentos/${id}`, {
                     method: 'DELETE',
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
-
                 const result = await response.json();
-                if (result.success) {
-                    Swal.fire({ icon: 'success', text: 'Alimento eliminado', timer: 1500, showConfirmButton: false });
-                    await cargarAlimentos();
-                } else {
-                    Swal.fire({ icon: 'error', text: result.message || 'Error al eliminar' });
-                }
+                if (!result.success) throw new Error(result.message || 'Error al eliminar');
+
+                seleccion.delete(id);
+                if (editInsumoId === id) editInsumoId = null;
+
+                Swal.fire({ icon: 'success', text: 'Insumo eliminado', timer: 1400, showConfirmButton: false });
+                await cargarAlimentos();
             } catch (error) {
                 console.error('Error:', error);
+                Swal.fire({ icon: 'error', text: error.message });
+            }
+        }
+
+        /* =======================================================
+           PESTAÑA 1 · CREAR LOTE (1 - 100)
+           ======================================================= */
+        function setLote(v) {
+            let n = parseInt(v, 10);
+            if (isNaN(n)) n = 1;
+            n = Math.max(1, Math.min(MAX_LOTE, n));
+            loteCount = n;
+            document.getElementById('loteNum').value = n;
+            document.getElementById('loteMinus').disabled = n <= 1;
+            document.getElementById('lotePlus').disabled = n >= MAX_LOTE;
+        }
+
+        function pasoLote(dir) {
+            setLote(loteCount + dir);
+        }
+
+        function generarFilas() {
+            setLote(document.getElementById('loteNum').value);
+            const cont = document.getElementById('filasContainer');
+            if (!cont) return;
+
+            let html = '';
+            for (let i = 0; i < loteCount; i++) {
+                html += `
+                <div class="ins-row-form" style="animation-delay:${Math.min(i, 20) * 35}ms;">
+                    ${loteCount > 1 ? `<button type="button" class="row-remove" title="Quitar fila" onclick="this.closest('.ins-row-form').remove()">✕</button>` : ''}
+
+                    <div class="fld">
+                        <label class="lbl">Nombre del insumo</label>
+                        <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal, Tomate, Aceite...">
+                    </div>
+
+                    <div class="fld">
+                        <label class="lbl">Stock</label>
+                        <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0">
+                    </div>
+
+                    <div class="fld">
+                        <label class="lbl">Medida</label>
+                        <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="">
+                    </div>
+
+                    <div></div>
+                </div>`;
+            }
+
+            html += `
+                <div class="bulk-actions" style="animation: fadeInUp .3s ease both; animation-delay:${Math.min(loteCount, 20) * 35 + 60}ms;">
+                    <button type="button" class="btn-bulk-save" onclick="guardarLote()">💾 Guardar insumos</button>
+                    <button type="button" class="btn-bulk-cancel" onclick="limpiarFilas()">Cancelar</button>
+                </div>
+                ${loteCount < MAX_LOTE ? `<button type="button" class="btn-add-more" onclick="agregarFila()">➕ Agregar una fila más</button>` : ''}`;
+
+            cont.innerHTML = html;
+        }
+
+        function agregarFila() {
+            const cont = document.getElementById('filasContainer');
+            const acciones = cont.querySelector('.bulk-actions');
+            const mas = cont.querySelector('.btn-add-more');
+
+            const div = document.createElement('div');
+            div.className = 'ins-row-form';
+            div.innerHTML = `
+                <button type="button" class="row-remove" title="Quitar fila" onclick="this.closest('.ins-row-form').remove()">✕</button>
+                <div class="fld">
+                    <label class="lbl">Nombre del insumo</label>
+                    <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal, Tomate, Aceite...">
+                </div>
+                <div class="fld">
+                    <label class="lbl">Stock</label>
+                    <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0">
+                </div>
+                <div class="fld">
+                    <label class="lbl">Medida</label>
+                    <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="">
+                </div>
+                <div></div>`;
+            cont.insertBefore(div, acciones);
+            div.querySelector('.f-nombre').focus();
+
+            const filas = cont.querySelectorAll('.ins-row-form').length;
+            if (filas >= MAX_LOTE && mas) mas.remove();
+        }
+
+        function limpiarFilas() {
+            document.getElementById('filasContainer').innerHTML = '';
+        }
+
+        async function guardarLote() {
+            const filas = [...document.querySelectorAll('#filasContainer .ins-row-form')];
+            if (filas.length === 0) return;
+
+            const existentes = new Set(inventario.map(a => a.nombre.toLowerCase().trim()));
+            const nuevos = [];
+            let vacias = 0;
+            let errorDup = null;
+
+            filas.forEach(f => {
+                f.classList.remove('row-error');
+                const nombre = f.querySelector('.f-nombre').value.trim();
+                if (!nombre) {
+                    vacias++;
+                    return;
+                }
+
+                const clave = nombre.toLowerCase();
+                if (existentes.has(clave) || nuevos.some(n => n.nombre.toLowerCase() === clave)) {
+                    errorDup = nombre;
+                    f.classList.add('row-error');
+                    return;
+                }
+
+                const stock = parseFloat(f.querySelector('.f-stock').value);
+                const medida = (f.querySelector('.f-medida').value || '').trim() || 'porcion';
+
+                nuevos.push({
+                    nombre,
+                    stock: isNaN(stock) ? 0 : Math.max(0, stock),
+                    medida,
+                    valor: 0,
+                    productos: []
+                });
+            });
+
+            if (errorDup) {
+                Swal.fire({ icon: 'warning', title: 'Nombre duplicado', text: `Ya existe (o se repite) el insumo "${errorDup}".` });
+                return;
+            }
+
+            if (nuevos.length === 0) {
+                Swal.fire({ icon: 'info', text: 'Escribe al menos el nombre de un insumo' });
+                return;
+            }
+
+            const total = nuevos.length;
+            const dlg = Swal.fire({
+                title: 'Guardando insumos...',
+                html: `0 / ${total}`,
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+            Promise.resolve(dlg).catch(() => { });
+            const token = localStorage.getItem('token');
+            const LOTE = 6;
+            let ok = 0;
+            let fallos = 0;
+
+            try {
+                for (let i = 0; i < nuevos.length; i += LOTE) {
+                    const parte = nuevos.slice(i, i + LOTE);
+                    const res = await Promise.all(parte.map(d => fetch(`${API_URL}/alimentos`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify(d)
+                    })));
+
+                    res.forEach(r => (r.ok ? ok++ : fallos++));
+
+                    const html = document.querySelector('.swal2-html-container');
+                    if (html) html.textContent = `${ok + fallos} / ${total}`;
+                }
+
+                Swal.close();
+                limpiarFilas();
+
+                if (fallos > 0) {
+                    Swal.fire({ icon: 'warning', text: `Se guardaron ${ok} insumos, pero ${fallos} fallaron.` });
+                } else {
+                    Swal.fire({ icon: 'success', title: '¡Inventario listo!', text: `${ok} insumo${ok === 1 ? '' : 's'} creado${ok === 1 ? '' : 's'}`, timer: 1800, showConfirmButton: false });
+                }
+
+                await cargarAlimentos();
+            } catch (error) {
+                console.error('Error en carga de insumos:', error);
                 Swal.fire({ icon: 'error', text: 'Error de conexión' });
             }
         }
 
-        // LOGOUT Y MENU (Simplificados)
-        function toggleMenu() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            const contentWrapper = document.getElementById('contentWrapper');
-            sidebar.classList.toggle('active');
-            overlay.classList.toggle('active');
-            if (window.innerWidth > 1024) {
-                sidebar.classList.toggle('collapsed');
-                contentWrapper.classList.toggle('expanded');
+        /* =======================================================
+           PESTAÑA 2 · ASIGNACIÓN
+           ======================================================= */
+        function renderAsignar() {
+            renderPlatos();
+            renderInsumos();
+            renderBarra();
+        }
+
+        function renderPlatos() {
+            const cont = document.getElementById('platoList');
+            if (!cont) return;
+
+            const term = (document.getElementById('platoSearch').value || '').toLowerCase().trim();
+            const lista = productos.filter(p => p.nombre.toLowerCase().includes(term));
+
+            const sub = document.getElementById('platosPanelSub');
+            if (sub) sub.textContent = `${productos.length} plato${productos.length === 1 ? '' : 's'} disponible${productos.length === 1 ? '' : 's'}`;
+
+            if (productos.length === 0) {
+                cont.innerHTML = `
+                    <div class="empty-state" style="padding:2rem 1rem;">
+                        <div class="empty-icon">🍽️</div>
+                        <p style="font-weight:600;">No hay platos creados</p>
+                        <p style="font-size:13px;">Crea tus platos en la sección "Platos"</p>
+                    </div>`;
+                return;
+            }
+
+            if (lista.length === 0) {
+                cont.innerHTML = `<div class="empty-state" style="padding:2rem 1rem;">🔍 Sin resultados</div>`;
+                return;
+            }
+
+            cont.innerHTML = lista.map((p, i) => {
+                const asignados = insumosDelPlato(p._id).length;
+                const activo = platoSeleccionado === p._id;
+                return `
+                <button type="button" class="plato-card ${activo ? 'selected' : ''}" style="animation-delay:${Math.min(i, 20) * 25}ms;"
+                        onclick="elegirPlato('${p._id}')">
+                    <span class="plato-ico">🍽️</span>
+                    <span class="plato-info">
+                        <strong>${esc(p.nombre)}</strong>
+                        <small>${esc(p.categoria || '')}${p.disponible === false ? ' · no disponible' : ''}</small>
+                    </span>
+                    ${asignados ? `<span class="plato-count">${asignados} ins.</span>` : ''}
+                    <span class="plato-check">✓</span>
+                </button>`;
+            }).join('');
+        }
+
+        function insumosDelPlato(productoId) {
+            return inventario.filter(a => (a.productos || []).some(p => String(prodId(p)) === String(productoId)));
+        }
+
+        function elegirPlato(id) {
+            if (platoSeleccionado === id) return;
+            platoSeleccionado = id;
+            seleccion.clear();          // empezar de cero
+            lastChanged = null;
+            renderAsignar();
+        }
+
+        function renderInsumos() {
+            const cont = document.getElementById('insGrid');
+            const overlay = document.getElementById('lockOverlay');
+            const note = document.getElementById('assignNote');
+            const sub = document.getElementById('insumosPanelSub');
+            if (!cont) return;
+
+            const marca = lastChanged;
+            lastChanged = null;
+
+            const bloqueado = !platoSeleccionado;
+            if (overlay) overlay.style.display = bloqueado ? 'flex' : 'none';
+
+            if (bloqueado) {
+                if (sub) sub.textContent = 'Elige un plato para comenzar';
+                if (note) {
+                    note.className = 'note neutral';
+                    note.innerHTML = '👈 Primero selecciona un plato en el panel derecho. Después marca todos los insumos que lleva.';
+                }
+            } else {
+                const plato = productos.find(p => p._id === platoSeleccionado);
+                const previos = insumosDelPlato(platoSeleccionado).length;
+                if (sub) sub.textContent = `Asignando a: ${plato ? plato.nombre : ''}`;
+
+                if (note) {
+                    if (previos > 0) {
+                        note.className = 'note';
+                        note.innerHTML = `⚠️ <b>"${esc(plato ? plato.nombre : '')}"</b> ya tiene ${previos} insumo${previos === 1 ? '' : 's'} asignado${previos === 1 ? '' : 's'}. Al guardar, <b>se reemplazarán</b> por la selección actual.`;
+                    } else {
+                        note.className = 'note info';
+                        note.innerHTML = `🆕 <b>"${esc(plato ? plato.nombre : '')}"</b> aún no tiene insumos. Marca los que necesita.`;
+                    }
+                }
+            }
+
+            if (inventario.length === 0) {
+                cont.innerHTML = `
+                    <div class="empty-state" style="grid-column:1/-1; padding:2rem 1rem;">
+                        <div class="empty-icon">🧂</div>
+                        <p style="font-weight:700; color:#2d3748;">No hay insumos en el inventario</p>
+                        <p style="font-size:13px;">Ve a la pestaña <b>Inventario</b> para crearlos</p>
+                    </div>`;
+                return;
+            }
+
+            const term = (document.getElementById('insumoSearch2').value || '').toLowerCase().trim();
+            const lista = inventario.filter(a => a.nombre.toLowerCase().includes(term));
+
+            if (lista.length === 0) {
+                cont.innerHTML = `<div class="empty-state" style="grid-column:1/-1; padding:2rem 1rem;">🔍 Sin resultados</div>`;
+                return;
+            }
+
+            cont.innerHTML = lista.map((a, i) => chipInsumo(a, i, marca)).join('');
+        }
+
+        function chipInsumo(a, i, marca) {
+            const delay = Math.min(i, 20) * 25;
+            const stock = num(a.stock);
+            const medida = a.medida || 'porcion';
+            const esta = seleccion.has(a._id);
+
+            if (!esta) {
+                return `
+                <button type="button" class="ins-chip" style="animation-delay:${delay}ms;" onclick="toggleInsumo('${a._id}')">
+                    <span class="ins-name">${esc(a.nombre)}</span>
+                    <span class="ins-meta">Stock: ${stock} ${esc(medida)}</span>
+                </button>`;
+            }
+
+            const cant = seleccion.get(a._id);
+            const maximo = stock > 0 ? stock : Infinity;
+            const morph = marca === a._id ? 'morph' : '';
+
+            return `
+            <div class="ins-chip selected ${morph}" style="animation-delay:${delay}ms;">
+                <div class="ins-row">
+                    <div class="stepper">
+                        <button type="button" class="step-btn" title="Menos" onclick="pasoCant('${a._id}', -1)">−</button>
+                        <input type="text" inputmode="decimal" class="step-val" id="cant-${a._id}" value="${cant}"
+                               oninput="escribirCant('${a._id}', this)" onblur="fijarCant('${a._id}', this)">
+                        <button type="button" class="step-btn" id="inc-${a._id}" title="Más"
+                                onclick="pasoCant('${a._id}', 1)" ${cant >= maximo ? 'disabled' : ''}>+</button>
+                    </div>
+                    <button type="button" class="ins-cancel" title="Cancelar selección" onclick="toggleInsumo('${a._id}')">✕</button>
+                </div>
+                <div class="ins-name-sm">${esc(a.nombre)} <span>· ${stock} ${esc(medida)}</span></div>
+            </div>`;
+        }
+
+        function maximoCant(a) {
+            const s = num(a.stock);
+            return s > 0 ? s : Infinity;
+        }
+
+        function toggleInsumo(id) {
+            if (seleccion.has(id)) {
+                seleccion.delete(id);
+            } else {
+                if (seleccion.size >= inventario.length) {
+                    Swal.fire({ icon: 'info', text: 'Ya seleccionaste todos los insumos disponibles', timer: 1600, showConfirmButton: false });
+                    return;
+                }
+                const a = inventario.find(x => x._id === id);
+                const maximo = a ? maximoCant(a) : Infinity;
+                const inicial = Math.min(1, maximo === Infinity ? 1 : Math.max(MIN_CANT, Math.floor(maximo)));
+                seleccion.set(id, round1(inicial));
+            }
+            lastChanged = id;
+            renderInsumos();
+            renderBarra();
+        }
+
+        function pasoCant(id, dir) {
+            const a = inventario.find(x => x._id === id);
+            if (!a || !seleccion.has(id)) return;
+
+            const actual = seleccion.get(id);
+            const maximo = maximoCant(a);
+            const paso = actual < 1 ? 0.1 : 1;
+            let next = round1(actual + dir * paso);
+
+            if (dir < 0 && next < MIN_CANT) {
+                // bajar del mínimo = quitar el insumo
+                seleccion.delete(id);
+                lastChanged = id;
+                renderInsumos();
+                renderBarra();
+                return;
+            }
+
+            if (next > maximo) next = round1(maximo);
+            if (next < MIN_CANT) next = MIN_CANT;
+            if (next === actual) return;
+
+            seleccion.set(id, next);
+            lastChanged = id;
+            renderInsumos();
+            renderBarra();
+        }
+
+        function escribirCant(id, input) {
+            const a = inventario.find(x => x._id === id);
+            if (!a || !seleccion.has(id)) return;
+
+            const crudo = String(input.value).replace(',', '.').trim();
+            if (crudo === '') return;
+
+            const v = parseFloat(crudo);
+            if (isNaN(v)) return;
+
+            const maximo = maximoCant(a);
+            const validado = Math.max(MIN_CANT, Math.min(v, maximo === Infinity ? v : maximo));
+            seleccion.set(id, round1(validado));
+
+            const inc = document.getElementById('inc-' + id);
+            if (inc) inc.disabled = validado >= maximo;
+
+            renderBarra();
+        }
+
+        function fijarCant(id, input) {
+            const a = inventario.find(x => x._id === id);
+            if (!a || !seleccion.has(id)) return;
+            input.value = seleccion.get(id);
+        }
+
+        function renderBarra() {
+            const plato = platoSeleccionado ? productos.find(p => p._id === platoSeleccionado) : null;
+            const total = inventario.length;
+            const cant = seleccion.size;
+
+            const elPlato = document.getElementById('assignPlato');
+            const elCount = document.getElementById('assignCount');
+            const elHint = document.getElementById('assignHint');
+            const btn = document.getElementById('btnAsignar');
+            if (!elPlato || !elCount || !btn) return;
+
+            elPlato.className = 'assign-plato' + (plato ? ' on' : '');
+            elPlato.innerHTML = `<span class="dot"></span>${plato ? 'Asignando a: ' + esc(plato.nombre) : 'Ningún plato seleccionado'}`;
+
+            elCount.innerHTML = `<b>${cant}</b> de <b>${total}</b> insumos seleccionados`;
+
+            if (!plato) {
+                elHint.textContent = 'Selecciona un plato para comenzar';
+            } else if (cant === 0) {
+                elHint.textContent = 'Marca al menos un insumo';
+            } else {
+                elHint.textContent = '';
+            }
+
+            btn.disabled = !plato || cant === 0;
+        }
+
+        async function asignarInsumos() {
+            if (!platoSeleccionado || seleccion.size === 0) return;
+
+            const plato = productos.find(p => p._id === platoSeleccionado);
+            const items = [...seleccion.entries()].map(([alimentoId, cantidadRequerida]) => ({
+                alimentoId, cantidadRequerida
+            }));
+
+            const { isConfirmed } = await Swal.fire({
+                title: '¿Asignar insumos?',
+                html: `<b>${esc(plato ? plato.nombre : '')}</b> quedará con <b>${items.length}</b> insumo${items.length === 1 ? '' : 's'}${insumosDelPlato(platoSeleccionado).length ? ' (reemplaza los anteriores)' : ''}.`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, asignar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#183A37'
+            });
+            if (!isConfirmed) return;
+
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`${API_URL}/alimentos/asignar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ productoId: platoSeleccionado, items })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'Error al asignar');
+
+                await cargarAlimentos();
+                renderAsignar();
+
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Asignados!',
+                    text: `${items.length} insumo${items.length === 1 ? '' : 's'} → ${plato ? plato.nombre : ''}`,
+                    timer: 1800,
+                    showConfirmButton: false
+                });
+            } catch (error) {
+                console.error('Error al asignar:', error);
+                Swal.fire({ icon: 'error', text: error.message });
             }
         }
 
-        function logout() {
-            if (confirm('¿Cerrar sesión?')) {
-                localStorage.removeItem('token');
-                localStorage.removeItem('usuario');
-                window.location.href = 'index.html';
-            }
-        }
-
-        window.addEventListener('resize', () => {
-            if (window.innerWidth > 1024) {
-                document.getElementById('sidebarOverlay').classList.remove('active');
-            }
-        });
-
-        // ✅ FUNCIÓN PARA SINCRONIZAR DUPLICADOS
+        /* =======================================================
+           SINCRONIZAR DUPLICADOS
+           ======================================================= */
         async function sincronizarDuplicados() {
             const { isConfirmed } = await Swal.fire({
                 title: '¿Sincronizar Inventario?',
-                text: 'Esto unificará los ingredientes que tengan el mismo nombre para que compartan el mismo stock y medida. Se eliminarán los duplicados y se conservará el más reciente.',
+                text: 'Unifica los insumos que tengan el mismo nombre para que compartan stock y medida. Se eliminarán los duplicados.',
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Sí, sincronizar',
@@ -1786,91 +2951,45 @@
                 });
 
                 const result = await response.json();
-                if (result.success) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: '¡Sincronizado!',
-                        text: result.message,
-                        timer: 3000
-                    });
-                    await cargarAlimentos();
-                } else {
-                    throw new Error(result.message);
-                }
+                if (!result.success) throw new Error(result.message);
+
+                Swal.fire({ icon: 'success', title: '¡Sincronizado!', text: result.message, timer: 3000 });
+                await cargarAlimentos();
             } catch (error) {
                 console.error('Error al sincronizar:', error);
                 Swal.fire({ icon: 'error', text: 'Error al sincronizar: ' + error.message });
             }
         }
 
-        // Búsqueda local y actualización de datalist
-        document.getElementById('alimentoSearch').addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase();
-            const filtered = window.dataCache.alimentos.filter(a => 
-                a.nombre.toLowerCase().includes(term) || 
-                (a.productos && a.productos.some(p => {
-                    const pNombre = p.productoId?.nombre || '';
-                    return pNombre.toLowerCase().includes(term);
-                }))
-            );
-            mostrarAlimentos(filtered, term);
+        /* =======================================================
+           SIDEBAR / LOGOUT
+           ======================================================= */
+        function toggleMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        function logout() {
+            if (confirm('¿Cerrar sesión?')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('usuario');
+                window.location.href = 'index.html';
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 1024) {
+                document.getElementById('sidebarOverlay').classList.remove('active');
+            }
         });
 
-        // ✅ AUTO-RELLENO DE INGREDIENTES EXISTENTES
-        function checkExistingAlimento(input, productId, index) {
-            const nombre = input.value.trim().toLowerCase();
-            const alimento = window.dataCache.alimentos.find(a => a.nombre.toLowerCase() === nombre);
-            
-            if (alimento) {
-                const stockInput = document.getElementById(`stock-${productId}-${index}`);
-                const measureInput = document.getElementById(`measure-${productId}-${index}`);
-                
-                if (stockInput) stockInput.value = alimento.stock;
-                if (measureInput) measureInput.value = alimento.medida;
-                
-                // Feedback visual sutil
-                input.style.borderColor = '#48bb78';
-                input.style.background = '#f0fff4';
-            } else {
-                input.style.borderColor = '';
-                input.style.background = '';
-            }
-        }
-
-        function actualizarDataList() {
-            let datalist = document.getElementById('alimentosDataList');
-            if (!datalist) {
-                datalist = document.createElement('datalist');
-                datalist.id = 'alimentosDataList';
-                document.body.appendChild(datalist);
-            }
-            
-            // ✅ Mostrar solo nombres únicos ignorando mayúsculas/minúsculas
-            const nombresVistos = new Set();
-            const nombresUnicos = [];
-            
-            if (window.dataCache && window.dataCache.alimentos) {
-                window.dataCache.alimentos.forEach(a => {
-                    const low = a.nombre.toLowerCase().trim();
-                    if (!nombresVistos.has(low)) {
-                        nombresVistos.add(low);
-                        nombresUnicos.push(a.nombre);
-                    }
-                });
-            }
-            
-            datalist.innerHTML = nombresUnicos.sort().map(n => `<option value="${n}">`).join('');
-        }
-
-        // Modificar cargarAlimentos para actualizar el datalist
-        const oldCargarAlimentos = cargarAlimentos;
-        cargarAlimentos = async function() {
-            await oldCargarAlimentos();
-            actualizarDataList();
-        };
-
+        // Estado inicial de los controles del lote
+        setLote(1);
     </script>
     <script src="scripts/print-monitor.js"></script>
     <script src="scripts/tech-support-alert.js"></script>
 </body>
+
 </html>
