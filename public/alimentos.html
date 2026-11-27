@@ -6,6 +6,105 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Alimentos</title>
     <style>
+        .modal-overlay-lote {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            padding: 18px;
+        }
+        .modal-overlay-lote[aria-hidden="false"] {
+            display: flex;
+        }
+        .modal-card-lote {
+            width: min(1050px, 100%);
+            max-height: 88vh;
+            overflow: hidden;
+            background: #FBF7EE;
+            border: 1px solid #E6DDC8;
+            border-radius: 18px;
+            box-shadow: 0 24px 70px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-card-lote .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid rgba(230, 221, 200, 0.85);
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .modal-card-lote .modal-header h3 {
+            font-size: 15.5px;
+            font-weight: 900;
+            color: #2B2118;
+        }
+        .modal-card-lote .modal-close {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            border: 1px solid #E6DDC8;
+            background: #ffffff;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 900;
+            color: #183A37;
+            transition: all 0.2s ease;
+        }
+        .modal-card-lote .modal-close:hover {
+            background: #F5EFE1;
+            transform: translateY(-1px);
+        }
+        .modal-body-lote {
+            padding: 14px 18px 18px 18px;
+            overflow-y: auto;
+        }
+
+        #modalLoteFilas {
+            width: 100%;
+        }
+        .modal-grid-lote {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-flow: row;
+            align-items: start;
+            gap: 12px;
+        }
+        .lote-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 12px 12px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            width: 100%;
+            min-width: 0;
+        }
+        .modal-actions-lote {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+        .modal-actions-lote .bulk-actions {
+            width: 100%;
+            display: flex;
+            gap: 12px;
+        }
+        .modal-actions-lote .btn-bulk-save,
+        .modal-actions-lote .btn-bulk-cancel,
+        .modal-actions-lote .btn-add-more {
+            flex: 1;
+        }
+        .modal-actions-lote .btn-add-more {
+            flex: 0 0 auto;
+        }
         * {
             margin: 0;
             padding: 0;
@@ -522,6 +621,261 @@
             color: #a0aec0;
         }
 
+        .resumen-layout {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .resumen-kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .resumen-kpi {
+            position: relative;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1.35rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            animation: fadeInUp 0.42s ease both;
+        }
+
+        .resumen-kpi::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #183A37, #2B2118);
+        }
+
+        .resumen-kpi.usado::before {
+            background: linear-gradient(90deg, #B7791F, #C05621);
+        }
+
+        .resumen-kpi.queda::before {
+            background: linear-gradient(90deg, #2F855A, #183A37);
+        }
+
+        .resumen-kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 0.9rem;
+        }
+
+        .resumen-kpi-label {
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #6B614F;
+        }
+
+        .resumen-kpi-icon {
+            width: 36px;
+            height: 36px;
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            background: #F5EFE1;
+            font-size: 18px;
+        }
+
+        .resumen-kpi-value {
+            font-size: 30px;
+            font-weight: 800;
+            color: #2B2118;
+            line-height: 1.1;
+            animation: summaryPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+
+        .resumen-kpi-note {
+            margin-top: 0.35rem;
+            font-size: 12px;
+            color: #8A7E68;
+            line-height: 1.45;
+        }
+
+        @keyframes summaryPop {
+            from {
+                opacity: 0;
+                transform: scale(0.92);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .resumen-overall {
+            background: linear-gradient(135deg, #FBF7EE, #F5EFE1);
+            border: 1px solid #E6DDC8;
+            border-radius: 16px;
+            padding: 1.25rem 1.4rem;
+            animation: fadeInUp 0.48s ease both;
+        }
+
+        .resumen-overall-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .resumen-overall-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #2B2118;
+        }
+
+        .resumen-overall-pct {
+            font-size: 13px;
+            font-weight: 800;
+            color: #183A37;
+            background: #fff;
+            border: 1px solid #E6DDC8;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .resumen-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 20px;
+            background: rgba(24, 58, 55, 0.12);
+            overflow: hidden;
+        }
+
+        .resumen-fill {
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #183A37, #2B2118);
+            transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .resumen-fill.usado {
+            background: linear-gradient(90deg, #B7791F, #C05621);
+        }
+
+        .resumen-overall-note {
+            margin-top: 0.7rem;
+            font-size: 12px;
+            color: #6B614F;
+            line-height: 1.5;
+        }
+
+        .resumen-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .resumen-item {
+            min-width: 0;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 1rem 1.1rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            animation: fadeInUp 0.4s ease both;
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .resumen-item:hover {
+            box-shadow: 0 8px 20px rgba(24, 58, 55, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .resumen-item-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 0.8rem;
+        }
+
+        .resumen-item-title {
+            min-width: 0;
+        }
+
+        .resumen-item-title strong {
+            display: block;
+            font-size: 14px;
+            color: #2B2118;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .resumen-item-title small {
+            font-size: 11.5px;
+            color: #8A7E68;
+        }
+
+        .resumen-item-pct {
+            flex: 0 0 auto;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #183A37;
+            background: #F5EFE1;
+            border-radius: 20px;
+            padding: 4px 9px;
+        }
+
+        .resumen-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 0.8rem;
+        }
+
+        .resumen-metric {
+            min-width: 0;
+            background: #f8fafc;
+            border: 1px solid #edf2f7;
+            border-radius: 10px;
+            padding: 0.6rem 0.7rem;
+        }
+
+        .resumen-metric span {
+            display: block;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #8A7E68;
+            margin-bottom: 3px;
+        }
+
+        .resumen-metric b {
+            display: block;
+            font-size: 15px;
+            color: #2B2118;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .resumen-metric.usado b {
+            color: #C05621;
+        }
+
+        .resumen-metric.queda b {
+            color: #2F855A;
+        }
+
         @keyframes fadeInDown {
             from {
                 opacity: 0;
@@ -715,7 +1069,7 @@
 
         @media (min-width: 1100px) {
             .inv-layout {
-                grid-template-columns: 400px 1fr;
+                grid-template-columns: 1fr;
             }
         }
 
@@ -1398,10 +1752,11 @@
 
         .ins-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
             gap: 10px;
             max-height: 60vh;
             overflow-y: auto;
+            overflow-x: hidden;
             padding: 3px;
         }
 
@@ -1424,6 +1779,9 @@
             flex-direction: column;
             gap: 5px;
             align-items: stretch;
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
             text-align: left;
             background: #fff;
             border: 2px solid #e2e8f0;
@@ -1470,10 +1828,14 @@
             display: flex;
             align-items: center;
             gap: 7px;
+            width: 100%;
+            min-width: 0;
         }
 
         .stepper {
-            flex: 1;
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
             display: flex;
             align-items: center;
             gap: 5px;
@@ -1517,14 +1879,16 @@
         }
 
         .step-val {
-            flex: 1;
-            min-width: 42px;
+            flex: 1 1 0;
+            width: 100%;
+            min-width: 0;
             border: none;
             background: transparent;
             text-align: center;
             font-family: inherit;
             font-size: 15px;
             font-weight: 800;
+            font-variant-numeric: tabular-nums;
             color: #2B2118;
             padding: 4px 2px;
         }
@@ -1534,6 +1898,12 @@
             background: #fff;
             border-radius: 6px;
             box-shadow: 0 0 0 2px rgba(24, 58, 55, 0.3);
+        }
+
+        @media (min-width: 1024px) {
+            .ins-grid {
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            }
         }
 
         .ins-cancel {
@@ -1739,6 +2109,18 @@
                 display: none;
             }
 
+            .resumen-kpis {
+                grid-template-columns: 1fr;
+            }
+
+            .resumen-metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .resumen-item-pct {
+                align-self: flex-start;
+            }
+
             .sticky-card {
                 position: static;
             }
@@ -1928,6 +2310,10 @@
                     🍽️ Asignar insumos
                     <span class="tab-badge" id="tabBadgePlatos">0</span>
                 </button>
+                <button class="tab" data-tab="resumen" role="tab">
+                    📊 Resumen inventario
+                    <span class="tab-badge" id="tabBadgeResumen">0</span>
+                </button>
             </div>
 
             <!-- ============ PANEL 1 · INVENTARIO ============ -->
@@ -1936,9 +2322,16 @@
 
                     <!-- Agregar inventario -->
                     <div class="card sticky-card">
-                        <div class="card-header">
-                            <h2>➕ Agregar inventario de insumos</h2>
-                            <p>Define cuántos insumos quieres crear y completa sus datos</p>
+
+                        <div class="card-header" style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px;">
+                            <div style="flex:1; min-width:0;">
+                                <h2>➕ Agregar inventario de insumos</h2>
+                                <p>Define cuántos insumos quieres crear y completa sus datos</p>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:6px; flex:0 0 auto;">
+                                <button type="button" id="btnFixedGuardar" class="btn-bulk-save" style="display:none; flex:0 0 auto; width:auto; white-space:nowrap; padding:8px 14px; font-size:12.5px;" onclick="guardarLote()">💾 Guardar insumos</button>
+                                <button type="button" id="btnFixedCancelar" class="btn-bulk-cancel" style="display:none; flex:0 0 auto; width:auto; white-space:nowrap; padding:8px 14px; font-size:12.5px;" onclick="limpiarFilas();">Cancelar</button>
+                            </div>
                         </div>
                         <div class="card-body">
                             <div class="lote-row">
@@ -1954,14 +2347,15 @@
                                 </div>
                             </div>
 
-                            <button type="button" class="btn-gen" onclick="generarFilas()">✨ Generar filas de insumos</button>
+                            <button type="button" class="btn-gen" onclick="generarFilas()">✨ Generar lote</button>
 
-                            <div id="filasContainer"></div>
+                            <div id="filasContainer" style="display:block"></div>
                         </div>
                     </div>
 
                     <!-- Lista de insumos -->
-                    <div class="card">
+                    <div class="card" style="position: relative;">
+
                         <div class="card-header">
                             <div class="inv-toolbar">
                                 <div style="flex:1; min-width:200px;">
@@ -2067,11 +2461,108 @@
                     </button>
                 </div>
             </section>
+
+            <section class="tab-panel" id="panel-resumen">
+                <div class="card resumen-layout">
+                    <div class="card-header">
+                        <div class="panel-title">
+                            <span class="step-num">3</span>
+                            <div>
+                                <h2>Resumen de inventario</h2>
+                                <p class="panel-sub" id="resumenSubtitle">Stock desde la última modificación manual</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="resumen-kpis">
+                            <div class="resumen-kpi" style="animation-delay:0ms;">
+                                <div class="resumen-kpi-top">
+                                    <span class="resumen-kpi-label">Con cuánto se empezó</span>
+                                    <span class="resumen-kpi-icon">📦</span>
+                                </div>
+                                <div class="resumen-kpi-value" id="resumenInicio">0</div>
+                                <div class="resumen-kpi-note">Stock registrado al crear o ajustar cada insumo</div>
+                            </div>
+                            <div class="resumen-kpi usado" style="animation-delay:70ms;">
+                                <div class="resumen-kpi-top">
+                                    <span class="resumen-kpi-label">Cuánto se ha usado</span>
+                                    <span class="resumen-kpi-icon">🔻</span>
+                                </div>
+                                <div class="resumen-kpi-value" id="resumenUsado">0</div>
+                                <div class="resumen-kpi-note">Descuentos por pedidos desde ese último ajuste</div>
+                            </div>
+                            <div class="resumen-kpi queda" style="animation-delay:140ms;">
+                                <div class="resumen-kpi-top">
+                                    <span class="resumen-kpi-label">Cuánto queda por utilizar</span>
+                                    <span class="resumen-kpi-icon">✅</span>
+                                </div>
+                                <div class="resumen-kpi-value" id="resumenQueda">0</div>
+                                <div class="resumen-kpi-note">Stock disponible actualmente en el inventario</div>
+                            </div>
+                        </div>
+
+                        <div class="resumen-overall" style="animation-delay:180ms;">
+                            <div class="resumen-overall-head">
+                                <span class="resumen-overall-title">Uso total del inventario</span>
+                                <span class="resumen-overall-pct" id="resumenPorcentaje">0%</span>
+                            </div>
+                            <div class="resumen-track">
+                                <div class="resumen-fill usado" id="resumenBarra"></div>
+                            </div>
+                            <div class="resumen-overall-note" id="resumenNota">Aún no hay movimientos registrados.</div>
+                        </div>
+
+                        <div class="resumen-list" id="resumenList"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="modal-overlay-lote" id="modalLote" aria-hidden="true" style="display:none">
+        <div class="modal-card-lote" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h3 id="modalLoteTitle">Creación de lote</h3>
+                <button type="button" class="modal-close" aria-label="Cerrar" onclick="closeModalLote({ restore: true })">✕</button>
+            </div>
+            <div class="modal-body-lote">
+                <div class="lote-row" style="margin-bottom: 12px;">
+                    <div class="lote-label">
+                        Cantidad a crear
+                        <small>Mínimo 1 · máximo 100</small>
+                    </div>
+                    <div class="qty-stepper">
+                        <button type="button" class="qty-btn" id="modalLoteMinus" onclick="pasoLote(-1)">−</button>
+                        <input type="number" id="modalLoteNum" class="qty-num" value="1" min="1" max="100" onchange="setLote(this.value)">
+                        <button type="button" class="qty-btn" id="modalLotePlus" onclick="pasoLote(1)">+</button>
+                    </div>
+                </div>
+
+                <div id="modalLoteFilas" class="modal-grid-lote">
+                    <div id="modalFilasContainer"></div>
+                </div>
+
+                <div class="modal-actions-lote">
+                    <div class="bulk-actions">
+                        <button type="button" class="btn-bulk-save" onclick="guardarLote()">💾 Guardar insumos</button>
+                        <button type="button" class="btn-bulk-cancel" onclick="closeModalLote({ restore: true })">Cancelar</button>
+                    </div>
+                    <button type="button" id="btnModalAgregarUnaFila" class="btn-add-more" onclick="agregarFila()" style="display:none">➕ Agregar una fila más</button>
+                </div>
+            </div>
         </div>
     </div>
 
     <script>
         const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
+
+        function toggleFixedLoteActions(open) {
+            const display = open ? 'inline-flex' : 'none';
+            ['btnFixedGuardar', 'btnFixedCancelar'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = display;
+            });
+        }
         const MAX_LOTE = 100;
         const MIN_CANT = 0.1;
 
@@ -2176,6 +2667,7 @@
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + nombre));
             moverIndicador();
             if (nombre === 'asignar') renderAsignar();
+            if (nombre === 'resumen') renderResumen();
         }
 
         function moverIndicador() {
@@ -2193,6 +2685,11 @@
             document.getElementById('insumoSearch').addEventListener('input', pintarInventario);
             document.getElementById('insumoSearch2').addEventListener('input', renderInsumos);
             document.getElementById('platoSearch').addEventListener('input', renderPlatos);
+
+            window.requestAnimationFrame(() => {
+                const filas = document.querySelectorAll('#filasContainer .ins-row-form');
+                filas.forEach(f => f.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))');
+            });
         }
 
         /* =======================================================
@@ -2211,9 +2708,164 @@
             document.getElementById('alimentosStockBajo').textContent = bajo;
             document.getElementById('tabBadgeInv').textContent = total;
             document.getElementById('tabBadgePlatos').textContent = productos.length;
+            document.getElementById('tabBadgeResumen').textContent = total;
+
+            const fixedActions = document.getElementById('fixedLoteActions');
+            if (fixedActions) fixedActions.style.display = 'none';
 
             const sub = document.getElementById('invSubtitle');
             if (sub) sub.textContent = `${total} insumo${total === 1 ? '' : 's'} registrado${total === 1 ? '' : 's'}`;
+            renderResumen();
+        }
+
+        const fmtCant = n => {
+            const v = round1(num(n));
+            return Number.isInteger(v) ? String(v) : v.toFixed(1).replace(/\.0$/, '');
+        };
+
+        function datosResumen() {
+            let inicio = 0;
+            let usado = 0;
+            let queda = 0;
+
+            const detalle = inventario.map(a => {
+                const stock = Math.max(0, num(a.stock));
+                const declarado = Math.max(0, num(a.stockInicial));
+                const inicial = Math.max(declarado, stock);
+                const usadoItem = Math.max(0, round1(inicial - stock));
+                const pct = inicial > 0 ? Math.min(100, (usadoItem / inicial) * 100) : 0;
+
+                inicio += inicial;
+                usado += usadoItem;
+                queda += stock;
+
+                return {
+                    nombre: a.nombre,
+                    medida: a.medida || 'porcion',
+                    inicio: inicial,
+                    usado: usadoItem,
+                    queda: stock,
+                    pct
+                };
+            });
+
+            inicio = round1(inicio);
+            usado = round1(usado);
+            queda = round1(queda);
+
+            return {
+                inicio,
+                usado,
+                queda,
+                pctTotal: inicio > 0 ? Math.min(100, (usado / inicio) * 100) : 0,
+                detalle
+            };
+        }
+
+        function animarNumero(el, valor) {
+            if (!el) return;
+            const destino = fmtCant(valor);
+            const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            if (el._resumenFrame) cancelAnimationFrame(el._resumenFrame);
+
+            if (reduce || !window.requestAnimationFrame) {
+                el.textContent = destino;
+                return;
+            }
+
+            const duracion = 650;
+            const startTime = performance.now();
+
+            const paso = now => {
+                const t = Math.min(1, (now - startTime) / duracion);
+                const ease = 1 - Math.pow(1 - t, 3);
+                el.textContent = fmtCant(valor * ease);
+                if (t < 1) el._resumenFrame = requestAnimationFrame(paso);
+                else el.textContent = destino;
+            };
+
+            el._resumenFrame = requestAnimationFrame(paso);
+        }
+
+        function renderResumen() {
+            const list = document.getElementById('resumenList');
+            if (!list) return;
+
+            const data = datosResumen();
+            const pctTexto = fmtCant(data.pctTotal) + '%';
+
+            animarNumero(document.getElementById('resumenInicio'), data.inicio);
+            animarNumero(document.getElementById('resumenUsado'), data.usado);
+            animarNumero(document.getElementById('resumenQueda'), data.queda);
+
+            const pct = document.getElementById('resumenPorcentaje');
+            if (pct) pct.textContent = pctTexto;
+
+            const barra = document.getElementById('resumenBarra');
+            if (barra) {
+                barra.style.width = '0%';
+                if (window.requestAnimationFrame) {
+                    requestAnimationFrame(() => {
+                        barra.style.width = pctTexto;
+                    });
+                } else {
+                    barra.style.width = pctTexto;
+                }
+            }
+
+            const nota = document.getElementById('resumenNota');
+            if (nota) {
+                nota.textContent = data.usado === 0
+                    ? 'No hay consumos registrados desde el último ajuste manual del stock.'
+                    : `Se han usado ${fmtCant(data.usado)} de ${fmtCant(data.inicio)} (${pctTexto}). Quedan ${fmtCant(data.queda)} por utilizar.`;
+            }
+
+            const sub = document.getElementById('resumenSubtitle');
+            if (sub) {
+                sub.textContent = `${inventario.length} insumo${inventario.length === 1 ? '' : 's'} · stock desde la última modificación manual`;
+            }
+
+            if (inventario.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state" style="grid-column:1/-1;">
+                        <div class="empty-icon">📊</div>
+                        <p style="font-weight:700; color:#2B2118;">Todavía no hay insumos para resumir</p>
+                        <p style="font-size:13px;">Crea insumos en la pestaña de inventario para ver su consumo.</p>
+                    </div>`;
+                return;
+            }
+
+            list.innerHTML = data.detalle.map((d, i) => `
+                <div class="resumen-item" style="animation-delay:${Math.min(i, 20) * 45}ms;">
+                    <div class="resumen-item-head">
+                        <div class="resumen-item-title">
+                            <strong>${esc(d.nombre)}</strong>
+                            <small>${esc(d.medida)} · ${fmtCant(d.queda)} disponibles</small>
+                        </div>
+                        <span class="resumen-item-pct">${fmtCant(d.pct)}% usado</span>
+                    </div>
+                    <div class="resumen-metrics">
+                        <div class="resumen-metric"><span>Inicio</span><b>${fmtCant(d.inicio)} ${esc(d.medida)}</b></div>
+                        <div class="resumen-metric usado"><span>Usado</span><b>${fmtCant(d.usado)} ${esc(d.medida)}</b></div>
+                        <div class="resumen-metric queda"><span>Queda</span><b>${fmtCant(d.queda)} ${esc(d.medida)}</b></div>
+                    </div>
+                    <div class="resumen-track">
+                        <div class="resumen-fill usado" style="width:0" data-width="${fmtCant(d.pct)}%"></div>
+                    </div>
+                </div>`).join('');
+
+            if (window.requestAnimationFrame) {
+                requestAnimationFrame(() => {
+                    list.querySelectorAll('.resumen-fill').forEach(fill => {
+                        fill.style.width = fill.dataset.width;
+                    });
+                });
+            } else {
+                list.querySelectorAll('.resumen-fill').forEach(fill => {
+                    fill.style.width = fill.dataset.width;
+                });
+            }
         }
 
         /* =======================================================
@@ -2448,12 +3100,22 @@
            ======================================================= */
         function setLote(v) {
             let n = parseInt(v, 10);
-            if (isNaN(n)) n = 1;
+            loteCount = n;
             n = Math.max(1, Math.min(MAX_LOTE, n));
             loteCount = n;
             document.getElementById('loteNum').value = n;
+            const modalNum = document.getElementById('modalLoteNum');
+            if (modalNum) modalNum.value = n;
             document.getElementById('loteMinus').disabled = n <= 1;
             document.getElementById('lotePlus').disabled = n >= MAX_LOTE;
+
+            const lnM = document.getElementById('modalLoteNum');
+            if (lnM) lnM.value = n;
+
+            const minusM = document.getElementById('modalLoteMinus');
+            const plusM = document.getElementById('modalLotePlus');
+            if (minusM) minusM.disabled = n <= 1;
+            if (plusM) plusM.disabled = n >= MAX_LOTE;
         }
 
         function pasoLote(dir) {
@@ -2462,91 +3124,217 @@
 
         function generarFilas() {
             setLote(document.getElementById('loteNum').value);
+
             const cont = document.getElementById('filasContainer');
             if (!cont) return;
 
             let html = '';
             for (let i = 0; i < loteCount; i++) {
                 html += `
-                <div class="ins-row-form" style="animation-delay:${Math.min(i, 20) * 35}ms;">
+                <div class="ins-row-form" style="animation-delay:${Math.min(i, 20) * 35}ms; max-width: 320px; margin-right: 0; margin-left: 0; display:block;">
                     ${loteCount > 1 ? `<button type="button" class="row-remove" title="Quitar fila" onclick="this.closest('.ins-row-form').remove()">✕</button>` : ''}
 
                     <div class="fld">
-                        <label class="lbl">Nombre del insumo</label>
-                        <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal, Tomate, Aceite...">
-                    </div>
-
-                    <div class="fld">
-                        <label class="lbl">Stock</label>
-                        <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0">
-                    </div>
-
-                    <div class="fld">
-                        <label class="lbl">Medida</label>
-                        <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="">
+                        <div style="display:grid; grid-template-columns: 1fr 0.55fr 0.8fr; gap:10px; align-items:start;">
+                            <div style="grid-column:1/-1; display:none"></div>
+                            <div class="fld" style="margin-bottom:0;">
+                                <label class="lbl" style="font-size:10px;">Nombre</label>
+                                <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Nombre" style="padding:9px 10px;">
+                            </div>
+                            <div class="fld" style="margin-bottom:0;">
+                                <label class="lbl" style="font-size:10px;">Stock</label>
+                                <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0" style="padding:9px 10px;">
+                            </div>
+                            <div class="fld" style="margin-bottom:0;">
+                                <label class="lbl" style="font-size:10px;">Medida</label>
+                                <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="Medida" value="" style="padding:9px 10px;">
+                            </div>
+                        </div>
                     </div>
 
                     <div></div>
                 </div>`;
             }
 
-            html += `
-                <div class="bulk-actions" style="animation: fadeInUp .3s ease both; animation-delay:${Math.min(loteCount, 20) * 35 + 60}ms;">
-                    <button type="button" class="btn-bulk-save" onclick="guardarLote()">💾 Guardar insumos</button>
-                    <button type="button" class="btn-bulk-cancel" onclick="limpiarFilas()">Cancelar</button>
-                </div>
-                ${loteCount < MAX_LOTE ? `<button type="button" class="btn-add-more" onclick="agregarFila()">➕ Agregar una fila más</button>` : ''}`;
 
+            if (loteCount < MAX_LOTE) {
+                html += `
+                <div style="display:flex; gap:10px; align-items:center; justify-content: space-between; margin-top:10px;">
+                    <button type="button" class="btn-add-more" style="flex:1;" onclick="agregarFila()">➕ Agregar una fila más</button>
+                </div>
+`;
+            }
+
+            cont.style.display = 'grid';
+            cont.style.gridTemplateColumns = 'repeat(auto-fit, minmax(320px, 1fr))';
+            cont.style.alignItems = 'start';
+            cont.style.gap = '12px';
             cont.innerHTML = html;
+            cont.style.marginTop = '10px';
+            cont.style.maxHeight = '52vh';
+            cont.style.overflowY = 'auto';
+
+            toggleFixedLoteActions(true);
+
+            const bulkActions = cont.querySelector('.bulk-actions');
+            if (bulkActions) {
+                bulkActions.remove();
+            }
         }
 
         function agregarFila() {
             const cont = document.getElementById('filasContainer');
-            const acciones = cont.querySelector('.bulk-actions');
-            const mas = cont.querySelector('.btn-add-more');
+            if (!cont) return;
+
+            const filas = cont.querySelectorAll('.ins-row-form').length;
+            if (filas >= MAX_LOTE) return;
 
             const div = document.createElement('div');
             div.className = 'ins-row-form';
+            div.style.maxWidth = '';
+
             div.innerHTML = `
                 <button type="button" class="row-remove" title="Quitar fila" onclick="this.closest('.ins-row-form').remove()">✕</button>
-                <div class="fld">
-                    <label class="lbl">Nombre del insumo</label>
-                    <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal, Tomate, Aceite...">
-                </div>
-                <div class="fld">
-                    <label class="lbl">Stock</label>
-                    <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0">
-                </div>
-                <div class="fld">
-                    <label class="lbl">Medida</label>
-                    <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="">
-                </div>
-                <div></div>`;
-            cont.insertBefore(div, acciones);
-            div.querySelector('.f-nombre').focus();
 
-            const filas = cont.querySelectorAll('.ins-row-form').length;
-            if (filas >= MAX_LOTE && mas) mas.remove();
+                <div class="fld">
+                    <div style="display:grid; grid-template-columns: 1.15fr 0.6fr 0.75fr; gap:8px; align-items:start;">
+                        <div class="fld" style="margin-bottom:0;">
+                                <label class="lbl" style="font-size:10px;">Nombre</label>
+                                <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal..." style="padding:9px 10px;">
+                        </div>
+                        <div class="fld" style="margin-bottom:0;">
+                                                            <label class="lbl" style="font-size:10px;">Stock</label>
+                                <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0" style="padding:9px 10px;">
+                        </div>
+                        <div class="fld" style="margin-bottom:0;">
+                                                            <label class="lbl" style="font-size:10px;">Medida</label>
+                                <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="" style="padding:9px 10px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div></div>`;
+
+            const actions = cont.querySelector('.bulk-actions');
+            if (actions) cont.insertBefore(div, actions);
+            else cont.appendChild(div);
+
+            cont.style.display = 'grid';
+            cont.style.gridTemplateColumns = 'repeat(auto-fit, minmax(320px, 1fr))';
+            cont.style.alignItems = 'start';
+            cont.style.gap = '12px';
+
+            div.querySelector('.f-nombre').focus();
         }
 
         function limpiarFilas() {
-            document.getElementById('filasContainer').innerHTML = '';
+            const cont = document.getElementById('filasContainer');
+            if (cont) cont.innerHTML = '';
+            toggleFixedLoteActions(false);
+        }
+
+
+
+        function openModalLote() {
+            const prev = {
+                loteCount,
+                loteNum: document.getElementById('loteNum')?.value,
+                filasContainerHTML: document.getElementById('filasContainer')?.innerHTML || ''
+            };
+
+            const prevModalHTML = document.getElementById('modalFilasContainer')?.innerHTML || '';
+            window.__loteModalPrev = { ...prev, modalFilasContainerHTML: prevModalHTML };
+
+            const modal = document.getElementById('modalLote');
+            if (!modal) return prev;
+
+            // sincronizar título/steps
+            document.getElementById('modalLoteTitle').textContent = `Creación de lote (${loteCount})`;
+
+            const cont = document.getElementById('modalFilasContainer');
+            if (!cont) return prev;
+
+            cont.innerHTML = '';
+
+            const total = loteCount;
+            for (let i = 0; i < total; i++) {
+                const div = document.createElement('div');
+                div.className = 'lote-card';
+                div.innerHTML = `
+                    <div class="fld">
+                        <label class="lbl">Nombre</label>
+                        <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal, Tomate, Aceite...">
+                    </div>
+                    <div class="fld">
+                        <label class="lbl">Stock</label>
+                        <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0">
+                    </div>
+                    <div class="fld">
+                        <label class="lbl">Medida</label>
+                        <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="">
+                    </div>
+                `;
+                cont.appendChild(div);
+            }
+
+            const rows = document.getElementById('modalLoteFilas');
+            if (rows) rows.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+
+            const more = document.getElementById('btnModalAgregarUnaFila');
+            if (more) more.style.display = loteCount < MAX_LOTE ? '' : 'none';
+
+            modal.style.display = 'flex';
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+
+        }
+
+        function closeModalLote({ restore = true } = {}) {
+            const modal = document.getElementById('modalLote');
+            if (!modal) return;
+
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+
+            if (restore && window.__loteModalPrev) {
+                const prev = window.__loteModalPrev;
+
+                const cont = document.getElementById('modalFilasContainer');
+                if (cont) cont.innerHTML = prev.modalFilasContainerHTML;
+
+                const filasPrev = document.getElementById('filasContainer');
+                if (filasPrev) filasPrev.innerHTML = prev.filasContainerHTML;
+
+                loteCount = prev.loteCount;
+                const ln = document.getElementById('loteNum');
+                if (ln && prev.loteNum != null) ln.value = prev.loteNum;
+
+                const minus = document.getElementById('loteMinus');
+                const plus = document.getElementById('lotePlus');
+                if (minus) minus.disabled = loteCount <= 1;
+                if (plus) plus.disabled = loteCount >= MAX_LOTE;
+            }
+
+            window.__loteModalPrev = null;
         }
 
         async function guardarLote() {
             const filas = [...document.querySelectorAll('#filasContainer .ins-row-form')];
             if (filas.length === 0) return;
 
+            if (filas.length === 0) return;
+
             const existentes = new Set(inventario.map(a => a.nombre.toLowerCase().trim()));
             const nuevos = [];
-            let vacias = 0;
             let errorDup = null;
 
             filas.forEach(f => {
                 f.classList.remove('row-error');
                 const nombre = f.querySelector('.f-nombre').value.trim();
                 if (!nombre) {
-                    vacias++;
+                    f.classList.add('row-error');
+                    vacias = (vacias || 0) + 1;
                     return;
                 }
 
@@ -2608,7 +3396,11 @@
                 }
 
                 Swal.close();
-                limpiarFilas();
+                toggleFixedLoteActions(false);
+                await cargarAlimentos();
+
+                const contAntes = document.getElementById('modalFilasContainer');
+                if (contAntes) contAntes.innerHTML = '';
 
                 if (fallos > 0) {
                     Swal.fire({ icon: 'warning', text: `Se guardaron ${ok} insumos, pero ${fallos} fallaron.` });

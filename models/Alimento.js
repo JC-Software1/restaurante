@@ -13,6 +13,11 @@ const alimentoSchema = new mongoose.Schema({
     min: [0, 'El stock no puede ser negativo'],
     default: 0
   },
+  stockInicial: {
+    type: Number,
+    min: [0, 'El stock inicial no puede ser negativo'],
+    default: 0
+  },
   valor: {
     type: Number,
     required: [true, 'El valor es obligatorio'],

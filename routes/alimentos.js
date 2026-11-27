@@ -72,6 +72,7 @@ router.get('/', protect, async (req, res) => {
       const obj = alimento.toObject();
       // ✅ ASEGURAR que stock y valor siempre existan
       obj.stock = typeof obj.stock === 'number' ? obj.stock : 0;
+      obj.stockInicial = typeof obj.stockInicial === 'number' ? obj.stockInicial : obj.stock;
       obj.valor = typeof obj.valor === 'number' ? obj.valor : 0;
       return obj;
     });
@@ -107,6 +108,7 @@ router.get('/:id', protect, async (req, res) => {
     // ✅ ASEGURAR que stock y valor existan
     const alimentoObj = alimento.toObject();
     alimentoObj.stock = typeof alimentoObj.stock === 'number' ? alimentoObj.stock : 0;
+    alimentoObj.stockInicial = typeof alimentoObj.stockInicial === 'number' ? alimentoObj.stockInicial : alimentoObj.stock;
     alimentoObj.valor = typeof alimentoObj.valor === 'number' ? alimentoObj.valor : 0;
 
     res.json({
@@ -189,7 +191,10 @@ router.post('/', protect, async (req, res) => {
       }
       
       // Opcionalmente actualizar stock y medida si se proporcionaron (prevalece lo último enviado)
-      if (stock !== undefined) alimento.stock = stockNumero;
+      if (stock !== undefined) {
+        alimento.stock = stockNumero;
+        alimento.stockInicial = stockNumero;
+      }
       if (medida) alimento.medida = medidaNorm;
       if (valor !== undefined) alimento.valor = valorNumero;
 
@@ -209,6 +214,7 @@ router.post('/', protect, async (req, res) => {
     const alimentoData = {
       nombre: nombreNorm,
       stock: stockNumero,
+      stockInicial: stockNumero,
       valor: valorNumero || 0,
       medida: medidaNorm,
       productos: productosList.map(p => ({
@@ -247,6 +253,7 @@ router.put('/:id', protect, async (req, res) => {
     const updateData = {
       nombre: nombre ? nombre.trim() : undefined,
       stock: stock !== undefined ? Number(stock) : undefined,
+      stockInicial: stock !== undefined ? Number(stock) : undefined,
       valor: valor !== undefined ? Number(valor) : undefined,
       medida: typeof medida === 'string' ? (medida.trim() || 'porcion') : undefined,
       productos: Array.isArray(productos) ? productos.map(p => ({

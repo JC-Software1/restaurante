@@ -6,6 +6,97 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Alimentos</title>
     <style>
+        .modal-overlay-lote {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            padding: 18px;
+        }
+        .modal-overlay-lote[aria-hidden="false"] {
+            display: flex;
+        }
+        .modal-card-lote {
+            width: min(1050px, 100%);
+            max-height: 88vh;
+            overflow: hidden;
+            background: #FBF7EE;
+            border: 1px solid #E6DDC8;
+            border-radius: 18px;
+            box-shadow: 0 24px 70px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-card-lote .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid rgba(230, 221, 200, 0.85);
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .modal-card-lote .modal-header h3 {
+            font-size: 15.5px;
+            font-weight: 900;
+            color: #2B2118;
+        }
+        .modal-card-lote .modal-close {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            border: 1px solid #E6DDC8;
+            background: #ffffff;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 900;
+            color: #183A37;
+            transition: all 0.2s ease;
+        }
+        .modal-card-lote .modal-close:hover {
+            background: #F5EFE1;
+            transform: translateY(-1px);
+        }
+        .modal-body-lote {
+            padding: 14px 18px 18px 18px;
+            overflow-y: auto;
+        }
+        .modal-grid-lote {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .lote-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 12px 12px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .modal-actions-lote {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+        .modal-actions-lote .bulk-actions {
+            width: 100%;
+            display: flex;
+            gap: 12px;
+        }
+        .modal-actions-lote .btn-bulk-save,
+        .modal-actions-lote .btn-bulk-cancel,
+        .modal-actions-lote .btn-add-more {
+            flex: 1;
+        }
+        .modal-actions-lote .btn-add-more {
+            flex: 0 0 100%;
+        }
         * {
             margin: 0;
             padding: 0;
@@ -1954,9 +2045,9 @@
                                 </div>
                             </div>
 
-                            <button type="button" class="btn-gen" onclick="generarFilas()">✨ Generar filas de insumos</button>
+                            <button type="button" class="btn-gen" onclick="generarFilas()">✨ Generar lote (modal)</button>
 
-                            <div id="filasContainer"></div>
+                            <div id="filasContainer" style="display:none"></div>
                         </div>
                     </div>
 
@@ -2067,6 +2158,40 @@
                     </button>
                 </div>
             </section>
+        </div>
+    </div>
+
+    <div class="modal-overlay-lote" id="modalLote" aria-hidden="true">
+        <div class="modal-card-lote" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h3 id="modalLoteTitle">Creación de lote</h3>
+                <button type="button" class="modal-close" aria-label="Cerrar" onclick="closeModalLote({ restore: true })">✕</button>
+            </div>
+            <div class="modal-body-lote">
+                <div class="lote-row" style="margin-bottom: 12px;">
+                    <div class="lote-label">
+                        Cantidad a crear
+                        <small>Mínimo 1 · máximo 100</small>
+                    </div>
+                    <div class="qty-stepper">
+                        <button type="button" class="qty-btn" id="modalLoteMinus" onclick="pasoLote(-1)">−</button>
+                        <input type="number" id="modalLoteNum" class="qty-num" value="1" min="1" max="100" onchange="setLote(this.value)">
+                        <button type="button" class="qty-btn" id="modalLotePlus" onclick="pasoLote(1)">+</button>
+                    </div>
+                </div>
+
+                <div id="modalLoteFilas" class="modal-grid-lote">
+                    <div id="modalFilasContainer"></div>
+                </div>
+
+                <div class="modal-actions-lote">
+                    <div class="bulk-actions">
+                        <button type="button" class="btn-bulk-save" onclick="guardarLote()">💾 Guardar insumos</button>
+                        <button type="button" class="btn-bulk-cancel" onclick="closeModalLote({ restore: true })">Cancelar</button>
+                    </div>
+                    <button type="button" id="btnModalAgregarUnaFila" class="btn-add-more" onclick="agregarFila()" style="display:none">➕ Agregar una fila más</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -2193,6 +2318,11 @@
             document.getElementById('insumoSearch').addEventListener('input', pintarInventario);
             document.getElementById('insumoSearch2').addEventListener('input', renderInsumos);
             document.getElementById('platoSearch').addEventListener('input', renderPlatos);
+
+            window.requestAnimationFrame(() => {
+                const filas = document.querySelectorAll('#filasContainer .ins-row-form');
+                filas.forEach(f => f.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))');
+            });
         }
 
         /* =======================================================
@@ -2448,12 +2578,23 @@
            ======================================================= */
         function setLote(v) {
             let n = parseInt(v, 10);
+            loteCount = loteCount;
             if (isNaN(n)) n = 1;
             n = Math.max(1, Math.min(MAX_LOTE, n));
             loteCount = n;
             document.getElementById('loteNum').value = n;
+            const modalNum = document.getElementById('modalLoteNum');
+            if (modalNum) modalNum.value = n;
             document.getElementById('loteMinus').disabled = n <= 1;
             document.getElementById('lotePlus').disabled = n >= MAX_LOTE;
+
+            const lnM = document.getElementById('modalLoteNum');
+            if (lnM) lnM.value = n;
+
+            const minusM = document.getElementById('modalLoteMinus');
+            const plusM = document.getElementById('modalLotePlus');
+            if (minusM) minusM.disabled = n <= 1;
+            if (plusM) plusM.disabled = n >= MAX_LOTE;
         }
 
         function pasoLote(dir) {
@@ -2462,55 +2603,21 @@
 
         function generarFilas() {
             setLote(document.getElementById('loteNum').value);
-            const cont = document.getElementById('filasContainer');
-            if (!cont) return;
-
-            let html = '';
-            for (let i = 0; i < loteCount; i++) {
-                html += `
-                <div class="ins-row-form" style="animation-delay:${Math.min(i, 20) * 35}ms;">
-                    ${loteCount > 1 ? `<button type="button" class="row-remove" title="Quitar fila" onclick="this.closest('.ins-row-form').remove()">✕</button>` : ''}
-
-                    <div class="fld">
-                        <label class="lbl">Nombre del insumo</label>
-                        <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal, Tomate, Aceite...">
-                    </div>
-
-                    <div class="fld">
-                        <label class="lbl">Stock</label>
-                        <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0">
-                    </div>
-
-                    <div class="fld">
-                        <label class="lbl">Medida</label>
-                        <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="">
-                    </div>
-
-                    <div></div>
-                </div>`;
-            }
-
-            html += `
-                <div class="bulk-actions" style="animation: fadeInUp .3s ease both; animation-delay:${Math.min(loteCount, 20) * 35 + 60}ms;">
-                    <button type="button" class="btn-bulk-save" onclick="guardarLote()">💾 Guardar insumos</button>
-                    <button type="button" class="btn-bulk-cancel" onclick="limpiarFilas()">Cancelar</button>
-                </div>
-                ${loteCount < MAX_LOTE ? `<button type="button" class="btn-add-more" onclick="agregarFila()">➕ Agregar una fila más</button>` : ''}`;
-
-            cont.innerHTML = html;
+            openModalLote();
         }
 
         function agregarFila() {
-            const cont = document.getElementById('filasContainer');
-            const acciones = cont.querySelector('.bulk-actions');
-            const mas = cont.querySelector('.btn-add-more');
+            const cont = document.getElementById('modalFilasContainer');
+            if (!cont) return;
+
+            const filas = cont.querySelectorAll('.lote-card').length;
+            if (filas >= MAX_LOTE) return;
 
             const div = document.createElement('div');
-            div.className = 'ins-row-form';
+            div.className = 'lote-card';
             div.innerHTML = `
-                <button type="button" class="row-remove" title="Quitar fila" onclick="this.closest('.ins-row-form').remove()">✕</button>
                 <div class="fld">
-                    <label class="lbl">Nombre del insumo</label>
+                    <label class="lbl">Nombre</label>
                     <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal, Tomate, Aceite...">
                 </div>
                 <div class="fld">
@@ -2520,33 +2627,121 @@
                 <div class="fld">
                     <label class="lbl">Medida</label>
                     <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="">
-                </div>
-                <div></div>`;
-            cont.insertBefore(div, acciones);
+                </div>`;
+            cont.appendChild(div);
             div.querySelector('.f-nombre').focus();
-
-            const filas = cont.querySelectorAll('.ins-row-form').length;
-            if (filas >= MAX_LOTE && mas) mas.remove();
         }
 
         function limpiarFilas() {
-            document.getElementById('filasContainer').innerHTML = '';
+            const cont = document.getElementById('filasContainer');
+            if (cont) cont.innerHTML = '';
+        }
+
+        function openModalLote() {
+            const prev = {
+                loteCount,
+                loteNum: document.getElementById('loteNum')?.value,
+                filasContainerHTML: document.getElementById('filasContainer')?.innerHTML || ''
+            };
+
+            const prevModalHTML = document.getElementById('modalFilasContainer')?.innerHTML || '';
+            window.__loteModalPrev = { ...prev, modalFilasContainerHTML: prevModalHTML };
+
+            const modal = document.getElementById('modalLote');
+            if (!modal) return prev;
+
+            // sincronizar título/steps
+            document.getElementById('modalLoteTitle').textContent = `Creación de lote (${loteCount})`;
+
+            const cont = document.getElementById('modalFilasContainer');
+            if (!cont) return prev;
+
+            cont.innerHTML = '';
+
+            const total = loteCount;
+            for (let i = 0; i < total; i++) {
+                const div = document.createElement('div');
+                div.className = 'lote-card';
+                div.innerHTML = `
+                    <div class="fld">
+                        <label class="lbl">Nombre</label>
+                        <input type="text" class="bulk-input f-nombre" aria-label="Nombre del insumo" placeholder="Ej. Sal, Tomate, Aceite...">
+                    </div>
+                    <div class="fld">
+                        <label class="lbl">Stock</label>
+                        <input type="number" class="bulk-input f-stock" aria-label="Stock" step="any" min="0" value="0">
+                    </div>
+                    <div class="fld">
+                        <label class="lbl">Medida</label>
+                        <input type="text" class="bulk-input f-medida" aria-label="Medida" placeholder="porcion" value="">
+                    </div>
+                `;
+                cont.appendChild(div);
+            }
+
+            const rows = document.getElementById('modalLoteFilas');
+            if (rows) rows.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+
+            const more = document.getElementById('btnModalAgregarUnaFila');
+            if (more) more.style.display = loteCount < MAX_LOTE ? '' : 'none';
+
+            modal.style.display = 'flex';
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+
+        }
+
+        function closeModalLote({ restore = true } = {}) {
+            const modal = document.getElementById('modalLote');
+            if (!modal) return;
+
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+
+            if (restore && window.__loteModalPrev) {
+                const prev = window.__loteModalPrev;
+
+                const cont = document.getElementById('modalFilasContainer');
+                if (cont) cont.innerHTML = prev.modalFilasContainerHTML;
+
+                const filasPrev = document.getElementById('filasContainer');
+                if (filasPrev) filasPrev.innerHTML = prev.filasContainerHTML;
+
+                loteCount = prev.loteCount;
+                const ln = document.getElementById('loteNum');
+                if (ln && prev.loteNum != null) ln.value = prev.loteNum;
+
+                const minus = document.getElementById('loteMinus');
+                const plus = document.getElementById('lotePlus');
+                if (minus) minus.disabled = loteCount <= 1;
+                if (plus) plus.disabled = loteCount >= MAX_LOTE;
+            }
+
+            window.__loteModalPrev = null;
         }
 
         async function guardarLote() {
-            const filas = [...document.querySelectorAll('#filasContainer .ins-row-form')];
+            const filas = [...document.querySelectorAll('#modalFilasContainer .lote-card')];
+            if (filas.length === 0) return;
+
+            // persistencia previa no necesaria
+            const contAntes = document.getElementById('modalFilasContainer');
+            if (contAntes) contAntes.innerHTML = '';
+            const modalTitle = document.getElementById('modalLoteTitle');
+            if (modalTitle) modalTitle.textContent = `Creación de lote (${loteCount})`;
             if (filas.length === 0) return;
 
             const existentes = new Set(inventario.map(a => a.nombre.toLowerCase().trim()));
             const nuevos = [];
-            let vacias = 0;
             let errorDup = null;
 
             filas.forEach(f => {
                 f.classList.remove('row-error');
                 const nombre = f.querySelector('.f-nombre').value.trim();
                 if (!nombre) {
-                    vacias++;
+                    f.classList.add('row-error');
+                    vacias = (vacias || 0) + 1;
                     return;
                 }
 
@@ -2608,7 +2803,11 @@
                 }
 
                 Swal.close();
-                limpiarFilas();
+                closeModalLote({ restore: false });
+                await cargarAlimentos();
+
+                const contAntes = document.getElementById('modalFilasContainer');
+                if (contAntes) contAntes.innerHTML = '';
 
                 if (fallos > 0) {
                     Swal.fire({ icon: 'warning', text: `Se guardaron ${ok} insumos, pero ${fallos} fallaron.` });
