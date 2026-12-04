@@ -918,6 +918,16 @@
             padding: 6px;
             margin-bottom: 1.75rem;
             box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
         }
 
         .tab-indicator {
@@ -2099,7 +2109,14 @@
                 font-size: 24px;
             }
 
+            .tabs {
+                scroll-snap-type: x proximity;
+            }
+
             .tab {
+                flex: 0 0 auto;
+                min-width: max-content;
+                scroll-snap-align: center;
                 font-size: 13px;
                 padding: 12px 8px;
                 gap: 5px;
@@ -2300,7 +2317,7 @@
             </div>
 
             <!-- PESTAÑAS -->
-            <div class="tabs" role="tablist">
+            <div class="tabs tabs-scroll-x" role="tablist">
                 <div class="tab-indicator" id="tabIndicator"></div>
                 <button class="tab active" data-tab="inventario" role="tab">
                     📦 Inventario de insumos
@@ -2663,8 +2680,18 @@
         }
 
         function activarTab(nombre) {
-            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === nombre));
+            let activa = null;
+            document.querySelectorAll('.tab').forEach(t => {
+                const on = t.dataset.tab === nombre;
+                t.classList.toggle('active', on);
+                if (on) activa = t;
+            });
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + nombre));
+
+            if (activa && window.matchMedia && window.matchMedia('(max-width: 768px)').matches && activa.scrollIntoView) {
+                activa.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+
             moverIndicador();
             if (nombre === 'asignar') renderAsignar();
             if (nombre === 'resumen') renderResumen();

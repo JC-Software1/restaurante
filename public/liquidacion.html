@@ -346,6 +346,12 @@
         .header-buttons {
             display: flex;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-buttons .btn-base {
+            margin-left: 0;
         }
 
         .card {
@@ -673,6 +679,16 @@
 
         .btn-modal-secondary:hover {
             background: #f7fafc;
+        }
+
+        .resumen-row.caja-efectivo-resumen .resumen-label,
+        .resumen-row.caja-efectivo-resumen .resumen-value {
+            color: #F6D365;
+        }
+
+        .resumen-row.caja-efectivo-resumen.negativo .resumen-label,
+        .resumen-row.caja-efectivo-resumen.negativo .resumen-value {
+            color: #FEB2B2;
         }
 
         .movimientos-list {
@@ -1137,6 +1153,27 @@
                     <div class="stat-detail" id="cantidadGastosTransferencia">0 gastos</div>
                 </div>
 
+                <div class="stat-card">
+                    <div class="stat-icon green">💵</div>
+                    <div class="stat-label">Ingresos Efectivo</div>
+                    <div class="stat-value" id="totalIngresosEfectivo">$0</div>
+                    <div class="stat-detail" id="cantidadIngresosEfectivo">0 pedidos</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon red">💸</div>
+                    <div class="stat-label">Gastos Efectivo</div>
+                    <div class="stat-value" id="totalGastosEfectivo">$0</div>
+                    <div class="stat-detail" id="cantidadGastosEfectivo">0 gastos</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon purple">💰</div>
+                    <div class="stat-label">Caja Efectivo</div>
+                    <div class="stat-value" id="totalCajaEfectivo">$0</div>
+                    <div class="stat-detail" id="cantidadCajaEfectivo">Ingresos - Egresos</div>
+                </div>
+
             </div>
 
             <div class="card">
@@ -1221,6 +1258,11 @@
                 <div class="resumen-row">
                     <span class="resumen-label">💳 Gastos Transferencia:</span>
                     <span class="resumen-value" id="resumenGastosTransferencia">$0</span>
+                </div>
+
+                <div class="resumen-row caja-efectivo-resumen" id="resumenCajaEfectivoRow">
+                    <span class="resumen-label">💵 Caja Efectivo:</span>
+                    <span class="resumen-value" id="resumenCajaEfectivo">$0</span>
                 </div>
 
                 <button class="btn-liquidar" onclick="realizarLiquidacion()">
@@ -1620,6 +1662,81 @@
             icon.textContent = lista.classList.contains('active') ? '▼' : '▶';
         }
 
+        function calcularCajaEfectivo() {
+            const pedidos = Array.isArray(datosPendientes.pedidos) ? datosPendientes.pedidos : [];
+            const gastos = Array.isArray(datosPendientes.gastos) ? datosPendientes.gastos : [];
+            const baseEfectivo = Math.max(0, Number(valorBase) || 0);
+            let ingresosEfectivo = baseEfectivo;
+            let pedidosEfectivo = 0;
+
+            pedidos.forEach(pedido => {
+                if (pedido.estado === 'cancelado') return;
+                const pagos = Array.isArray(pedido.pagos) ? pedido.pagos : [];
+                let monto = 0;
+
+                if (typeof pedido.pagosPendientesEf === 'number') {
+                    monto = pedido.pagosPendientesEf;
+                } else {
+                    monto = pagos
+                        .filter(pg => pg.metodo === 'efectivo' && !pg.liquidado)
+                        .reduce((suma, pg) => suma + (Number(pg.monto) || 0), 0);
+
+                    if (pedido.estado === 'entregado' && !pedido.reciboDia) {
+                        const totalPagos = pagos.reduce((suma, pg) => suma + (Number(pg.monto) || 0), 0);
+                        const restante = (Number(pedido.total) || 0) - totalPagos;
+                        if (restante > 0 && pedido.metodoPago !== 'transferencia') {
+                            monto += restante;
+                        }
+                    }
+                }
+
+                if (monto > 0) {
+                    ingresosEfectivo += monto;
+                    pedidosEfectivo++;
+                }
+            });
+
+            let egresosEfectivo = 0;
+            let gastosEfectivo = 0;
+
+            gastos.forEach(registro => {
+                (Array.isArray(registro.gastos) ? registro.gastos : []).forEach(gasto => {
+                    if (gasto.metodoPago === 'efectivo') {
+                        egresosEfectivo += Number(gasto.monto) || 0;
+                        gastosEfectivo++;
+                    }
+                });
+            });
+
+            return {
+                baseEfectivo,
+                ingresosEfectivo,
+                egresosEfectivo,
+                diferencia: ingresosEfectivo - egresosEfectivo,
+                pedidosEfectivo,
+                gastosEfectivo
+            };
+        }
+
+        function actualizarCajaEfectivo() {
+            const datos = calcularCajaEfectivo();
+            const formato = valor => `$${valor.toLocaleString('es-CO')}`;
+            const formatoDiferencia = valor => `${valor < 0 ? '-' : ''}${formato(Math.abs(valor))}`;
+            const negativo = datos.diferencia < 0;
+
+            document.getElementById('totalIngresosEfectivo').textContent = formato(datos.ingresosEfectivo);
+            document.getElementById('cantidadIngresosEfectivo').textContent =
+                `${datos.pedidosEfectivo} pedido(s) + base ${formato(datos.baseEfectivo)}`;
+            document.getElementById('totalGastosEfectivo').textContent = formato(datos.egresosEfectivo);
+            document.getElementById('cantidadGastosEfectivo').textContent =
+                `${datos.gastosEfectivo} gasto(s) en efectivo`;
+            document.getElementById('totalCajaEfectivo').textContent = formatoDiferencia(datos.diferencia);
+            document.getElementById('cantidadCajaEfectivo').textContent =
+                datos.diferencia === 0 ? 'Sin diferencia' : (negativo ? 'Faltante en caja' : 'Sobrante en caja');
+            document.getElementById('resumenCajaEfectivo').textContent = formatoDiferencia(datos.diferencia);
+            document.getElementById('resumenCajaEfectivoRow').classList.toggle('negativo', negativo);
+        }
+
         function actualizarResumen() {
             const totalIngresos = datosPendientes.totalPedidos;
             const totalEgresos = datosPendientes.totalGastos;
@@ -1688,6 +1805,7 @@
                 `$${totalGastosTransferencia.toLocaleString('es-CO')}`;
             document.getElementById('cajaFinal').textContent =
                 `$${cajaFinal.toLocaleString('es-CO')}`;
+            actualizarCajaEfectivo();
 
             // Mostrar/ocultar fila de base
             const resumenBaseRow = document.getElementById('resumenBaseRow');
