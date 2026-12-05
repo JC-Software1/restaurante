@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/app-config.js"></script>
     <script src="/performance-mode.js" defer></script>
     <style>
@@ -469,17 +470,6 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="sede">Sede (Opcional)</label>
-                    <div class="input-wrapper">
-                        <input type="text" id="sede" class="form-input" placeholder="Ej: Centro, Norte, Sur, etc.">
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                        </span>
-                    </div>
-                    <div class="helper-text">Si tienes varias sedes, especifica cuál es</div>
-                </div>
-
-                <div class="form-group">
                     <label class="form-label" for="nombre">Nombre Completo *</label>
                     <div class="input-wrapper">
                         <input type="text" id="nombre" class="form-input" placeholder="Johan Mejía" required
@@ -815,7 +805,7 @@
             e.preventDefault();
 
             const nombreRestaurante = document.getElementById('nombreRestaurante').value.trim();
-            const sede = document.getElementById('sede').value.trim();
+            const sede = '';
             const nombre = document.getElementById('nombre').value.trim();
             const whatsapp = document.getElementById('whatsapp').value.replace(/\D/g, '').trim();
             const email = document.getElementById('email').value.trim();

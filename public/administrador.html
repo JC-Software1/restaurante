@@ -1264,52 +1264,22 @@
 
     <div class="content-wrapper">
         <div class="container">
-            <div class="page-header">
-                <h1 class="page-title">👨‍💼 Panel de Administración</h1>
-                <p class="page-subtitle">Gestiona y supervisa a tus meseros</p>
+            <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+                <div>
+                    <h1 class="page-title">👨‍💼 Panel de Administración</h1>
+                    <p class="page-subtitle">Gestiona trabajadores y sedes de tu restaurante</p>
+                </div>
+                <div id="sedeSwitcherWrap" style="display:none;position:relative;min-width:220px;">
+                    <label style="display:block;font-size:11px;font-weight:800;color:#6B7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Sede actual</label>
+                    <button type="button" id="btnSedeSwitcher" onclick="toggleSedeMenu()" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #D8CDB3;border-radius:12px;background:#fff;color:#2B2118;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.04);">
+                        <span id="sedeActualLabel">Principal</span>
+                        <span style="color:#8A7F6B;font-size:12px;">▾</span>
+                    </button>
+                    <div id="sedeMenu" style="display:none;position:absolute;right:0;top:calc(100% + 8px);width:100%;min-width:240px;background:#fff;border:1px solid #E6DDC8;border-radius:14px;box-shadow:0 14px 30px rgba(43,33,24,.12);padding:8px;z-index:50;"></div>
+                </div>
             </div>
 
             <div id="alert" class="alert"></div>
-
-            <div class="search-section">
-                <div class="search-header">
-                    <h2>🔍 Buscar Usuario por ID</h2>
-                </div>
-                <form class="search-form" id="searchForm">
-                    <input type="text" class="search-input" id="userIdInput"
-                        placeholder="Ingrese el ID de MongoDB (24 caracteres)" pattern="[a-fA-F0-9]{24}" required>
-                    <button type="submit" class="btn-search" id="searchBtn">
-                        <span>🔍</span>
-                        <span>Buscar</span>
-                    </button>
-                </form>
-            </div>
-
-            <div class="result-card" id="resultCard">
-                <div class="user-card-header">
-                    <div class="user-avatar-large" id="userAvatar">U</div>
-                    <div class="user-card-info">
-                        <h3 id="userName">Nombre Usuario</h3>
-                        <p id="userEmail">📧 usuario@email.com</p>
-                        <p id="userRestaurant">🏪 Restaurante - Sede</p>
-                        <span class="user-badge" id="userRole">Mesero</span>
-                    </div>
-                </div>
-                <div class="user-actions">
-                    <button class="btn-action btn-inspect" onclick="inspectUser()">
-                        <span>👁️</span>
-                        <span>Inspeccionar</span>
-                    </button>
-                    <button class="btn-action btn-permissions" onclick="openPermissionsModal()">
-                        <span>🔐</span>
-                        <span>Permisos</span>
-                    </button>
-                    <button class="btn-action btn-delete" onclick="confirmDelete()">
-                        <span>🗑️</span>
-                        <span>Eliminar</span>
-                    </button>
-                </div>
-            </div>
 
             <div class="meseros-section">
                 <div class="meseros-header" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
@@ -1321,7 +1291,7 @@
                         <span>＋</span><span>Registrar trabajador</span>
                     </button>
                 </div>
-                <p style="margin:-6px 0 16px;color:#6B7280;font-size:13px;">Registra meseros o cajeros aquí. Se crean con el restaurante y sede de este administrador.</p>
+                <p style="margin:-6px 0 16px;color:#6B7280;font-size:13px;">Registra meseros o cajeros para esta sede. Si habilitas sedes, podrás crear una nueva sede y su primer trabajador.</p>
                 <div id="meserosList">
                     <div class="empty-state">
                         <div class="empty-icon">👥</div>
@@ -1332,17 +1302,35 @@
         </div>
     </div>
 
-    <!-- Modal Registrar Trabajador -->
+    <!-- Modal Registrar Trabajador / Sede -->
     <div class="modal" id="crearTrabajadorModal">
-        <div class="modal-content" style="max-width:520px;">
+        <div class="modal-content" style="max-width:560px;">
             <div class="modal-header">
                 <h2>＋ Registrar trabajador</h2>
-                <p style="margin-top:8px;color:#6B7280;font-size:13px;font-weight:500;">El restaurante y la sede se toman automáticamente de tu cuenta admin.</p>
+                <p style="margin-top:8px;color:#6B7280;font-size:13px;font-weight:500;">Registra un trabajador para la sede actual. También puedes habilitar sedes para crear otra sede.</p>
             </div>
             <form id="formCrearTrabajador">
                 <div style="display:grid;gap:14px;">
+                    <div id="sedeCampos" style="display:none;background:#FBF7EE;border:1px solid #E6DDC8;border-radius:12px;padding:14px;">
+                        <div style="font-size:12px;font-weight:800;color:#8A6A12;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Nueva sede</div>
+                        <div style="display:grid;gap:12px;">
+                            <div>
+                                <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">Nombre del restaurante</label>
+                                <input id="sedeNombreRestaurante" class="search-input" type="text" placeholder="Nombre del restaurante" style="width:100%;">
+                            </div>
+                            <div>
+                                <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">NIT (opcional)</label>
+                                <input id="sedeNit" class="search-input" type="text" placeholder="NIT de la sede" style="width:100%;">
+                            </div>
+                            <div>
+                                <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">Nombre de la sede *</label>
+                                <input id="sedeNombre" class="search-input" type="text" placeholder="Ej: Norte, Centro..." style="width:100%;">
+                            </div>
+                        </div>
+                    </div>
+
                     <div>
-                        <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">Nombre *</label>
+                        <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">Nombre del trabajador *</label>
                         <input id="trabajadorNombre" class="search-input" type="text" placeholder="Nombre del trabajador" required minlength="2" style="width:100%;">
                     </div>
                     <div>
@@ -1356,9 +1344,14 @@
                             <option value="cajero">Cajero</option>
                         </select>
                     </div>
+
                     <div id="trabajadorInfo" style="background:#F5EFE1;border:1px solid #E6DDC8;border-radius:10px;padding:12px 14px;font-size:12px;color:#6B614F;line-height:1.6;">
                         Se registrará para: <strong id="trabajadorRestauranteInfo">-</strong>
                     </div>
+
+                    <button type="button" id="btnToggleSede" onclick="toggleCrearSede()" style="justify-self:start;background:#fff;border:1px dashed #C9A227;color:#8A6A12;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;">
+                        Habilitar sedes
+                    </button>
                 </div>
                 <div class="modal-buttons" style="margin-top:18px;">
                     <button type="button" class="btn-modal btn-modal-secondary" onclick="cerrarModalCrearTrabajador()">Cancelar</button>
@@ -1457,6 +1450,8 @@
         let currentUser = null;
         let currentSearchedUser = null;
         let currentRelacionId = null;
+        let sedesCache = [];
+        let crearSedeHabilitada = false;
 
         // Toggle Sidebar para móvil
         function toggleSidebar() {
@@ -1535,6 +1530,7 @@
                 document.getElementById('sidebarUserAvatar').textContent =
                     currentUser.nombre.charAt(0).toUpperCase();
 
+                await cargarSedes();
                 await cargarMeseros();
             } catch (error) {
                 console.error('❌ Error de red:', error);
@@ -1553,98 +1549,115 @@
             });
         }
 
-        document.getElementById('searchForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
 
-            const userId = document.getElementById('userIdInput').value.trim();
-            const searchBtn = document.getElementById('searchBtn');
 
-            if (userId.length !== 24) {
-                showAlert('El ID debe tener 24 caracteres', 'error');
-                return;
-            }
-
-            searchBtn.disabled = true;
-            searchBtn.innerHTML = '<span class="loading-spinner"></span><span>Buscando...</span>';
-
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch(`${API_URL}/admin-meseros/buscar/${userId}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    currentSearchedUser = data.data;
-                    mostrarUsuario(data.data);
-                    showAlert('Usuario encontrado exitosamente', 'success');
-                } else {
-                    showAlert(data.message || 'Usuario no encontrado', 'error');
-                    document.getElementById('resultCard').classList.remove('show');
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                showAlert('Error al buscar usuario', 'error');
-            } finally {
-                searchBtn.disabled = false;
-                searchBtn.innerHTML = '<span>🔍</span><span>Buscar</span>';
-            }
-        });
-
-        function mostrarUsuario(user) {
-            document.getElementById('userAvatar').textContent =
-                user.nombre.charAt(0).toUpperCase();
-            document.getElementById('userName').textContent = user.nombre;
-            document.getElementById('userEmail').textContent = `📧 ${user.email}`;
-            document.getElementById('userRestaurant').textContent =
-                `🏪 ${user.nombreRestaurante}${user.sede ? ' - ' + user.sede : ''}`;
-            document.getElementById('userRole').textContent = user.rol;
-
-            document.getElementById('resultCard').classList.add('show');
+        function sedeLabel(sede) {
+            const s = (sede || '').trim();
+            return s || 'Principal';
         }
 
-        async function inspectUser() {
-            if (!currentSearchedUser) return;
-
-            const token = localStorage.getItem('token');
-
+        async function cargarSedes() {
+            const wrap = document.getElementById('sedeSwitcherWrap');
+            const label = document.getElementById('sedeActualLabel');
+            const menu = document.getElementById('sedeMenu');
+            label.textContent = sedeLabel(currentUser?.sede);
             try {
-                const response = await fetch(`${API_URL}/admin-meseros/agregar`, {
+                const token = localStorage.getItem('token');
+                const resp = await fetch(`${API_URL}/admin-meseros/sedes`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await resp.json();
+                if (!data.success) { wrap.style.display = 'none'; return; }
+                sedesCache = (data.data && data.data.sedes) ? data.data.sedes : [];
+                // mostrar botón solo si existe más de una sede
+                if (sedesCache.length <= 1) { wrap.style.display = 'none'; menu.style.display='none'; return; }
+                wrap.style.display = 'block';
+                menu.innerHTML = sedesCache.map(s => {
+                    const actual = String(s.id) === String(currentUser?._id);
+                    return `<button type="button" onclick="cambiarSede('${s.id}')" style="width:100%;text-align:left;padding:10px 12px;border:none;background:${actual ? '#F5EFE1' : 'transparent'};border-radius:10px;cursor:pointer;font-weight:${actual ? '800':'600'};color:#2B2118;display:flex;justify-content:space-between;gap:8px;">
+                        <span>${s.label || 'Principal'}</span>${actual ? '<span style="color:#8A6A12;font-size:12px;">Actual</span>' : ''}
+                    </button>`;
+                }).join('');
+            } catch (e) {
+                console.error('Error cargando sedes:', e);
+                wrap.style.display = 'none';
+            }
+        }
+
+        function toggleSedeMenu() {
+            const menu = document.getElementById('sedeMenu');
+            menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrap = document.getElementById('sedeSwitcherWrap');
+            const menu = document.getElementById('sedeMenu');
+            if (wrap && menu && !wrap.contains(e.target)) menu.style.display = 'none';
+        });
+
+        async function cambiarSede(sedeId) {
+            if (!sedeId || String(sedeId) === String(currentUser?._id)) return;
+            try {
+                const token = localStorage.getItem('token');
+                const resp = await fetch(`${API_URL}/admin-meseros/sedes/switch`, {
                     method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        adminId: currentUser._id,
-                        meseroId: currentSearchedUser._id
-                    })
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sedeId })
                 });
+                const data = await resp.json();
+                if (!data.success) return showAlert(data.message || 'No se pudo cambiar de sede', 'error');
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('usuario', JSON.stringify(data.usuario));
+                // recargar para que toda la app cargue datos de la sede seleccionada
+                window.location.reload();
+            } catch (e) {
+                console.error(e);
+                showAlert('Error de conexión al cambiar de sede', 'error');
+            }
+        }
 
-                const data = await response.json();
+        function toggleCrearSede() {
+            crearSedeHabilitada = !crearSedeHabilitada;
+            const box = document.getElementById('sedeCampos');
+            const btn = document.getElementById('btnToggleSede');
+            box.style.display = crearSedeHabilitada ? 'block' : 'none';
+            btn.textContent = crearSedeHabilitada ? 'Usar sede actual' : 'Habilitar sedes';
+            btn.style.borderStyle = crearSedeHabilitada ? 'solid' : 'dashed';
+            const nombreRest = document.getElementById('sedeNombreRestaurante');
+            const nit = document.getElementById('sedeNit');
+            if (crearSedeHabilitada && currentUser) {
+                if (!nombreRest.value) nombreRest.value = currentUser.nombreRestaurante || '';
+                if (!nit.value) nit.value = currentUser.nitRestaurante || '';
+            }
+            actualizarInfoRegistro();
+        }
 
-                if (data.success) {
-                    showAlert('Usuario agregado exitosamente', 'success');
-                    await cargarMeseros();
-                } else {
-                    showAlert(data.message || 'Error al agregar usuario', 'error');
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                showAlert('Error al agregar usuario', 'error');
+        function actualizarInfoRegistro() {
+            const info = document.getElementById('trabajadorRestauranteInfo');
+            if (!currentUser) return;
+            if (crearSedeHabilitada) {
+                const rest = document.getElementById('sedeNombreRestaurante').value.trim() || currentUser.nombreRestaurante || 'Restaurante';
+                const sede = document.getElementById('sedeNombre').value.trim() || '(nueva sede)';
+                info.textContent = `${rest} · Sede: ${sede}`;
+            } else {
+                const sede = currentUser.sede ? ` · Sede: ${currentUser.sede}` : ' · Sede: Principal';
+                info.textContent = `${currentUser.nombreRestaurante || 'Restaurante'}${sede}`;
             }
         }
 
         function abrirModalCrearTrabajador() {
             const modal = document.getElementById('crearTrabajadorModal');
-            const info = document.getElementById('trabajadorRestauranteInfo');
-            if (currentUser) {
-                const sede = currentUser.sede ? ` · Sede: ${currentUser.sede}` : '';
-                info.textContent = `${currentUser.nombreRestaurante || 'Restaurante'}${sede}`;
-            }
             document.getElementById('formCrearTrabajador').reset();
+            crearSedeHabilitada = false;
+            document.getElementById('sedeCampos').style.display = 'none';
+            const btn = document.getElementById('btnToggleSede');
+            btn.textContent = 'Habilitar sedes';
+            btn.style.borderStyle = 'dashed';
+            actualizarInfoRegistro();
             modal.classList.add('active');
+        }
+
+        function abrirModalCrearTrabajadorConSede() {
+            abrirModalCrearTrabajador();
+            if (!crearSedeHabilitada) toggleCrearSede();
         }
 
         function cerrarModalCrearTrabajador() {
@@ -1654,6 +1667,10 @@
         document.getElementById('crearTrabajadorModal').addEventListener('click', (e) => {
             if (e.target.id === 'crearTrabajadorModal') cerrarModalCrearTrabajador();
         });
+        ['sedeNombreRestaurante','sedeNit','sedeNombre'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', actualizarInfoRegistro);
+        });
 
         document.getElementById('formCrearTrabajador').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -1661,9 +1678,14 @@
             const password = document.getElementById('trabajadorPassword').value;
             const rol = document.getElementById('trabajadorRol').value;
             const btn = document.getElementById('btnGuardarTrabajador');
+            const crearSede = !!crearSedeHabilitada;
+            const sedeNombre = document.getElementById('sedeNombre').value.trim();
+            const nombreRestaurante = document.getElementById('sedeNombreRestaurante').value.trim();
+            const nitRestaurante = document.getElementById('sedeNit').value.trim();
 
             if (nombre.length < 2) return showAlert('El nombre debe tener al menos 2 caracteres', 'error');
             if (password.length < 6) return showAlert('La contraseña debe tener al menos 6 caracteres', 'error');
+            if (crearSede && !sedeNombre) return showAlert('Escribe el nombre de la sede', 'error');
 
             btn.disabled = true;
             btn.textContent = 'Guardando...';
@@ -1672,24 +1694,37 @@
                 const response = await fetch(`${API_URL}/admin-meseros/crear-trabajador`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nombre, password, rol })
+                    body: JSON.stringify({ nombre, password, rol, crearSede, sedeNombre, nombreRestaurante, nitRestaurante })
                 });
                 const data = await response.json();
                 if (data.success) {
                     cerrarModalCrearTrabajador();
                     const u = data.data || {};
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Trabajador registrado',
-                        html: `<div style="text-align:left;font-size:14px;line-height:1.7;color:#4A5568">
+                    const sedeTxt = u.sede ? u.sede : 'Principal';
+                    const msgHtml = `<div style="text-align:left;font-size:14px;line-height:1.7;color:#4A5568">
                           <p><strong>Nombre:</strong> ${u.nombre || nombre}</p>
                           <p><strong>Usuario:</strong> ${u.usuario || '-'}</p>
                           <p><strong>Contraseña:</strong> (la que ingresaste)</p>
                           <p><strong>Rol:</strong> ${u.rol || rol}</p>
+                          <p><strong>Sede:</strong> ${sedeTxt}</p>
                           <p style="margin-top:10px;font-size:12px;color:#718096">Comparte usuario y contraseña con el trabajador para que inicie sesión.</p>
-                        </div>`,
-                        confirmButtonColor: '#183A37'
-                    });
+                        </div>`;
+
+                    if (crearSede && u.switch && u.switch.token && u.switch.usuario) {
+                        await Swal.fire({
+                            icon: 'success',
+                            title: 'Sede creada',
+                            html: msgHtml + `<p style="margin-top:10px;font-size:12px;color:#8A6A12;">Vas a entrar a la sede <strong>${sedeTxt}</strong>.</p>`,
+                            confirmButtonColor: '#183A37'
+                        });
+                        localStorage.setItem('token', u.switch.token);
+                        localStorage.setItem('usuario', JSON.stringify(u.switch.usuario));
+                        window.location.reload();
+                        return;
+                    }
+
+                    Swal.fire({ icon: 'success', title: 'Trabajador registrado', html: msgHtml, confirmButtonColor: '#183A37' });
+                    await cargarSedes();
                     await cargarMeseros();
                 } else {
                     showAlert(data.message || 'No se pudo registrar', 'error');
@@ -1767,7 +1802,10 @@
                                     <p>${item.mesero.email} • ${item.mesero.rol}</p>
                                 </div>
                             </div>
-                            <div class="mesero-actions">
+                            <div class="mesero-actions" style="flex-wrap:wrap;">
+                                <button class="btn-icon" style="background:#FBF7EE;color:#8A6A12;border:1px solid #ECDFAF;" onclick="abrirModalCrearTrabajadorConSede()">
+                                    🏬 Habilitar sedes
+                                </button>
                                 <button class="btn-icon btn-icon-permissions" onclick="editMeseroPermisos('${item.relacionId}', '${item.mesero._id}')">
                                     🔐 Permisos
                                 </button>

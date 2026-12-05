@@ -4,10 +4,79 @@ const User = require('../models/User');
 const AdminMesero = require('../models/AdminMesero');
 const mongoose = require('mongoose');
 
-// Crear trabajador (mesero/cajero) desde el panel admin
+function normName(v){ return String(v||'').trim().replace(/\s+/g,' '); }
+function sameRest(a,b){ return normName(a).toLowerCase() === normName(b).toLowerCase(); }
+
+async function getSedesForAdmin(admin) {
+  // sedes = todos los admins del mismo restaurante (por nombreRestaurante) visibles para este admin
+  const admins = await User.find({
+    rol: 'admin',
+    esDemo: { $ne: true },
+    nombreRestaurante: { $regex: new RegExp(`^${normName(admin.nombreRestaurante).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`, 'i') }
+  }).select('_id nombre nombreRestaurante sede nitRestaurante activo solicitudPendiente createdAt').sort({ createdAt: 1 });
+
+  // asegurar que la sede actual exista en la lista
+  const hasCurrent = admins.some(a => String(a._id) === String(admin._id));
+  const list = hasCurrent ? admins : [admin, ...admins];
+  // dedupe por _id
+  const seen = new Set();
+  return list.filter(a => { const k=String(a._id); if(seen.has(k)) return false; seen.add(k); return true; })
+    .map(a => ({
+      id: String(a._id),
+      nombreRestaurante: a.nombreRestaurante,
+      sede: (a.sede || '').trim(),
+      label: (a.sede || '').trim() || 'Principal',
+      nitRestaurante: a.nitRestaurante || '',
+      activo: a.activo !== false
+    }));
+}
+
+// Listar sedes del restaurante del admin actual
+router.get('/sedes', async (req, res) => {
+  try {
+    const admin = req.user;
+    if (!admin || admin.rol !== 'admin') return res.status(403).json({ success:false, message:'No autorizado' });
+    const sedes = await getSedesForAdmin(admin);
+    return res.json({ success:true, data:{ actualId:String(admin._id), actualSede:(admin.sede||'').trim(), actualLabel:(admin.sede||'').trim()||'Principal', sedes } });
+  } catch (error) {
+    console.error('Error listando sedes:', error);
+    return res.status(500).json({ success:false, message:'Error al listar sedes' });
+  }
+});
+
+// Cambiar a otra sede (misma cuenta admin dueña, mismo restaurante)
+router.post('/sedes/switch', async (req, res) => {
+  try {
+    const admin = req.user;
+    if (!admin || admin.rol !== 'admin') return res.status(403).json({ success:false, message:'No autorizado' });
+    const { sedeId } = req.body || {};
+    if (!sedeId || !mongoose.Types.ObjectId.isValid(sedeId)) {
+      return res.status(400).json({ success:false, message:'Sede inválida' });
+    }
+    const target = await User.findById(sedeId);
+    if (!target || target.rol !== 'admin') return res.status(404).json({ success:false, message:'Sede no encontrada' });
+    if (!sameRest(target.nombreRestaurante, admin.nombreRestaurante)) {
+      return res.status(403).json({ success:false, message:'No puedes cambiar a una sede de otro restaurante' });
+    }
+    // solo permitir si el admin actual es el admin "dueño" (mismo restaurante) - ya validado; permitir incluso si target es el mismo
+    const jwt = require('jsonwebtoken');
+    const token = jwt.sign({ id: target._id }, process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion', { expiresIn: '7d' });
+    return res.json({
+      success:true,
+      message:`Sede cambiada a ${ (target.sede||'').trim() || 'Principal' }`,
+      token,
+      usuario: target.obtenerDatosPublicos ? target.obtenerDatosPublicos() : { _id:target._id, nombre:target.nombre, email:target.email, rol:target.rol, nombreRestaurante:target.nombreRestaurante, sede:target.sede||'', nitRestaurante:target.nitRestaurante||'' }
+    });
+  } catch (error) {
+    console.error('Error cambiando sede:', error);
+    return res.status(500).json({ success:false, message:'Error al cambiar de sede' });
+  }
+});
+
+// Crear trabajador (mesero/cajero) o nueva sede+trabajador desde el panel admin
 router.post('/crear-trabajador', async (req, res) => {
   try {
-    const { nombre, password, rol } = req.body;
+    const { nombre, password, rol, crearSede, sedeNombre, nombreRestaurante, nitRestaurante } = req.body;
     const admin = req.user;
 
     if (!admin || admin.rol !== 'admin') {
@@ -40,32 +109,80 @@ router.post('/crear-trabajador', async (req, res) => {
       if (n > 5000) return res.status(500).json({ success: false, message: 'No se pudo generar usuario único' });
     }
 
+    let adminDestino = admin;
+    let sedeCreada = null;
+
+    if (crearSede) {
+      const sedeLimpia = normName(sedeNombre);
+      const nombreRestLimpio = normName(nombreRestaurante) || normName(admin.nombreRestaurante);
+      const nitLimpio = normName(nitRestaurante);
+      if (!sedeLimpia) return res.status(400).json({ success:false, message:'El nombre de la sede es obligatorio' });
+      if (nombreRestLimpio.length < 3) return res.status(400).json({ success:false, message:'El nombre del restaurante debe tener al menos 3 caracteres' });
+
+      // evitar duplicar sede dentro del mismo restaurante
+      const sedeExiste = await User.findOne({
+        rol: 'admin',
+        nombreRestaurante: { $regex: new RegExp(`^${nombreRestLimpio.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`, 'i') },
+        sede: { $regex: new RegExp(`^${sedeLimpia.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`, 'i') }
+      });
+      if (sedeExiste) {
+        adminDestino = sedeExiste;
+      } else {
+        adminDestino = await User.create({
+          nombre: admin.nombre,
+          email: `sede.${Date.now()}.${Math.random().toString(36).slice(2,8)}@jcrt.local`,
+          password: `Sede_${Date.now()}_${Math.random().toString(36).slice(2,10)}`,
+          rol: 'admin',
+          nombreRestaurante: nombreRestLimpio,
+          nitRestaurante: nitLimpio,
+          sede: sedeLimpia,
+          activo: true,
+          solicitudPendiente: false,
+          fechaPago: admin.fechaPago || null,
+          fechaUltimoPago: admin.fechaUltimoPago || null,
+          whatsapp: admin.whatsapp || '',
+          esDemo: false
+        });
+        sedeCreada = { id: String(adminDestino._id), sede: adminDestino.sede, label: adminDestino.sede || 'Principal', nombreRestaurante: adminDestino.nombreRestaurante };
+      }
+    }
+
     const trabajador = await User.create({
       nombre: nombreLimpio,
       email,
       password: passwordLimpia,
       rol: rolLimpio,
-      nombreRestaurante: admin.nombreRestaurante,
-      nitRestaurante: admin.nitRestaurante || '',
-      sede: admin.sede || '',
+      nombreRestaurante: adminDestino.nombreRestaurante,
+      nitRestaurante: adminDestino.nitRestaurante || '',
+      sede: adminDestino.sede || '',
       activo: true,
       solicitudPendiente: false,
-      fechaPago: admin.fechaPago || null,
-      fechaUltimoPago: admin.fechaUltimoPago || null
+      fechaPago: adminDestino.fechaPago || admin.fechaPago || null,
+      fechaUltimoPago: adminDestino.fechaUltimoPago || admin.fechaUltimoPago || null
     });
 
-    await AdminMesero.create({ adminId: admin._id, meseroId: trabajador._id, activo: true });
+    await AdminMesero.create({ adminId: adminDestino._id, meseroId: trabajador._id, activo: true });
+
+    // si se creó sede, devolver token para cambiar a esa sede
+    let switchData = null;
+    if (crearSede) {
+      const jwt = require('jsonwebtoken');
+      const token = jwt.sign({ id: adminDestino._id }, process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion', { expiresIn: '7d' });
+      switchData = { token, usuario: adminDestino.obtenerDatosPublicos ? adminDestino.obtenerDatosPublicos() : { _id:adminDestino._id, nombre:adminDestino.nombre, email:adminDestino.email, rol:adminDestino.rol, nombreRestaurante:adminDestino.nombreRestaurante, sede:adminDestino.sede||'', nitRestaurante:adminDestino.nitRestaurante||'' } };
+    }
 
     return res.status(201).json({
       success: true,
-      message: 'Trabajador registrado exitosamente',
+      message: crearSede ? 'Sede y trabajador registrados exitosamente' : 'Trabajador registrado exitosamente',
       data: {
         _id: trabajador._id,
         nombre: trabajador.nombre,
         usuario: trabajador.email,
         rol: trabajador.rol,
         nombreRestaurante: trabajador.nombreRestaurante,
-        sede: trabajador.sede || ''
+        sede: trabajador.sede || '',
+        sedeCreada,
+        switch: switchData
       }
     });
   } catch (error) {
