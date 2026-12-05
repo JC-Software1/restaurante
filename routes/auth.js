@@ -23,6 +23,44 @@ const generarToken = (userId) => {
   );
 };
 
+async function asegurarCodigoReferido(usuario) {
+  if (!usuario.codigoReferido) {
+    await usuario.save();
+  }
+  return usuario.codigoReferido;
+}
+
+async function aplicarRecompensaReferido(codigoReferido, usuarioReferido) {
+  if (!codigoReferido || !usuarioReferido || usuarioReferido.recompensaReferidoAplicada) {
+    return null;
+  }
+
+  const referidor = await User.findOne({ codigoReferido });
+  if (!referidor) return null;
+  if (referidor._id.toString() === usuarioReferido._id.toString()) return null;
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const fechaActual = referidor.fechaPago ? new Date(referidor.fechaPago) : new Date(hoy);
+  const base = fechaActual < hoy ? new Date(hoy) : new Date(fechaActual);
+  base.setMonth(base.getMonth() + 1);
+
+  const filtro = referidor.nombreRestaurante
+    ? { nombreRestaurante: referidor.nombreRestaurante }
+    : { _id: referidor._id };
+
+  await User.updateMany(filtro, {
+    fechaPago: base,
+    fechaUltimoPago: new Date()
+  });
+
+  usuarioReferido.recompensaReferidoAplicada = true;
+  usuarioReferido.recompensaReferidoAplicadaEn = new Date();
+  await usuarioReferido.save();
+
+  return base;
+}
+
 // --- FUNCIÓN DE SINCRONIZACIÓN AUTOMÁTICA ---
 async function syncMandaoData(jcrtUserId, mandaoProducts, mandaoAlimentos) {
   try {
@@ -231,7 +269,25 @@ router.post('/register', async (req, res) => {
   try {
     console.log('Solicitud de registro recibida:', req.body);
 
-    const { nombre, email, password, rol, nombreRestaurante, nitRestaurante, sede } = req.body;
+    const { nombre, email, password, rol, nombreRestaurante, nitRestaurante, sede, codigoReferido } = req.body;
+    const codigoReferidoUsado = typeof codigoReferido === 'string' ? codigoReferido.trim().toUpperCase() : '';
+
+    if (codigoReferidoUsado && !/^[A-Z0-9]{6}$/.test(codigoReferidoUsado)) {
+      return res.status(400).json({
+        success: false,
+        message: 'El código de referido debe tener 6 caracteres'
+      });
+    }
+
+    if (codigoReferidoUsado) {
+      const referidor = await User.findOne({ codigoReferido: codigoReferidoUsado });
+      if (!referidor) {
+        return res.status(400).json({
+          success: false,
+          message: 'El código de referido no existe. Verifícalo e intenta de nuevo.'
+        });
+      }
+    }
 
     // Validar que todos los campos obligatorios estén presentes
     if (!nombre || !email || !password || !nombreRestaurante) {
@@ -299,7 +355,8 @@ router.post('/register', async (req, res) => {
         solicitudPendiente: true, // Marcar como solicitud
         fechaPago: adminExistente.fechaPago, // Heredar fecha de pago del restaurante
         fechaUltimoPago: adminExistente.fechaUltimoPago,
-        nitRestaurante: adminExistente.nitRestaurante
+        nitRestaurante: adminExistente.nitRestaurante,
+        referidoPorCodigo: codigoReferidoUsado
       });
 
       mensajeRespuesta = 'Solicitud enviada a los administradores del restaurante. Espera su aprobación para ingresar.';
@@ -336,8 +393,13 @@ router.post('/register', async (req, res) => {
         solicitudPendiente: false,
         fechaPago: fechaPago,
         fechaUltimoPago: new Date(),
-        nitRestaurante: nitRestaurante ? nitRestaurante.trim() : ''
+        nitRestaurante: nitRestaurante ? nitRestaurante.trim() : '',
+        referidoPorCodigo: codigoReferidoUsado
       });
+
+      if (codigoReferidoUsado) {
+        await aplicarRecompensaReferido(codigoReferidoUsado, usuarioNuevo);
+      }
 
       token = generarToken(usuarioNuevo._id);
     }
@@ -551,6 +613,8 @@ router.get('/me', async (req, res) => {
       });
     }
 
+    await asegurarCodigoReferido(usuario);
+
     res.json({
       success: true,
       data: {
@@ -561,7 +625,8 @@ router.get('/me', async (req, res) => {
         rol: usuario.rol,
         nombreRestaurante: usuario.nombreRestaurante,
         nitRestaurante: usuario.nitRestaurante,
-        sede: usuario.sede
+        sede: usuario.sede,
+        codigoReferido: usuario.codigoReferido || null
       }
     });
 
@@ -571,6 +636,63 @@ router.get('/me', async (req, res) => {
       success: false,
       message: 'Token inválido'
     });
+  }
+});
+
+// Información de referidos del usuario actual
+router.get('/referidos/mios', async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'No autorizado' });
+    }
+
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion'
+    );
+
+    const usuario = await User.findById(decoded.userId || decoded.id);
+    if (!usuario) {
+      return res.status(404).json({ success: false, message: 'Usuario no encontrado' });
+    }
+
+    await asegurarCodigoReferido(usuario);
+
+    const referidos = await User.find({ referidoPorCodigo: usuario.codigoReferido })
+      .select('nombre email nombreRestaurante sede rol activo solicitudPendiente createdAt fechaPago referidoPorCodigo recompensaReferidoAplicada')
+      .sort({ createdAt: -1 });
+
+    const referidosInfo = referidos.map(r => ({
+      nombre: r.nombre,
+      email: r.email,
+      nombreRestaurante: r.nombreRestaurante,
+      sede: r.sede,
+      rol: r.rol,
+      activo: r.activo,
+      solicitudPendiente: r.solicitudPendiente,
+      fechaRegistro: r.createdAt,
+      recompensaAplicada: Boolean(r.recompensaReferidoAplicada),
+      estado: r.activo ? 'Activo' : (r.solicitudPendiente ? 'Pendiente de aprobación' : 'Inactivo')
+    }));
+
+    const referidosActivos = referidosInfo.filter(r => r.activo).length;
+
+    res.json({
+      success: true,
+      data: {
+        codigoReferido: usuario.codigoReferido,
+        totalReferidos: referidosInfo.length,
+        referidosActivos,
+        referidosPendientes: referidosInfo.length - referidosActivos,
+        mesesGanados: referidosActivos,
+        recompensaPorReferido: '1 mes gratis de JC-RT',
+        referidos: referidosInfo
+      }
+    });
+  } catch (error) {
+    console.error('Error en /referidos/mios:', error);
+    res.status(401).json({ success: false, message: 'Token inválido' });
   }
 });
 
@@ -949,6 +1071,10 @@ router.post('/gestionar-solicitud', async (req, res) => {
       solicitante.activo = true;
       solicitante.solicitudPendiente = false;
       await solicitante.save();
+
+      if (solicitante.referidoPorCodigo) {
+        await aplicarRecompensaReferido(solicitante.referidoPorCodigo, solicitante);
+      }
 
       // VINCULACIÓN AUTOMÁTICA: Crear relación AdminMesero si no existe
       if (['mesero', 'cajero'].includes(solicitante.rol)) {

@@ -1,6 +1,17 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const { encrypt, decrypt } = require('../utils/cryptoUtils');
+
+const CODIGO_REFERIDO_ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function generarCodigoReferido() {
+  let codigo = '';
+  for (let i = 0; i < 6; i++) {
+    codigo += CODIGO_REFERIDO_ALFABETO[crypto.randomInt(0, CODIGO_REFERIDO_ALFABETO.length)];
+  }
+  return codigo;
+}
 
 const userSchema = new mongoose.Schema({
   nombre: {
@@ -37,6 +48,28 @@ const userSchema = new mongoose.Schema({
     trim: true,
     default: '',
     maxlength: [50, 'La sede no puede exceder 50 caracteres']
+  },
+  codigoReferido: {
+    type: String,
+    unique: true,
+    sparse: true,
+    uppercase: true,
+    trim: true,
+    match: [/^[A-Z0-9]{6}$/, 'El código de referido debe tener 6 caracteres alfanuméricos']
+  },
+  referidoPorCodigo: {
+    type: String,
+    uppercase: true,
+    trim: true,
+    default: '',
+    match: [/^$|^[A-Z0-9]{6}$/, 'El código de referido usado debe tener 6 caracteres alfanuméricos']
+  },
+  recompensaReferidoAplicada: {
+    type: Boolean,
+    default: false
+  },
+  recompensaReferidoAplicadaEn: {
+    type: Date
   },
   rol: {
     type: String,
@@ -116,6 +149,26 @@ const userSchema = new mongoose.Schema({
 userSchema.index({ email: 1 });
 userSchema.index({ activo: 1 });
 userSchema.index({ nombreRestaurante: 1, sede: 1, bloqueado: 1 });
+userSchema.index({ codigoReferido: 1 }, { unique: true, sparse: true });
+userSchema.index({ referidoPorCodigo: 1 });
+
+userSchema.pre('validate', async function (next) {
+  if (this.codigoReferido) return next();
+
+  try {
+    for (let i = 0; i < 10; i++) {
+      const codigo = generarCodigoReferido();
+      const existe = await this.constructor.exists({ codigoReferido: codigo, _id: { $ne: this._id } });
+      if (!existe) {
+        this.codigoReferido = codigo;
+        return next();
+      }
+    }
+    return next(new Error('No se pudo generar un código de referido único'));
+  } catch (error) {
+    return next(error);
+  }
+});
 // Encriptar password antes de guardar
 userSchema.pre('save', async function (next) {
   // Encrypt MATIAS token if it was modified and is not empty
@@ -156,6 +209,7 @@ userSchema.methods.obtenerDatosPublicos = function () {
     activo: this.activo,
     nombreRestaurante: this.nombreRestaurante,
     sede: this.sede,
+    codigoReferido: this.codigoReferido || null,
     createdAt: this.createdAt,
     bloqueado: this.bloqueado,
     motivoBloqueo: this.motivoBloqueo,

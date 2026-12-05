@@ -520,6 +520,17 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label" for="codigoReferido">Código de referido (opcional)</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="codigoReferido" class="form-input" placeholder="Ej. JCRT24" maxlength="6" minlength="6" autocomplete="off" style="text-transform: uppercase; letter-spacing: 0.1em;">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"></path><path d="M15 22v-4a3 3 0 0 0-6 0v4"></path><path d="M2 7h20v5H2z"></path><path d="M12 22V7"></path><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"></path></svg>
+                        </span>
+                    </div>
+                    <p style="margin-top: 8px; font-size: 12px; color: var(--text-muted); line-height: 1.6;">Si alguien te recomendó JC-RT, ingresa su código de 6 caracteres.</p>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label" for="rol">Rol *</label>
                     <div class="input-wrapper">
                         <select id="rol" class="form-select" required>
@@ -604,6 +615,7 @@
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
             const rol = document.getElementById('rol').value;
+            const codigoReferido = document.getElementById('codigoReferido').value.trim().toUpperCase();
 
             // Validaciones
             if (!nombreRestaurante || !nombre || !email || !password || !confirmPassword) {
@@ -651,7 +663,8 @@
                         nombre,
                         email,
                         password,
-                        rol
+                        rol,
+                        codigoReferido
                     })
                 });
 
@@ -663,6 +676,7 @@
                     // Guardar token y datos del usuario
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('usuario', JSON.stringify(data.usuario));
+                    localStorage.setItem('mostrar_promo_referidos', '1');
 
                     setTimeout(() => {
                         if (data.usuario.rol === 'mesero') {

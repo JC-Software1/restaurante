@@ -716,6 +716,7 @@
                 if (data.success) {
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('usuario', JSON.stringify(data.usuario));
+                    localStorage.setItem('mostrar_promo_referidos', '1');
 
                     showAlert('¡Inicio de sesión exitoso! Redirigiendo...', 'success');
 
@@ -784,6 +785,7 @@
                             precargarDatos(data.usuario);
                             redirectUser(data.usuario);
                         } else {
+                            localStorage.setItem('mostrar_promo_referidos', '1');
                             showAlert(msg, 'success');
                             precargarDatos(data.usuario);
                             setTimeout(() => {
