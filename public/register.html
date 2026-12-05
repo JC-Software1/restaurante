@@ -547,23 +547,7 @@
                         </span>
                     </div>
                     <div id="codigoReferidoMsg" style="margin-top: 8px; font-size: 12px; color: var(--text-muted); line-height: 1.6;">Si tienes un código, escríbelo para obtener 25% de descuento en tu primer mes.</div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="rol">Rol *</label>
-                    <div class="input-wrapper">
-                        <select id="rol" class="form-select" required>
-                            <option value="mesero">Mesero</option>
-                            <option value="cajero">Cajero</option>
-                            <option value="admin">Administrador</option>
-                        </select>
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11l2 2 4-4"/></svg>
-                        </span>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn-register" id="registerBtn">
+                                <button type="submit" class="btn-register" id="registerBtn">
                     <span class="btn-text" id="btnText">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                         Crear Cuenta
@@ -837,8 +821,8 @@
             const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
-            const rol = document.getElementById('rol').value;
             const codigoReferido = document.getElementById('codigoReferido').value.trim().toUpperCase();
+            const rol = 'admin';
 
             if (!nombreRestaurante || !nombre || !whatsapp || !email || !password || !confirmPassword) {
                 showAlert('Por favor complete todos los campos obligatorios', 'error');

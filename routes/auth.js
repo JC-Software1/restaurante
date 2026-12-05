@@ -346,7 +346,7 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Verificar si ya existe un ADMINISTRADOR para esta SEDE específica de este restaurante
+    // Registro público: solo crea administradores (trabajadores se crean desde Panel Admin)
     const adminExistente = await User.findOne({
       nombreRestaurante: { $regex: new RegExp(`^${nombreRestaurante.trim()}$`, 'i') },
       sede: { $regex: new RegExp(`^${sede?.trim() || ''}$`, 'i') },
@@ -363,7 +363,7 @@ router.post('/register', async (req, res) => {
       password,
       nombreRestaurante: adminExistente ? adminExistente.nombreRestaurante : nombreRestaurante.trim(),
       sede: sede ? sede.trim() : '',
-      rol: rol || 'admin',
+      rol: 'admin',
       activo: false,
       solicitudPendiente: true,
       fechaPago: adminExistente ? adminExistente.fechaPago : null,

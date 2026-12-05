@@ -1312,17 +1312,59 @@
             </div>
 
             <div class="meseros-section">
-                <div class="meseros-header">
-                    <h2>👥 Mis Meseros</h2>
-                    <span class="meseros-count" id="meserosCount">0</span>
+                <div class="meseros-header" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <h2>👥 Mis Trabajadores</h2>
+                        <span class="meseros-count" id="meserosCount">0</span>
+                    </div>
+                    <button class="btn-search" type="button" onclick="abrirModalCrearTrabajador()" style="padding:10px 16px;">
+                        <span>＋</span><span>Registrar trabajador</span>
+                    </button>
                 </div>
+                <p style="margin:-6px 0 16px;color:#6B7280;font-size:13px;">Registra meseros o cajeros aquí. Se crean con el restaurante y sede de este administrador.</p>
                 <div id="meserosList">
                     <div class="empty-state">
                         <div class="empty-icon">👥</div>
-                        <p class="empty-text">No has agregado meseros aún</p>
+                        <p class="empty-text">No has agregado trabajadores aún</p>
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal Registrar Trabajador -->
+    <div class="modal" id="crearTrabajadorModal">
+        <div class="modal-content" style="max-width:520px;">
+            <div class="modal-header">
+                <h2>＋ Registrar trabajador</h2>
+                <p style="margin-top:8px;color:#6B7280;font-size:13px;font-weight:500;">El restaurante y la sede se toman automáticamente de tu cuenta admin.</p>
+            </div>
+            <form id="formCrearTrabajador">
+                <div style="display:grid;gap:14px;">
+                    <div>
+                        <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">Nombre *</label>
+                        <input id="trabajadorNombre" class="search-input" type="text" placeholder="Nombre del trabajador" required minlength="2" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">Contraseña *</label>
+                        <input id="trabajadorPassword" class="search-input" type="password" placeholder="Mínimo 6 caracteres" required minlength="6" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">Rol *</label>
+                        <select id="trabajadorRol" class="search-input" required style="width:100%;">
+                            <option value="mesero">Mesero</option>
+                            <option value="cajero">Cajero</option>
+                        </select>
+                    </div>
+                    <div id="trabajadorInfo" style="background:#F5EFE1;border:1px solid #E6DDC8;border-radius:10px;padding:12px 14px;font-size:12px;color:#6B614F;line-height:1.6;">
+                        Se registrará para: <strong id="trabajadorRestauranteInfo">-</strong>
+                    </div>
+                </div>
+                <div class="modal-buttons" style="margin-top:18px;">
+                    <button type="button" class="btn-modal btn-modal-secondary" onclick="cerrarModalCrearTrabajador()">Cancelar</button>
+                    <button type="submit" class="btn-modal btn-modal-primary" id="btnGuardarTrabajador">Registrar</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1594,18 +1636,84 @@
             }
         }
 
-        async function cargarMeseros() {
-            const token = localStorage.getItem('token');
-            const container = document.getElementById('meserosList');
+        function abrirModalCrearTrabajador() {
+            const modal = document.getElementById('crearTrabajadorModal');
+            const info = document.getElementById('trabajadorRestauranteInfo');
+            if (currentUser) {
+                const sede = currentUser.sede ? ` · Sede: ${currentUser.sede}` : '';
+                info.textContent = `${currentUser.nombreRestaurante || 'Restaurante'}${sede}`;
+            }
+            document.getElementById('formCrearTrabajador').reset();
+            modal.classList.add('active');
+        }
 
+        function cerrarModalCrearTrabajador() {
+            document.getElementById('crearTrabajadorModal').classList.remove('active');
+        }
+
+        document.getElementById('crearTrabajadorModal').addEventListener('click', (e) => {
+            if (e.target.id === 'crearTrabajadorModal') cerrarModalCrearTrabajador();
+        });
+
+        document.getElementById('formCrearTrabajador').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nombre = document.getElementById('trabajadorNombre').value.trim();
+            const password = document.getElementById('trabajadorPassword').value;
+            const rol = document.getElementById('trabajadorRol').value;
+            const btn = document.getElementById('btnGuardarTrabajador');
+
+            if (nombre.length < 2) return showAlert('El nombre debe tener al menos 2 caracteres', 'error');
+            if (password.length < 6) return showAlert('La contraseña debe tener al menos 6 caracteres', 'error');
+
+            btn.disabled = true;
+            btn.textContent = 'Guardando...';
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/admin-meseros/crear-trabajador`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nombre, password, rol })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    cerrarModalCrearTrabajador();
+                    const u = data.data || {};
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Trabajador registrado',
+                        html: `<div style="text-align:left;font-size:14px;line-height:1.7;color:#4A5568">
+                          <p><strong>Nombre:</strong> ${u.nombre || nombre}</p>
+                          <p><strong>Usuario:</strong> ${u.usuario || '-'}</p>
+                          <p><strong>Contraseña:</strong> (la que ingresaste)</p>
+                          <p><strong>Rol:</strong> ${u.rol || rol}</p>
+                          <p style="margin-top:10px;font-size:12px;color:#718096">Comparte usuario y contraseña con el trabajador para que inicie sesión.</p>
+                        </div>`,
+                        confirmButtonColor: '#183A37'
+                    });
+                    await cargarMeseros();
+                } else {
+                    showAlert(data.message || 'No se pudo registrar', 'error');
+                }
+            } catch (error) {
+                console.error('Error al crear trabajador:', error);
+                showAlert('Error de conexión al registrar trabajador', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Registrar';
+            }
+        });
+
+        async function cargarMeseros() {
+            const container = document.getElementById('meserosList');
             container.innerHTML = `
                 <div class="empty-state">
-                    <div class="empty-icon">⏳</div>
-                    <p class="empty-text">Cargando meseros...</p>
+                    <div class="loading-spinner" style="margin: 0 auto 1rem;"></div>
+                    <p class="empty-text">Cargando trabajadores...</p>
                 </div>
             `;
 
             try {
+                const token = localStorage.getItem('token');
                 const response = await fetch(`${API_URL}/admin-meseros/meseros/${currentUser._id}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
@@ -1613,23 +1721,22 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    console.log(`✅ ${data.count} meseros cargados`);
                     mostrarMeseros(data.data);
                     document.getElementById('meserosCount').textContent = data.count;
                 } else {
                     container.innerHTML = `
                         <div class="empty-state">
-                            <div class="empty-icon">❌</div>
-                            <p class="empty-text">Error al cargar meseros</p>
+                            <div class="empty-icon">⚠️</div>
+                            <p class="empty-text">Error al cargar trabajadores</p>
                         </div>
                     `;
                 }
             } catch (error) {
-                console.error('Error:', error);
+                console.error('Error al cargar trabajadores:', error);
                 container.innerHTML = `
                     <div class="empty-state">
-                        <div class="empty-icon">❌</div>
-                        <p class="empty-text">Error de conexión. Recarga la página.</p>
+                        <div class="empty-icon">⚠️</div>
+                        <p class="empty-text">Error de conexión</p>
                     </div>
                 `;
             }

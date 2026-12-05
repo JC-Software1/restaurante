@@ -4,6 +4,79 @@ const User = require('../models/User');
 const AdminMesero = require('../models/AdminMesero');
 const mongoose = require('mongoose');
 
+// Crear trabajador (mesero/cajero) desde el panel admin
+router.post('/crear-trabajador', async (req, res) => {
+  try {
+    const { nombre, password, rol } = req.body;
+    const admin = req.user;
+
+    if (!admin || admin.rol !== 'admin') {
+      return res.status(403).json({ success: false, message: 'No tiene permisos de administrador' });
+    }
+
+    const nombreLimpio = String(nombre || '').trim();
+    const passwordLimpia = String(password || '');
+    const rolLimpio = String(rol || '').trim().toLowerCase();
+
+    if (!nombreLimpio || nombreLimpio.length < 2) {
+      return res.status(400).json({ success: false, message: 'El nombre debe tener al menos 2 caracteres' });
+    }
+    if (passwordLimpia.length < 6) {
+      return res.status(400).json({ success: false, message: 'La contraseña debe tener al menos 6 caracteres' });
+    }
+    if (!['mesero', 'cajero'].includes(rolLimpio)) {
+      return res.status(400).json({ success: false, message: 'El rol debe ser mesero o cajero' });
+    }
+
+    // generar usuario único basado en nombre + restaurante (sin pedir campos extra)
+    const base = nombreLimpio.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 18) || 'trabajador';
+    let email = base;
+    let n = 1;
+    while (await User.findOne({ email })) {
+      n += 1;
+      email = `${base}${n}`;
+      if (n > 5000) return res.status(500).json({ success: false, message: 'No se pudo generar usuario único' });
+    }
+
+    const trabajador = await User.create({
+      nombre: nombreLimpio,
+      email,
+      password: passwordLimpia,
+      rol: rolLimpio,
+      nombreRestaurante: admin.nombreRestaurante,
+      nitRestaurante: admin.nitRestaurante || '',
+      sede: admin.sede || '',
+      activo: true,
+      solicitudPendiente: false,
+      fechaPago: admin.fechaPago || null,
+      fechaUltimoPago: admin.fechaUltimoPago || null
+    });
+
+    await AdminMesero.create({ adminId: admin._id, meseroId: trabajador._id, activo: true });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Trabajador registrado exitosamente',
+      data: {
+        _id: trabajador._id,
+        nombre: trabajador.nombre,
+        usuario: trabajador.email,
+        rol: trabajador.rol,
+        nombreRestaurante: trabajador.nombreRestaurante,
+        sede: trabajador.sede || ''
+      }
+    });
+  } catch (error) {
+    console.error('Error al crear trabajador:', error);
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: 'El usuario generado ya existe, intenta de nuevo' });
+    }
+    return res.status(500).json({ success: false, message: 'Error al crear trabajador', error: error.message });
+  }
+});
+
 // Buscar y agregar mesero
 router.post('/agregar', async (req, res) => {
   try {

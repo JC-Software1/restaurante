@@ -254,6 +254,48 @@
             background: #f8fafc;
         }
 
+        /* Usuarios cards */
+        .users-toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+        .filter-chips { display:flex; gap:8px; flex-wrap:wrap; }
+        .chip { padding:9px 14px; border-radius:999px; border:1px solid var(--border); background:#fff; color:var(--text-dark); font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; }
+        .chip:hover { border-color:#C9A227; }
+        .chip.active { background:#183A37; color:#F5EFE1; border-color:#183A37; }
+        .users-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; padding:20px; }
+        .user-card { background:#FCFAF5; border:1px solid var(--border); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:14px; min-width:0; }
+        .user-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+        .user-ident { display:flex; gap:12px; align-items:flex-start; min-width:0; }
+        .user-avatar { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#183A37,#2B2118); color:#F5EFE1; display:flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0; }
+        .user-name { font-size:16px; font-weight:800; color:#2B2118; line-height:1.25; word-break:break-word; }
+        .user-email { font-size:12px; color:var(--text-light); margin-top:3px; word-break:break-word; }
+        .user-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; }
+        .meta-item { min-width:0; }
+        .meta-label { display:block; font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#8A7F6B; margin-bottom:4px; }
+        .meta-value { font-size:13px; color:#3E342A; word-break:break-word; }
+        .user-card-actions { display:flex; gap:8px; flex-wrap:wrap; padding-top:4px; border-top:1px dashed #E6DDC8; }
+        .user-card-actions .btn { margin:0; }
+        .user-select-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+        .user-select-row label { font-size:12px; color:var(--text-light); display:flex; align-items:center; gap:8px; cursor:pointer; }
+        .section-note { margin-top:6px;color:var(--text-light);font-size:13px; }
+        .solicitudes-wrap { padding: 0 0 4px; }
+        @media (max-width: 980px) { .users-grid { grid-template-columns:1fr; } }
+        @media (max-width: 768px) {
+            .container { padding: 0 16px; margin:20px auto; }
+            .header { padding:16px 18px; }
+            .header h1 { font-size:1.35rem; }
+            .card-header { align-items:flex-start; }
+            .users-toolbar { width:100%; }
+            .search-box { width:100%; }
+            .card-header-actions { width:100%; flex-wrap:wrap; }
+            .user-meta { grid-template-columns:1fr 1fr; }
+            .user-card-actions .btn { flex:1 1 calc(50% - 8px); justify-content:center; text-align:center; }
+        }
+        @media (max-width: 520px) {
+            .user-meta { grid-template-columns:1fr; }
+            .user-card-actions .btn { flex:1 1 100%; }
+            .stats-grid { gap:12px; }
+            .stat-card { padding:18px; }
+        }
+
         .badge {
             display: inline-block;
             padding: 5px 12px;
@@ -497,12 +539,23 @@
 
         <div class="card">
             <div class="card-header">
-                <h2>Gestión de Usuarios</h2>
+                <div>
+                    <h2>Gestión de Usuarios</h2>
+                    <p class="section-note">Visualiza y administra cuentas por tipo. En computador se muestran en 2 columnas.</p>
+                </div>
                 <div class="card-header-actions">
                     <button id="btnModoSeleccion" class="btn-seleccionar" onclick="alternarModoSeleccion()">☑ Seleccionar</button>
                     <button id="btnEliminarSeleccion" class="btn-eliminar-seleccion" onclick="eliminarSeleccionados()" disabled>🗑 Eliminar (0)</button>
-                    <input type="text" class="search-box" id="searchInput"
-                        placeholder="Buscar por nombre, email o restaurante...">
+                </div>
+            </div>
+            <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+                <div class="users-toolbar">
+                    <div class="filter-chips" id="roleFilters">
+                        <button type="button" class="chip active" data-role="todos" onclick="setFiltroRol('todos')">Todos</button>
+                        <button type="button" class="chip" data-role="admin" onclick="setFiltroRol('admin')">Administradores</button>
+                        <button type="button" class="chip" data-role="trabajador" onclick="setFiltroRol('trabajador')">Trabajadores</button>
+                    </div>
+                    <input type="text" class="search-box" id="searchInput" placeholder="Buscar por nombre, email, restaurante o sede..." style="flex:1;min-width:220px;">
                 </div>
             </div>
 
@@ -511,25 +564,8 @@
                 <p>Cargando usuarios...</p>
             </div>
 
-            <div id="tableContainer" class="table-container" style="display: none;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th id="thSeleccion" style="display: none; width: 40px;"><input type="checkbox" id="checkSeleccionarTodos" class="check-seleccion" onchange="seleccionarTodos(this.checked)"></th>
-                            <th>Usuario</th>
-                            <th>Email</th>
-                            <th>Restaurante</th>
-                            <th>Sede</th>
-                            <th>Rol</th>
-                            <th>Estado</th>
-                            <th>Fecha Registro</th>
-                            <th>Fecha Pago</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="usuariosTable">
-                    </tbody>
-                </table>
+            <div id="tableContainer" style="display: none;">
+                <div id="usersGrid" class="users-grid"></div>
             </div>
 
             <div id="emptyState" class="empty-state" style="display: none;">
@@ -549,6 +585,7 @@
         let todasLasSolicitudes = [];
         let modoSeleccion = false;
         let usuariosSeleccionados = new Set();
+        let filtroRolActual = 'todos';
 
         function obtenerPrecioMensual() {
             const guardado = Number(localStorage.getItem('jcrt_precio_mensual'));
@@ -747,86 +784,117 @@
             }
         }
 
+        function setFiltroRol(rol) {
+            filtroRolActual = rol;
+            document.querySelectorAll('#roleFilters .chip').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.role === rol);
+            });
+            aplicarFiltrosUsuarios();
+        }
+
+        function obtenerUsuariosFiltrados() {
+            const searchTerm = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+            return todosLosUsuarios.filter(usuario => {
+                const esTrabajador = usuario.rol === 'mesero' || usuario.rol === 'cajero';
+                const pasaRol = filtroRolActual === 'todos'
+                    || (filtroRolActual === 'admin' && usuario.rol === 'admin')
+                    || (filtroRolActual === 'trabajador' && esTrabajador)
+                    || (filtroRolActual !== 'admin' && filtroRolActual !== 'trabajador' && filtroRolActual !== 'todos' && usuario.rol === filtroRolActual);
+                if (!pasaRol) return false;
+                if (!searchTerm) return true;
+                return (usuario.nombre || '').toLowerCase().includes(searchTerm)
+                    || (usuario.email || '').toLowerCase().includes(searchTerm)
+                    || (usuario.nombreRestaurante || '').toLowerCase().includes(searchTerm)
+                    || (usuario.sede || '').toLowerCase().includes(searchTerm)
+                    || (usuario.rol || '').toLowerCase().includes(searchTerm);
+            });
+        }
+
+        function aplicarFiltrosUsuarios() {
+            mostrarUsuarios(obtenerUsuariosFiltrados());
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function mostrarUsuarios(usuarios) {
             const loadingContainer = document.getElementById('loadingContainer');
             const tableContainer = document.getElementById('tableContainer');
             const emptyState = document.getElementById('emptyState');
-            const tbody = document.getElementById('usuariosTable');
+            const grid = document.getElementById('usersGrid');
 
             loadingContainer.style.display = 'none';
 
             if (usuarios.length === 0) {
                 tableContainer.style.display = 'none';
                 emptyState.style.display = 'block';
+                grid.innerHTML = '';
                 return;
             }
 
             tableContainer.style.display = 'block';
             emptyState.style.display = 'none';
 
-            tbody.innerHTML = usuarios.map(usuario => `
-                <tr>
-                    ${modoSeleccion ? `<td>${usuario.rol !== 'superadmin' ? `<input type="checkbox" class="check-seleccion" data-id="${usuario._id}" onchange="toggleSeleccion('${usuario._id}', this.checked)" ${usuariosSeleccionados.has(usuario._id) ? 'checked' : ''}>` : ''}</td>` : ''}
-                    <td><strong>${usuario.nombre}</strong></td>
-                    <td>${usuario.email}</td>
-                    <td>${usuario.nombreRestaurante}</td>
-                    <td>${usuario.sede || '-'}</td>
-                    <td><span class="badge badge-${usuario.rol}">${usuario.rol}</span></td>
-                    <td>
-                        ${usuario.bloqueado
-                    ? '<span class="badge badge-bloqueado">🚫 BLOQUEADO</span>'
-                    : usuario.activo
-                        ? '<span class="badge badge-activo">✓ Activo</span>'
-                        : '<span class="badge badge-inactivo">✗ Inactivo</span>'
-                }
-                    </td>
-                    <td>${new Date(usuario.createdAt).toLocaleDateString('es-ES')}</td>
-<td>
-    ${usuario.fechaPago
-                    ? `<span style="font-size: 0.9rem; color: var(--text-dark);">
-            ${new Date(usuario.fechaPago).toLocaleDateString('es-ES')}
-           </span>`
-                    : '<span style="color: var(--text-light);">Sin fecha</span>'
-                }
-</td>
-<td>
-    ${usuario.rol !== 'superadmin' ? `
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <button 
-                class="btn ${usuario.bloqueado ? 'btn-unblock' : 'btn-block'}"
-                onclick="toggleBloqueo('${usuario._id}', ${usuario.bloqueado})"
-                style="white-space: nowrap;"
-            >
-                ${usuario.bloqueado ? '✓ Desbloquear' : '🚫 Bloquear'}
-            </button>
-            <button 
-                class="btn"
-                onclick="confirmarPago('${usuario._id}', '${usuario.nombreRestaurante}')"
-                style="background: #10b981; color: white; white-space: nowrap;"
-                title="Confirmar pago y extender 1 mes"
-            >
-                💰 Pagado
-            </button>
-            <button 
-                class="btn"
-                onclick="abrirModalFechaPago('${usuario._id}', '${usuario.nombreRestaurante}')"
-                style="background: #C9A227; color: white; white-space: nowrap;"
-            >
-                📅 Fecha Pago
-            </button>
-            <button 
-                class="btn"
-                onclick="inspeccionarUsuario('${usuario._id}', '${usuario.nombre}')"
-                style="background: #183A37; color: white; white-space: nowrap;"
-                title="Iniciar sesión como este usuario"
-            >
-                🔍 Inspeccionar
-            </button>
-        </div>
-    ` : '<span style="color: var(--text-light);">-</span>'}
-</td>
-                </tr>
-            `).join('');
+            grid.innerHTML = usuarios.map(usuario => {
+                const nombre = escapeHtml(usuario.nombre || '-');
+                const email = escapeHtml(usuario.email || '-');
+                const restaurante = escapeHtml(usuario.nombreRestaurante || '-');
+                const sede = escapeHtml(usuario.sede || 'Sin sede');
+                const rol = escapeHtml(usuario.rol || '-');
+                const inicial = escapeHtml((usuario.nombre || 'U').trim().charAt(0).toUpperCase() || 'U');
+                const fechaRegistro = usuario.createdAt ? new Date(usuario.createdAt).toLocaleDateString('es-ES') : '-';
+                const fechaPago = usuario.fechaPago ? new Date(usuario.fechaPago).toLocaleDateString('es-ES') : 'Sin fecha';
+                const estadoBadge = usuario.bloqueado
+                    ? '<span class="badge badge-bloqueado">Bloqueado</span>'
+                    : (usuario.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>');
+                const rolBadgeClass = usuario.rol === 'admin' ? 'badge-admin' : (usuario.rol === 'mesero' ? 'badge-mesero' : (usuario.rol === 'cajero' ? 'badge-mesero' : 'badge-admin'));
+                const checked = usuariosSeleccionados.has(usuario._id) ? 'checked' : '';
+                const restauranteJs = String(usuario.nombreRestaurante || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const nombreJs = String(usuario.nombre || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+                return `
+                <article class="user-card">
+                    <div class="user-card-top">
+                        <div class="user-ident">
+                            <div class="user-avatar">${inicial}</div>
+                            <div style="min-width:0;">
+                                <div class="user-name">${nombre}</div>
+                                <div class="user-email">${email}</div>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                            <span class="badge ${rolBadgeClass}">${rol}</span>
+                            ${estadoBadge}
+                        </div>
+                    </div>
+
+                    <div class="user-meta">
+                        <div class="meta-item"><span class="meta-label">Restaurante</span><div class="meta-value">${restaurante}</div></div>
+                        <div class="meta-item"><span class="meta-label">Sede</span><div class="meta-value">${sede}</div></div>
+                        <div class="meta-item"><span class="meta-label">Fecha registro</span><div class="meta-value">${fechaRegistro}</div></div>
+                        <div class="meta-item"><span class="meta-label">Fecha pago</span><div class="meta-value">${fechaPago}</div></div>
+                    </div>
+
+                    ${modoSeleccion && usuario.rol !== 'superadmin' ? `
+                    <div class="user-select-row">
+                        <label><input type="checkbox" class="check-seleccion" data-id="${usuario._id}" onchange="toggleSeleccion('${usuario._id}', this.checked)" ${checked}> Seleccionar usuario</label>
+                    </div>` : ''}
+
+                    ${usuario.rol !== 'superadmin' ? `
+                    <div class="user-card-actions">
+                        <button class="btn ${usuario.bloqueado ? 'btn-unblock' : 'btn-block'}" onclick="toggleBloqueo('${usuario._id}', ${usuario.bloqueado})">${usuario.bloqueado ? '✓ Desbloquear' : '🚫 Bloquear'}</button>
+                        <button class="btn" onclick="confirmarPago('${usuario._id}', '${restauranteJs}')" style="background:#10b981;color:white;">💰 Pagado</button>
+                        <button class="btn" onclick="abrirModalFechaPago('${usuario._id}', '${restauranteJs}')" style="background:#C9A227;color:white;">📅 Fecha Pago</button>
+                        <button class="btn" onclick="inspeccionarUsuario('${usuario._id}', '${nombreJs}')" style="background:#183A37;color:white;">🔍 Inspeccionar</button>
+                    </div>` : '<div class="meta-value" style="color:var(--text-light);">Cuenta superadmin</div>'}
+                </article>`;
+            }).join('');
         }
 
         function actualizarEstadisticas(usuarios) {
@@ -848,29 +916,16 @@
             usuariosSeleccionados.clear();
 
             const btnModo = document.getElementById('btnModoSeleccion');
-            const thSeleccion = document.getElementById('thSeleccion');
-
             if (modoSeleccion) {
                 btnModo.textContent = '✕ Cancelar selección';
                 btnModo.classList.add('activo');
-                thSeleccion.style.display = '';
             } else {
                 btnModo.textContent = '☑ Seleccionar';
                 btnModo.classList.remove('activo');
-                thSeleccion.style.display = 'none';
-                document.getElementById('checkSeleccionarTodos').checked = false;
             }
 
             actualizarBotonEliminar();
-            // Re-renderizar la tabla con el filtro de búsqueda actual
-            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
-            const usuariosFiltrados = todosLosUsuarios.filter(usuario =>
-                usuario.nombre.toLowerCase().includes(searchTerm) ||
-                usuario.email.toLowerCase().includes(searchTerm) ||
-                usuario.nombreRestaurante.toLowerCase().includes(searchTerm) ||
-                (usuario.sede && usuario.sede.toLowerCase().includes(searchTerm))
-            );
-            mostrarUsuarios(usuariosFiltrados);
+            aplicarFiltrosUsuarios();
         }
 
         function toggleSeleccion(userId, checked) {
@@ -883,8 +938,8 @@
         }
 
         function seleccionarTodos(checked) {
-            const tbody = document.getElementById('usuariosTable');
-            const checkboxes = tbody.querySelectorAll('.check-seleccion[data-id]');
+            const grid = document.getElementById('usersGrid');
+            const checkboxes = grid.querySelectorAll('.check-seleccion[data-id]');
             checkboxes.forEach(cb => {
                 cb.checked = checked;
                 const id = cb.dataset.id;
@@ -951,8 +1006,6 @@
                     modoSeleccion = false;
                     document.getElementById('btnModoSeleccion').textContent = '☑ Seleccionar';
                     document.getElementById('btnModoSeleccion').classList.remove('activo');
-                    document.getElementById('thSeleccion').style.display = 'none';
-                    document.getElementById('checkSeleccionarTodos').checked = false;
                     actualizarBotonEliminar();
                     await cargarUsuarios();
                 } else {
@@ -1021,15 +1074,8 @@
         }
 
         // Búsqueda en tiempo real
-        document.getElementById('searchInput').addEventListener('input', (e) => {
-            const searchTerm = e.target.value.toLowerCase();
-            const usuariosFiltrados = todosLosUsuarios.filter(usuario =>
-                usuario.nombre.toLowerCase().includes(searchTerm) ||
-                usuario.email.toLowerCase().includes(searchTerm) ||
-                usuario.nombreRestaurante.toLowerCase().includes(searchTerm) ||
-                (usuario.sede && usuario.sede.toLowerCase().includes(searchTerm))
-            );
-            mostrarUsuarios(usuariosFiltrados);
+        document.getElementById('searchInput').addEventListener('input', () => {
+            aplicarFiltrosUsuarios();
         });
 
         function mostrarError(mensaje) {
