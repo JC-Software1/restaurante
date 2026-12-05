@@ -8,11 +8,12 @@
 
     <!-- Mandao PWA -->
     <meta name="theme-color" content="#183A37">
+    <link rel="icon" type="image/png" href="/image.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/icon-192.png">
-    <script src="/pwa-init.js" defer></script>
+    <link rel="apple-touch-icon" href="/image.png">
+<script src="/pwa-init.js" defer></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -1445,7 +1446,7 @@
             try {
                 const notification = new Notification(`${emoji} ${title}`, {
                     body: message,
-                    icon: '/icon-192.png',
+                    icon: '/image.png',
                     badge: '/icon-badge.png',
                     tag: 'order-status-update',
                     renotify: true,

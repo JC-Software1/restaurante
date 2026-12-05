@@ -28,7 +28,7 @@ messaging.onBackgroundMessage((payload) => {
 
     const notificationOptions = {
         body: body,
-        icon: '/icon-192.png',
+        icon: '/image.png',
         badge: '/icon-badge.png',
         vibrate: [200, 100, 200, 100, 200],
         tag: 'order-update-' + Date.now(),
@@ -68,7 +68,7 @@ self.addEventListener('push', (event) => {
 
             const notificationOptions = {
                 body: body,
-                icon: '/icon-192.png',
+                icon: '/image.png',
                 badge: '/icon-badge.png',
                 vibrate: [200, 100, 200, 100, 200],
                 tag: 'order-update-' + Date.now(),
@@ -86,7 +86,7 @@ self.addEventListener('push', (event) => {
             event.waitUntil(
                 self.registration.showNotification('🍽️ JC Restaurant', {
                     body: event.data.text(),
-                    icon: '/icon-192.png',
+                    icon: '/image.png',
                     vibrate: [200, 100, 200]
                 })
             );
