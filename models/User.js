@@ -117,6 +117,18 @@ const userSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  whatsapp: {
+    type: String,
+    trim: true,
+    default: '',
+    match: [/^$|^\d{10}$/, 'El WhatsApp debe tener 10 dígitos']
+  },
+  descuentoPrimerMesPorcentaje: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 100
+  },
   
   // CONFIGURACIÓN MATIAS API
   matiasConfig: {

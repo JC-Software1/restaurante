@@ -450,6 +450,49 @@
             </div>
         </div>
 
+        <div class="card" id="cardSolicitudes" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <div>
+                    <h2>Solicitudes de creación de cuenta</h2>
+                    <p style="margin-top:6px;color:var(--gray-500);font-size:13px;">Aprueba o rechaza nuevas cuentas. Si apruebas una cuenta con código de referido, el referidor recibe 1 mes gratis automáticamente.</p>
+                </div>
+                <div class="card-header-actions">
+                    <div style="display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--gray-200);border-radius:10px;padding:8px 12px;">
+                        <label for="precioMensualConfig" style="font-size:12px;font-weight:700;color:var(--gray-600);white-space:nowrap;">Valor mensual (COP)</label>
+                        <input id="precioMensualConfig" type="number" min="0" step="1000" style="width:130px;padding:8px 10px;border:1px solid var(--gray-300);border-radius:8px;font-size:13px;" />
+                        <button class="btn-edit-fecha" type="button" onclick="guardarPrecioMensualConfig()">Guardar</button>
+                    </div>
+                    <button class="btn-edit-fecha" type="button" onclick="cargarSolicitudes()">Actualizar</button>
+                </div>
+            </div>
+            <div id="loadingSolicitudes" class="loading" style="padding:2rem;">
+                <div class="spinner"></div>
+                <p>Cargando solicitudes...</p>
+            </div>
+            <div id="solicitudesContainer" class="table-container" style="display:none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Restaurante</th>
+                            <th>Usuario</th>
+                            <th>NIT</th>
+                            <th>WhatsApp</th>
+                            <th>Código referido</th>
+                            <th>Referido por</th>
+                            <th>Total a pagar</th>
+                            <th>Fecha</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="solicitudesTable"></tbody>
+                </table>
+            </div>
+            <div id="emptySolicitudes" class="empty-state" style="display:none;padding:2rem;">
+                <div class="empty-state-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+                <h3>No hay solicitudes pendientes</h3>
+            </div>
+        </div>
+
         <div class="card">
             <div class="card-header">
                 <h2>Gestión de Usuarios</h2>
@@ -496,11 +539,27 @@
         </div>
     </div>
 
+    <script src="/app-config.js"></script>
     <script>
         const API_URL = 'https://restaurante-1-1bo2.onrender.com/api/auth';
+        const PRECIO_MENSUAL_DEFAULT = (window.JC_RT_CONFIG && Number(window.JC_RT_CONFIG.PRECIO_MENSUAL)) || 40000;
         let todosLosUsuarios = [];
+        let todasLasSolicitudes = [];
         let modoSeleccion = false;
         let usuariosSeleccionados = new Set();
+
+        function obtenerPrecioMensual() {
+            const guardado = Number(localStorage.getItem('jcrt_precio_mensual'));
+            return guardado > 0 ? guardado : PRECIO_MENSUAL_DEFAULT;
+        }
+        function formatearCOP(valor) { return '$' + Number(valor || 0).toLocaleString('es-CO'); }
+        function guardarPrecioMensualConfig() {
+            const input = document.getElementById('precioMensualConfig');
+            const valor = Math.max(0, Number(input.value || 0));
+            localStorage.setItem('jcrt_precio_mensual', String(valor));
+            renderizarSolicitudes();
+            Swal.fire({ icon: 'success', title: 'Guardado', text: `Valor mensual: ${formatearCOP(valor)}`, timer: 1800, showConfirmButton: false });
+        }
 
         // Verificar autenticación al cargar
         window.addEventListener('DOMContentLoaded', async () => {
@@ -526,7 +585,10 @@
 
                 localStorage.setItem('usuario', JSON.stringify(data.usuario));
                 document.getElementById('userName').textContent = data.usuario.nombre;
+                const precioInput = document.getElementById('precioMensualConfig');
+                if (precioInput) precioInput.value = obtenerPrecioMensual();
                 await cargarUsuarios();
+                await cargarSolicitudes();
             } catch (error) {
                 window.location.href = 'index.html';
             }
@@ -553,6 +615,133 @@
             } catch (error) {
                 console.error('Error:', error);
                 mostrarError('Error de conexión');
+            }
+        }
+
+        async function cargarSolicitudes() {
+            const loading = document.getElementById('loadingSolicitudes');
+            loading.style.display = 'block';
+            loading.innerHTML = '<div class="spinner"></div><p>Cargando solicitudes...</p>';
+            document.getElementById('solicitudesContainer').style.display = 'none';
+            document.getElementById('emptySolicitudes').style.display = 'none';
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/superadmin/solicitudes`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (!data.success) throw new Error(data.message || 'Error al cargar solicitudes');
+                todasLasSolicitudes = data.data || [];
+                renderizarSolicitudes();
+            } catch (error) {
+                console.error('Error al cargar solicitudes:', error);
+                loading.innerHTML = '<p style="color: var(--danger);">Error al cargar solicitudes</p>';
+            }
+        }
+
+        function renderizarSolicitudes() {
+            const loading = document.getElementById('loadingSolicitudes');
+            const container = document.getElementById('solicitudesContainer');
+            const empty = document.getElementById('emptySolicitudes');
+            const tbody = document.getElementById('solicitudesTable');
+            loading.style.display = 'none';
+
+            if (!todasLasSolicitudes.length) {
+                container.style.display = 'none';
+                empty.style.display = 'block';
+                tbody.innerHTML = '';
+                return;
+            }
+
+            container.style.display = 'block';
+            empty.style.display = 'none';
+            const precio = obtenerPrecioMensual();
+
+            tbody.innerHTML = todasLasSolicitudes.map(s => {
+                const descuento = Number(s.descuentoPrimerMesPorcentaje || 0);
+                const total = Math.max(0, Math.round(precio * (1 - (descuento / 100))));
+                const wa = String(s.whatsapp || '').replace(/\D/g, '');
+                const waLink = wa ? `https://wa.me/57${wa}` : '#';
+                const refNombre = s.referidor ? `${s.referidor.nombre || 'Usuario'}${s.referidor.nombreRestaurante ? ' · ' + s.referidor.nombreRestaurante : ''}` : 'Sin referido';
+                const refCodigo = s.referidoPorCodigo ? `<div style="font-size:11px;color:var(--gray-500);margin-top:2px;">Código: ${s.referidoPorCodigo}</div>` : '';
+                const fecha = s.createdAt ? new Date(s.createdAt).toLocaleDateString('es-ES', { year:'numeric', month:'short', day:'numeric' }) : '-';
+                const totalHtml = descuento > 0
+                    ? `<div><span style="text-decoration:line-through;color:var(--gray-400);font-size:12px;">${formatearCOP(precio)}</span><div style="font-weight:700;color:#1F6B42;">${formatearCOP(total)} (-${descuento}%)</div></div>`
+                    : `<div style="font-weight:700;color:var(--gray-800);">${formatearCOP(precio)}</div>`;
+                const nombreSafe = String(s.nombre || '').replace(/'/g, "\\'");
+
+                return `
+                    <tr>
+                        <td><strong>${s.nombreRestaurante || '-'}</strong><div style="font-size:11px;color:var(--gray-500);margin-top:2px;">${s.sede || 'Sin sede'} · ${s.rol || '-'}</div></td>
+                        <td><div style="font-weight:600;">${s.nombre || '-'}</div><div style="font-size:11px;color:var(--gray-500);margin-top:2px;">${s.email || '-'}</div></td>
+                        <td>${s.nitRestaurante || '-'}</td>
+                        <td>${wa ? `<a class="phone-link" href="${waLink}" target="_blank" rel="noopener noreferrer">+57 ${wa}</a>` : '-'}</td>
+                        <td>${s.referidoPorCodigo ? `<span class="badge" style="background:#FBF7EE;color:#8A6A12;border:1px solid #F1E0B0;">${s.referidoPorCodigo}</span>` : '<span style="color:var(--gray-400);">-</span>'}</td>
+                        <td>${refNombre}${refCodigo}</td>
+                        <td>${totalHtml}</td>
+                        <td>${fecha}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn-edit-fecha" style="background:#E7F4EC;color:#1F6B42;border-color:#C6E6D3;" onclick="aprobarSolicitud('${s._id}', '${nombreSafe}')">Aprobar</button>
+                                <button class="btn-eliminar-usuario" onclick="rechazarSolicitud('${s._id}', '${nombreSafe}')">Rechazar</button>
+                                ${wa ? `<a class="btn-whatsapp" href="${waLink}" target="_blank" rel="noopener noreferrer" title="WhatsApp">WA</a>` : ''}
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        async function aprobarSolicitud(userId, nombre) {
+            const confirm = await Swal.fire({
+                title: 'Aprobar cuenta',
+                text: `¿Aprobar la cuenta de ${nombre}? Podrá iniciar sesión y, si usó código de referido válido, al referidor se le sumará 1 mes gratis.`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, aprobar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#183A37'
+            });
+            if (!confirm.isConfirmed) return;
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/superadmin/solicitudes/${userId}/aprobar`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (!data.success) throw new Error(data.message || 'No se pudo aprobar');
+                Swal.fire({ icon: 'success', title: 'Aprobada', text: data.message, timer: 2200, showConfirmButton: false });
+                await cargarSolicitudes();
+                await cargarUsuarios();
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Error', text: error.message || 'No se pudo aprobar la solicitud' });
+            }
+        }
+
+        async function rechazarSolicitud(userId, nombre) {
+            const confirm = await Swal.fire({
+                title: 'Rechazar solicitud',
+                text: `¿Rechazar y eliminar la solicitud de ${nombre}? Esta acción no se puede deshacer.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, rechazar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#e53e3e'
+            });
+            if (!confirm.isConfirmed) return;
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/superadmin/solicitudes/${userId}/rechazar`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (!data.success) throw new Error(data.message || 'No se pudo rechazar');
+                Swal.fire({ icon: 'success', title: 'Rechazada', text: data.message, timer: 1800, showConfirmButton: false });
+                await cargarSolicitudes();
+                await cargarUsuarios();
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Error', text: error.message || 'No se pudo rechazar la solicitud' });
             }
         }
 

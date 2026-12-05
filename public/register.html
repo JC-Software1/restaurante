@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
+    <script src="/app-config.js"></script>
     <script src="/performance-mode.js" defer></script>
     <style>
         * {
@@ -483,6 +484,17 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label" for="whatsapp">WhatsApp *</label>
+                    <div class="input-wrapper">
+                        <input type="tel" id="whatsapp" class="form-input" placeholder="3016726199" required maxlength="10" minlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel-national">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 12.81 19.79 19.79 0 0 1 1.11 4.16 2 2 0 0 1 3.09 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                        </span>
+                    </div>
+                    <div class="helper-text">Solo 10 dígitos, sin el 57. JC-RT lo agrega automáticamente.</div>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label" for="email">Usuario *</label>
                     <div class="input-wrapper">
                         <input type="text" id="email" class="form-input" placeholder="johan" required
@@ -522,12 +534,12 @@
                 <div class="form-group">
                     <label class="form-label" for="codigoReferido">Código de referido (opcional)</label>
                     <div class="input-wrapper">
-                        <input type="text" id="codigoReferido" class="form-input" placeholder="Ej. JCRT24" maxlength="6" minlength="6" autocomplete="off" style="text-transform: uppercase; letter-spacing: 0.1em;">
+                        <input type="text" id="codigoReferido" class="form-input" placeholder="Ej. JCRT24" maxlength="6" autocomplete="off" style="text-transform: uppercase; letter-spacing: 0.1em;">
                         <span class="input-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"></path><path d="M15 22v-4a3 3 0 0 0-6 0v4"></path><path d="M2 7h20v5H2z"></path><path d="M12 22V7"></path><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"></path></svg>
                         </span>
                     </div>
-                    <p style="margin-top: 8px; font-size: 12px; color: var(--text-muted); line-height: 1.6;">Si alguien te recomendó JC-RT, ingresa su código de 6 caracteres.</p>
+                    <div id="codigoReferidoMsg" style="margin-top: 8px; font-size: 12px; color: var(--text-muted); line-height: 1.6;">Si tienes un código, escríbelo para obtener 25% de descuento en tu primer mes.</div>
                 </div>
 
                 <div class="form-group">
@@ -565,11 +577,27 @@
 
     <script>
         const API_URL = 'https://restaurante-1-1bo2.onrender.com/api/auth';
+        const PRECIO_MENSUAL_DEFAULT = (window.JC_RT_CONFIG && Number(window.JC_RT_CONFIG.PRECIO_MENSUAL)) || 40000;
+        const DESCUENTO_REFERIDO = (window.JC_RT_CONFIG && Number(window.JC_RT_CONFIG.DESCUENTO_REFERIDO_PORCENTAJE)) || 25;
+
+        let codigoValido = false;
+        let codigoBloqueadoHasta = 0;
+        let intentosCodigoFallidos = 0;
+        let ultimoCodigoConsultado = '';
+        let temporizadorBloqueo = null;
+
+        function obtenerPrecioMensual() {
+            const guardado = Number(localStorage.getItem('jcrt_precio_mensual'));
+            return guardado > 0 ? guardado : PRECIO_MENSUAL_DEFAULT;
+        }
+
+        function formatearCOP(valor) {
+            return '$' + Number(valor || 0).toLocaleString('es-CO');
+        }
 
         function togglePassword(inputId, btn) {
             const passwordInput = document.getElementById(inputId);
             const svg = btn.querySelector('svg');
-
             if (passwordInput.type === 'password') {
                 passwordInput.type = 'text';
                 svg.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
@@ -583,17 +611,13 @@
             const alert = document.getElementById('alert');
             alert.textContent = message;
             alert.className = `alert alert-${type} show`;
-
-            setTimeout(() => {
-                alert.classList.remove('show');
-            }, 5000);
+            setTimeout(() => { alert.classList.remove('show'); }, 5000);
         }
 
         function setLoading(isLoading) {
             const btn = document.getElementById('registerBtn');
             const btnText = document.getElementById('btnText');
             const spinner = document.getElementById('loadingSpinner');
-
             if (isLoading) {
                 btn.disabled = true;
                 btnText.style.display = 'none';
@@ -605,62 +629,245 @@
             }
         }
 
+        function setCodigoMsg(texto, color) {
+            const el = document.getElementById('codigoReferidoMsg');
+            el.textContent = texto;
+            el.style.color = color || '#718096';
+        }
+
+        function estaCodigoBloqueado() {
+            return Date.now() < codigoBloqueadoHasta;
+        }
+
+        function actualizarBloqueoCodigoUI() {
+            const input = document.getElementById('codigoReferido');
+            if (!input) return;
+            if (estaCodigoBloqueado()) {
+                const segundos = Math.max(1, Math.ceil((codigoBloqueadoHasta - Date.now()) / 1000));
+                input.disabled = true;
+                setCodigoMsg(`Demasiados intentos incorrectos. Este campo se bloqueó por 1 minuto. Intenta de nuevo en ${segundos}s.`, '#c53030');
+                return;
+            }
+            if (input.dataset.lockedByRef === '1') return;
+            input.disabled = false;
+            if (temporizadorBloqueo) {
+                clearInterval(temporizadorBloqueo);
+                temporizadorBloqueo = null;
+            }
+        }
+
+        function bloquearCampoCodigo() {
+            codigoBloqueadoHasta = Date.now() + 60 * 1000;
+            intentosCodigoFallidos = 0;
+            actualizarBloqueoCodigoUI();
+            if (temporizadorBloqueo) clearInterval(temporizadorBloqueo);
+            temporizadorBloqueo = setInterval(() => {
+                if (!estaCodigoBloqueado()) {
+                    clearInterval(temporizadorBloqueo);
+                    temporizadorBloqueo = null;
+                    const input = document.getElementById('codigoReferido');
+                    if (input && input.dataset.lockedByRef !== '1') {
+                        input.disabled = false;
+                        setCodigoMsg('Puedes intentar con otro código o dejar el campo vacío.', '#718096');
+                    }
+                    return;
+                }
+                actualizarBloqueoCodigoUI();
+            }, 1000);
+        }
+
+        async function validarCodigoReferido(mostrarVacio = false) {
+            const input = document.getElementById('codigoReferido');
+            const codigo = input.value.trim().toUpperCase();
+            input.value = codigo;
+            codigoValido = false;
+
+            if (!codigo) {
+                ultimoCodigoConsultado = '';
+                if (mostrarVacio) setCodigoMsg('Si tienes un código, escríbelo para obtener 25% de descuento en tu primer mes.', '#718096');
+                else setCodigoMsg('Si tienes un código, escríbelo para obtener 25% de descuento en tu primer mes.', '#718096');
+                return { valido: true, vacio: true };
+            }
+
+            if (!/^[A-Z0-9]{6}$/.test(codigo)) {
+                setCodigoMsg('El código debe tener 6 caracteres. Corrígelo o quítalo para poder crear tu cuenta.', '#c53030');
+                return { valido: false, vacio: false };
+            }
+
+            if (codigo === ultimoCodigoConsultado && codigoValido) {
+                return { valido: true, vacio: false };
+            }
+
+            try {
+                const resp = await fetch(`${API_URL}/validar-codigo-referido/${encodeURIComponent(codigo)}`);
+                const data = await resp.json();
+                ultimoCodigoConsultado = codigo;
+
+                if (resp.ok && data.success && data.valid) {
+                    codigoValido = true;
+                    intentosCodigoFallidos = 0;
+                    setCodigoMsg('Código válido. Al crear la cuenta con este código obtienes un 25% de descuento en tu primer mes.', '#1F6B42');
+                    return { valido: true, vacio: false };
+                }
+
+                codigoValido = false;
+                intentosCodigoFallidos += 1;
+                if (intentosCodigoFallidos >= 3) {
+                    setCodigoMsg('El código no existe. El campo se bloqueará por 1 minuto. Luego puedes cambiarlo o quitarlo para poder crear tu cuenta.', '#c53030');
+                    bloquearCampoCodigo();
+                } else {
+                    setCodigoMsg('El código no existe. Cámbialo o quítalo para poder crear tu cuenta.', '#c53030');
+                }
+                return { valido: false, vacio: false };
+            } catch (error) {
+                codigoValido = false;
+                setCodigoMsg('No pudimos validar el código ahora. Revisa tu conexión e inténtalo de nuevo.', '#c53030');
+                return { valido: false, vacio: false, errorConexion: true };
+            }
+        }
+
+        function mostrarModalSolicitud(descuento) {
+            const precio = obtenerPrecioMensual();
+            const descuentoValor = descuento ? Math.round(precio * (DESCUENTO_REFERIDO / 100)) : 0;
+            const total = Math.max(0, precio - descuentoValor);
+            const waMsg = encodeURIComponent('Hola, ya envié mi solicitud de registro en JC-RT y quiero compartir mi comprobante de pago.');
+            const waLink = `https://wa.me/573016726199?text=${waMsg}`;
+
+            const html = `
+                <div style="text-align:left;font-size:14px;line-height:1.7;color:#4A3F31;">
+                    <p style="margin:0 0 14px;color:#6B614F;">Tu cuenta está en espera de aprobación. Paga la mensualidad para activarla.</p>
+                    <div style="background:#FBF7EE;border:1px solid #EDE3CD;border-radius:14px;padding:16px;margin-bottom:14px;">
+                        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;"><span>Mensualidad JC-RT</span><strong style="color:#2B2118;">${formatearCOP(precio)}</strong></div>
+                        ${descuento ? `<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;color:#1F6B42;"><span>Descuento por referido (25%)</span><strong>-${formatearCOP(descuentoValor)}</strong></div>` : ''}
+                        <div style="display:flex;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid #E6DDC8;font-size:16px;"><span style="font-weight:700;color:#2B2118;">Total a pagar</span><strong style="color:#183A37;">${formatearCOP(total)}</strong></div>
+                    </div>
+                    <div style="display:grid;gap:10px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #E6DDC8;border-radius:12px;padding:12px 14px;">
+                            <div><div style="font-size:11px;font-weight:800;color:#8A7F6B;text-transform:uppercase;letter-spacing:.04em;">Bre-B (llave)</div><div style="font-size:18px;font-weight:800;color:#2B2118;">CQT281</div></div>
+                            <button type="button" id="copyBreb" style="min-height:40px;padding:8px 14px;border:none;border-radius:10px;background:#183A37;color:#F5EFE1;font-weight:700;cursor:pointer;">Copiar</button>
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #E6DDC8;border-radius:12px;padding:12px 14px;">
+                            <div><div style="font-size:11px;font-weight:800;color:#8A7F6B;text-transform:uppercase;letter-spacing:.04em;">Nequi</div><div style="font-size:18px;font-weight:800;color:#2B2118;">3016726199</div></div>
+                            <button type="button" id="copyNequi" style="min-height:40px;padding:8px 14px;border:none;border-radius:10px;background:#183A37;color:#F5EFE1;font-weight:700;cursor:pointer;">Copiar</button>
+                        </div>
+                    </div>
+                    <a href="${waLink}" target="_blank" rel="noopener noreferrer" style="margin-top:14px;display:flex;align-items:center;justify-content:center;min-height:46px;padding:12px 16px;border-radius:12px;background:#25D366;color:#fff;font-weight:800;text-decoration:none;">Enviar comprobante / Dudas</a>
+                    <p style="margin:14px 0 0;font-size:12px;color:#8A7F6B;">Cuando confirmemos tu pago, el super administrador aprobará tu cuenta y podrás iniciar sesión.</p>
+                </div>`;
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Solicitud enviada',
+                html,
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#183A37',
+                width: 560,
+                didOpen: () => {
+                    const copiar = async (texto, btnId) => {
+                        const btn = document.getElementById(btnId);
+                        if (!btn) return;
+                        const original = btn.textContent;
+                        try { await navigator.clipboard.writeText(texto); btn.textContent = 'Copiado'; }
+                        catch (e) {
+                            const ta = document.createElement('textarea'); ta.value = texto; ta.style.position='fixed'; ta.style.opacity='0';
+                            document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); btn.textContent='Copiado'; } catch(_) {}
+                            document.body.removeChild(ta);
+                        }
+                        setTimeout(() => { btn.textContent = original; }, 1500);
+                    };
+                    document.getElementById('copyBreb')?.addEventListener('click', () => copiar('CQT281', 'copyBreb'));
+                    document.getElementById('copyNequi')?.addEventListener('click', () => copiar('3016726199', 'copyNequi'));
+                }
+            }).then(() => {
+                window.location.href = 'index.html';
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const ref = (params.get('ref') || '').trim().toUpperCase();
+            const inputCodigo = document.getElementById('codigoReferido');
+            if (ref && inputCodigo) {
+                inputCodigo.value = ref.replace(/[^A-Z0-9]/g, '').slice(0, 6);
+                inputCodigo.readOnly = true;
+                inputCodigo.dataset.lockedByRef = '1';
+                inputCodigo.style.background = '#F7FAFC';
+                inputCodigo.style.cursor = 'not-allowed';
+                validarCodigoReferido();
+            }
+
+            inputCodigo?.addEventListener('input', () => {
+                if (inputCodigo.dataset.lockedByRef === '1') return;
+                inputCodigo.value = inputCodigo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+                codigoValido = false;
+                if (!inputCodigo.value) {
+                    intentosCodigoFallidos = 0;
+                    ultimoCodigoConsultado = '';
+                    setCodigoMsg('Si tienes un código, escríbelo para obtener 25% de descuento en tu primer mes.', '#718096');
+                } else {
+                    setCodigoMsg('Vamos a validar tu código...', '#718096');
+                }
+            });
+
+            inputCodigo?.addEventListener('blur', () => {
+                if (inputCodigo.dataset.lockedByRef === '1') return;
+                if (estaCodigoBloqueado()) return;
+                if (inputCodigo.value.trim()) validarCodigoReferido();
+            });
+
+            document.getElementById('whatsapp')?.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+            });
+        });
+
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
             const nombreRestaurante = document.getElementById('nombreRestaurante').value.trim();
             const sede = document.getElementById('sede').value.trim();
             const nombre = document.getElementById('nombre').value.trim();
+            const whatsapp = document.getElementById('whatsapp').value.replace(/\D/g, '').trim();
             const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
             const rol = document.getElementById('rol').value;
             const codigoReferido = document.getElementById('codigoReferido').value.trim().toUpperCase();
 
-            // Validaciones
-            if (!nombreRestaurante || !nombre || !email || !password || !confirmPassword) {
+            if (!nombreRestaurante || !nombre || !whatsapp || !email || !password || !confirmPassword) {
                 showAlert('Por favor complete todos los campos obligatorios', 'error');
                 return;
             }
+            if (nombreRestaurante.length < 3) { showAlert('El nombre del restaurante debe tener al menos 3 caracteres', 'error'); return; }
+            if (nombre.length < 2) { showAlert('El nombre debe tener al menos 2 caracteres', 'error'); return; }
+            if (!/^\d{10}$/.test(whatsapp)) { showAlert('El WhatsApp debe tener 10 dígitos (sin el 57)', 'error'); return; }
+            if (email.length < 3) { showAlert('El usuario debe tener al menos 3 caracteres', 'error'); return; }
+            if (password.length < 6) { showAlert('La contraseña debe tener al menos 6 caracteres', 'error'); return; }
+            if (password !== confirmPassword) { showAlert('Las contraseñas no coinciden', 'error'); return; }
 
-            if (nombreRestaurante.length < 3) {
-                showAlert('El nombre del restaurante debe tener al menos 3 caracteres', 'error');
+            if (estaCodigoBloqueado()) {
+                showAlert('El campo de código de referido está bloqueado por 1 minuto. Espera o quítalo si ya está vacío.', 'error');
                 return;
             }
 
-            if (nombre.length < 2) {
-                showAlert('El nombre debe tener al menos 2 caracteres', 'error');
-                return;
-            }
-
-            if (email.length < 3) {
-                showAlert('El usuario debe tener al menos 3 caracteres', 'error');
-                return;
-            }
-
-            if (password.length < 6) {
-                showAlert('La contraseña debe tener al menos 6 caracteres', 'error');
-                return;
-            }
-
-            if (password !== confirmPassword) {
-                showAlert('Las contraseñas no coinciden', 'error');
-                return;
+            if (codigoReferido) {
+                const validacion = await validarCodigoReferido();
+                if (!validacion.valido) {
+                    showAlert('El código de referido no es válido. Cámbialo o quítalo para poder crear tu cuenta.', 'error');
+                    return;
+                }
             }
 
             setLoading(true);
-
             try {
                 const response = await fetch(`${API_URL}/register`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         nombreRestaurante,
                         nitRestaurante: document.getElementById('nitRestaurante').value.trim(),
                         sede,
                         nombre,
+                        whatsapp,
                         email,
                         password,
                         rol,
@@ -671,20 +878,8 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    showAlert('¡Cuenta creada exitosamente! Redirigiendo...', 'success');
-
-                    // Guardar token y datos del usuario
-                    localStorage.setItem('token', data.token);
-                    localStorage.setItem('usuario', JSON.stringify(data.usuario));
-                    localStorage.setItem('mostrar_promo_referidos', '1');
-
-                    setTimeout(() => {
-                        if (data.usuario.rol === 'mesero') {
-                            window.location.href = 'pedidos.html';
-                        } else {
-                            window.location.href = 'productos.html';
-                        }
-                    }, 1500);
+                    const descuento = Number(data.descuentoPrimerMesPorcentaje || (codigoValido ? DESCUENTO_REFERIDO : 0)) > 0;
+                    mostrarModalSolicitud(descuento);
                 } else {
                     showAlert(data.message || 'Error al crear la cuenta', 'error');
                 }
@@ -695,7 +890,6 @@
                 setLoading(false);
             }
         });
-
     </script>
     <script src="scripts/tech-support-alert.js"></script>
 </body>

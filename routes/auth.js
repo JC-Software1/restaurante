@@ -51,7 +51,10 @@ async function aplicarRecompensaReferido(codigoReferido, usuarioReferido) {
 
   await User.updateMany(filtro, {
     fechaPago: base,
-    fechaUltimoPago: new Date()
+    fechaUltimoPago: new Date(),
+    bloqueado: false,
+    motivoBloqueo: '',
+    fechaBloqueo: null
   });
 
   usuarioReferido.recompensaReferidoAplicada = true;
@@ -269,8 +272,10 @@ router.post('/register', async (req, res) => {
   try {
     console.log('Solicitud de registro recibida:', req.body);
 
-    const { nombre, email, password, rol, nombreRestaurante, nitRestaurante, sede, codigoReferido } = req.body;
+    const { nombre, email, password, rol, nombreRestaurante, nitRestaurante, sede, codigoReferido, whatsapp } = req.body;
     const codigoReferidoUsado = typeof codigoReferido === 'string' ? codigoReferido.trim().toUpperCase() : '';
+    const whatsappLimpio = typeof whatsapp === 'string' ? whatsapp.replace(/\D/g, '').trim() : '';
+    const DESCUENTO_REFERIDO = 25;
 
     if (codigoReferidoUsado && !/^[A-Z0-9]{6}$/.test(codigoReferidoUsado)) {
       return res.status(400).json({
@@ -279,21 +284,29 @@ router.post('/register', async (req, res) => {
       });
     }
 
+    let referidorEncontrado = null;
     if (codigoReferidoUsado) {
-      const referidor = await User.findOne({ codigoReferido: codigoReferidoUsado });
-      if (!referidor) {
+      referidorEncontrado = await User.findOne({ codigoReferido: codigoReferidoUsado });
+      if (!referidorEncontrado) {
         return res.status(400).json({
           success: false,
-          message: 'El código de referido no existe. Verifícalo e intenta de nuevo.'
+          message: 'El código de referido no existe. Verifícalo o quítalo para poder crear tu cuenta.'
         });
       }
     }
 
     // Validar que todos los campos obligatorios estén presentes
-    if (!nombre || !email || !password || !nombreRestaurante) {
+    if (!nombre || !email || !password || !nombreRestaurante || !whatsappLimpio) {
       return res.status(400).json({
         success: false,
         message: 'Por favor complete todos los campos obligatorios'
+      });
+    }
+
+    if (!/^\d{10}$/.test(whatsappLimpio)) {
+      return res.status(400).json({
+        success: false,
+        message: 'El WhatsApp debe tener 10 dígitos (sin el 57)'
       });
     }
 
@@ -337,80 +350,38 @@ router.post('/register', async (req, res) => {
     });
 
     let usuarioNuevo;
-    let mensajeRespuesta = 'Usuario registrado exitosamente';
-    let token = null;
+    const descuentoAplicado = codigoReferidoUsado && referidorEncontrado ? DESCUENTO_REFERIDO : 0;
 
-    if (adminExistente) {
-      // El restaurante YA existe
-      // Cualquier rol (incluso otro admin) entra como PENDIENTE de aprobación, esperando visto bueno de un admin existente.
+    // TODOS quedan pendientes de aprobación por superadmin antes de poder iniciar sesión.
+    usuarioNuevo = await User.create({
+      nombre,
+      email: email.toLowerCase(),
+      password,
+      nombreRestaurante: adminExistente ? adminExistente.nombreRestaurante : nombreRestaurante.trim(),
+      sede: sede ? sede.trim() : '',
+      rol: rol || 'admin',
+      activo: false,
+      solicitudPendiente: true,
+      fechaPago: adminExistente ? adminExistente.fechaPago : null,
+      fechaUltimoPago: adminExistente ? adminExistente.fechaUltimoPago : null,
+      nitRestaurante: adminExistente ? adminExistente.nitRestaurante : (nitRestaurante ? nitRestaurante.trim() : ''),
+      whatsapp: whatsappLimpio,
+      referidoPorCodigo: codigoReferidoUsado,
+      descuentoPrimerMesPorcentaje: descuentoAplicado
+    });
 
-      usuarioNuevo = await User.create({
-        nombre,
-        email: email.toLowerCase(),
-        password,
-        nombreRestaurante: adminExistente.nombreRestaurante,
-        sede: sede ? sede.trim() : '',
-        rol: rol, // Puede ser admin, mesero, cajero
-        activo: false, // Inactivo hasta aprobación
-        solicitudPendiente: true, // Marcar como solicitud
-        fechaPago: adminExistente.fechaPago, // Heredar fecha de pago del restaurante
-        fechaUltimoPago: adminExistente.fechaUltimoPago,
-        nitRestaurante: adminExistente.nitRestaurante,
-        referidoPorCodigo: codigoReferidoUsado
-      });
+    console.log(`Solicitud de registro creada (${usuarioNuevo.rol}): ${email} para ${usuarioNuevo.nombreRestaurante}${codigoReferidoUsado ? ` (ref: ${codigoReferidoUsado})` : ''}`);
 
-      mensajeRespuesta = 'Solicitud enviada a los administradores del restaurante. Espera su aprobación para ingresar.';
-      console.log(`Solicitud de ingreso creada (${rol}): ${email} para ${nombreRestaurante}`);
-
-      // No generamos token porque no puede entrar aún
-      return res.status(201).json({
-        success: true,
-        message: mensajeRespuesta,
-        requiereAprobacion: true
-      });
-
-    } else {
-      // El restaurante NO existe (o al menos no tiene admin) -> Crear Nuevo Restaurante (Admin)
-      if (rol !== 'admin') {
-        // Si intenta ser mesero de un restaurante que no existe... 
-        // Opción A: Error. Opción B: Permitir pero advertir.
-        // Vamos a asumir que si se registra primero, es el admin. O forzamos a que el primero sea admin.
-        // Por ahora, permitimos crear, pero el "dueño" real debería ser admin.
-      }
-
-      // Calcular fecha de pago (30 días de prueba gratis)
-      const fechaPago = new Date();
-      fechaPago.setDate(fechaPago.getDate() + 30);
-
-      usuarioNuevo = await User.create({
-        nombre,
-        email: email.toLowerCase(),
-        password,
-        nombreRestaurante: nombreRestaurante.trim(),
-        sede: sede ? sede.trim() : '',
-        rol: rol || 'admin', // Si no existe, el primero debería ser admin idealmente
-        activo: true,
-        solicitudPendiente: false,
-        fechaPago: fechaPago,
-        fechaUltimoPago: new Date(),
-        nitRestaurante: nitRestaurante ? nitRestaurante.trim() : '',
-        referidoPorCodigo: codigoReferidoUsado
-      });
-
-      if (codigoReferidoUsado) {
-        await aplicarRecompensaReferido(codigoReferidoUsado, usuarioNuevo);
-      }
-
-      token = generarToken(usuarioNuevo._id);
-    }
-
-    console.log('Usuario registrado:', usuarioNuevo.email);
-
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
-      message: mensajeRespuesta,
-      token,
-      usuario: usuarioNuevo.obtenerDatosPublicos()
+      message: 'Solicitud enviada. Tu cuenta está en espera de aprobación.',
+      requiereAprobacion: true,
+      descuentoPrimerMesPorcentaje: descuentoAplicado,
+      usuario: {
+        nombre: usuarioNuevo.nombre,
+        nombreRestaurante: usuarioNuevo.nombreRestaurante,
+        whatsapp: usuarioNuevo.whatsapp
+      }
     });
 
   } catch (error) {
@@ -431,6 +402,32 @@ router.post('/register', async (req, res) => {
   }
 });
 
+
+// Validar código de referido (público, para registro)
+router.get('/validar-codigo-referido/:codigo', async (req, res) => {
+  try {
+    const codigo = String(req.params.codigo || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(codigo)) {
+      return res.status(400).json({ success: false, valid: false, message: 'Código inválido' });
+    }
+    const referidor = await User.findOne({ codigoReferido: codigo }).select('nombre nombreRestaurante codigoReferido');
+    if (!referidor) {
+      return res.status(404).json({ success: false, valid: false, message: 'El código no existe' });
+    }
+    return res.json({
+      success: true,
+      valid: true,
+      data: {
+        codigo: referidor.codigoReferido,
+        nombre: referidor.nombre || '',
+        nombreRestaurante: referidor.nombreRestaurante || ''
+      }
+    });
+  } catch (error) {
+    console.error('Error al validar código de referido:', error);
+    res.status(500).json({ success: false, valid: false, message: 'Error al validar código' });
+  }
+});
 // Login de usuario
 router.post('/login', async (req, res) => {
   try {
@@ -626,7 +623,9 @@ router.get('/me', async (req, res) => {
         nombreRestaurante: usuario.nombreRestaurante,
         nitRestaurante: usuario.nitRestaurante,
         sede: usuario.sede,
-        codigoReferido: usuario.codigoReferido || null
+        codigoReferido: usuario.codigoReferido || null,
+        whatsapp: usuario.whatsapp || '',
+        descuentoPrimerMesPorcentaje: usuario.descuentoPrimerMesPorcentaje || 0
       }
     });
 
@@ -699,31 +698,22 @@ router.get('/referidos/mios', async (req, res) => {
 
 // RUTAS DE SUPERADMIN
 
+async function obtenerSuperadmin(req) {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return { error: { status: 401, message: 'No autorizado' } };
+  const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion');
+  const usuarioActual = await User.findById(decoded.id);
+  if (!usuarioActual || usuarioActual.rol !== 'superadmin') {
+    return { error: { status: 403, message: 'No tiene permisos de superadmin' } };
+  }
+  return { usuarioActual };
+}
+
 // Obtener todos los usuarios (solo superadmin)
 router.get('/superadmin/usuarios', async (req, res) => {
   try {
-    const token = req.headers.authorization?.split(' ')[1];
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: 'No autorizado'
-      });
-    }
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion'
-    );
-
-    const usuarioActual = await User.findById(decoded.id);
-
-    if (!usuarioActual || usuarioActual.rol !== 'superadmin') {
-      return res.status(403).json({
-        success: false,
-        message: 'No tiene permisos de superadmin'
-      });
-    }
+    const { error } = await obtenerSuperadmin(req);
+    if (error) return res.status(error.status).json({ success: false, message: error.message });
 
     // Obtener todos los usuarios ordenados por fecha de creación
     const usuarios = await User.find({})
@@ -741,6 +731,109 @@ router.get('/superadmin/usuarios', async (req, res) => {
       success: false,
       message: 'Error al obtener usuarios'
     });
+  }
+});
+
+// Solicitudes de creación de cuenta pendientes (solo superadmin)
+router.get('/superadmin/solicitudes', async (req, res) => {
+  try {
+    const { error } = await obtenerSuperadmin(req);
+    if (error) return res.status(error.status).json({ success: false, message: error.message });
+
+    const solicitudes = await User.find({ solicitudPendiente: true, activo: false })
+      .select('nombre email nombreRestaurante nitRestaurante sede rol whatsapp referidoPorCodigo descuentoPrimerMesPorcentaje createdAt')
+      .sort({ createdAt: -1 });
+
+    const codigos = [...new Set(solicitudes.map(s => s.referidoPorCodigo).filter(Boolean))];
+    const referidores = codigos.length
+      ? await User.find({ codigoReferido: { $in: codigos } }).select('nombre nombreRestaurante codigoReferido whatsapp')
+      : [];
+    const mapaReferidores = new Map(referidores.map(r => [r.codigoReferido, r]));
+
+    const data = solicitudes.map(s => {
+      const ref = s.referidoPorCodigo ? mapaReferidores.get(s.referidoPorCodigo) : null;
+      return {
+        _id: s._id,
+        nombre: s.nombre,
+        email: s.email,
+        nombreRestaurante: s.nombreRestaurante,
+        nitRestaurante: s.nitRestaurante || '',
+        sede: s.sede || '',
+        rol: s.rol,
+        whatsapp: s.whatsapp || '',
+        referidoPorCodigo: s.referidoPorCodigo || '',
+        descuentoPrimerMesPorcentaje: s.descuentoPrimerMesPorcentaje || 0,
+        createdAt: s.createdAt,
+        referidor: ref ? {
+          nombre: ref.nombre,
+          nombreRestaurante: ref.nombreRestaurante,
+          codigoReferido: ref.codigoReferido,
+          whatsapp: ref.whatsapp || ''
+        } : null
+      };
+    });
+
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Error al obtener solicitudes superadmin:', error);
+    res.status(500).json({ success: false, message: 'Error al obtener solicitudes' });
+  }
+});
+
+// Aprobar solicitud de cuenta (solo superadmin)
+router.patch('/superadmin/solicitudes/:userId/aprobar', async (req, res) => {
+  try {
+    const { error } = await obtenerSuperadmin(req);
+    if (error) return res.status(error.status).json({ success: false, message: error.message });
+
+    const solicitante = await User.findById(req.params.userId);
+    if (!solicitante) return res.status(404).json({ success: false, message: 'Solicitud no encontrada' });
+    if (!solicitante.solicitudPendiente) return res.status(400).json({ success: false, message: 'Esta solicitud ya fue procesada' });
+
+    solicitante.activo = true;
+    solicitante.solicitudPendiente = false;
+    if (!solicitante.fechaPago) {
+      const fechaPago = new Date();
+      fechaPago.setDate(fechaPago.getDate() + 30);
+      solicitante.fechaPago = fechaPago;
+      solicitante.fechaUltimoPago = new Date();
+    }
+    await solicitante.save();
+
+    let recompensaAplicada = false;
+    if (solicitante.referidoPorCodigo) {
+      const r = await aplicarRecompensaReferido(solicitante.referidoPorCodigo, solicitante);
+      recompensaAplicada = Boolean(r);
+    }
+
+    res.json({
+      success: true,
+      message: recompensaAplicada
+        ? 'Cuenta aprobada y mes gratis aplicado al referidor.'
+        : 'Cuenta aprobada exitosamente.',
+      recompensaAplicada
+    });
+  } catch (error) {
+    console.error('Error al aprobar solicitud superadmin:', error);
+    res.status(500).json({ success: false, message: 'Error al aprobar la solicitud' });
+  }
+});
+
+// Rechazar solicitud de cuenta (solo superadmin)
+router.delete('/superadmin/solicitudes/:userId/rechazar', async (req, res) => {
+  try {
+    const { error } = await obtenerSuperadmin(req);
+    if (error) return res.status(error.status).json({ success: false, message: error.message });
+
+    const solicitante = await User.findById(req.params.userId);
+    if (!solicitante) return res.status(404).json({ success: false, message: 'Solicitud no encontrada' });
+    if (!solicitante.solicitudPendiente) return res.status(400).json({ success: false, message: 'Esta solicitud ya fue procesada' });
+
+    await User.findByIdAndDelete(req.params.userId);
+    res.json({ success: true, message: 'Solicitud rechazada y eliminada.' });
+  } catch (error) {
+    console.error('Error al rechazar solicitud superadmin:', error);
+    res.status(500).json({ success: false, message: 'Error al rechazar la solicitud' });
   }
 });
 
