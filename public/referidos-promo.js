@@ -22,6 +22,11 @@
     const id = (u && (u._id || u.id || u.email || u.usuario)) || 'anon';
     return SEEN_PREFIX + String(id).toLowerCase();
   }
+  function getHintKey() {
+    const u = getStoredUser();
+    const id = (u && (u._id || u.id || u.email || u.usuario)) || 'anon';
+    return 'jc_ref_hint_pending_' + String(id).toLowerCase();
+  }
 
   function isSeen() {
     try { return localStorage.getItem(getSeenKey()) === '1'; } catch (e) { return false; }
@@ -29,6 +34,16 @@
 
   function markSeen() {
     try { localStorage.setItem(getSeenKey(), '1'); } catch (e) {}
+  }
+
+  function isHintPending() {
+    try { return localStorage.getItem(getHintKey()) === '1'; } catch (e) { return false; }
+  }
+  function setHintPending() {
+    try { localStorage.setItem(getHintKey(), '1'); } catch (e) {}
+  }
+  function clearHintPending() {
+    try { localStorage.removeItem(getHintKey()); } catch (e) {}
   }
 
   function shouldShow() {
@@ -126,10 +141,11 @@
     if (overlay) overlay.classList.add('active');
   }
 
-  function spotlightReferidos(targetEl) {
+  function spotlightReferidos(targetEl, opts) {
     ensureSidebarOpen();
     const target = targetEl || findReferidosLink();
-    if (!target) { markSeen(); return; }
+    if (!target) { markSeen(); clearHintPending(); return; }
+    const options = opts || {};
 
     const spot = document.createElement('div');
     spot.className = 'ref-spotlight-overlay';
@@ -158,8 +174,12 @@
       tip.style.visibility = 'visible';
     };
 
+    let cleaned = false;
     const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
       markSeen();
+      clearHintPending();
       spot.classList.remove('show');
       setTimeout(() => { spot.remove(); clone.remove(); tip.remove(); }, 220);
       document.removeEventListener('keydown', onKey);
@@ -184,6 +204,18 @@
     setTimeout(place, 180);
     setTimeout(place, 360);
     requestAnimationFrame(() => spot.classList.add('show'));
+
+    // si se abrió desde el menú toggle, cerrar spotlight al cerrar el menú
+    if (options.watchSidebar) {
+      const sidebar = document.querySelector('.sidebar');
+      const watch = setInterval(() => {
+        const open = sidebar && (sidebar.classList.contains('open') || sidebar.classList.contains('active'));
+        if (!open) { clearInterval(watch); cleanup(); }
+      }, 250);
+      const stop = () => clearInterval(watch);
+      clone.addEventListener('click', stop);
+      spot.addEventListener('click', stop);
+    }
   }
 
   function show(code) {
@@ -228,6 +260,7 @@
 
     overlay.querySelector('#refPromoOk').addEventListener('click', () => {
       markSeen(); // no volver a mostrar después de entender
+      setHintPending(); // mostrar pista al abrir el menú toggle
       const card = overlay.querySelector('.ref-promo-card');
       const target = findReferidosLink();
       if (target && card) {
@@ -252,6 +285,35 @@
     requestAnimationFrame(() => overlay.classList.add('show'));
   }
 
+  function bindMenuHint() {
+    if (window.__jcRefHintBound) return;
+    window.__jcRefHintBound = true;
+    const trigger = () => {
+      if (!isHintPending()) return;
+      const sidebar = document.querySelector('.sidebar');
+      const open = sidebar && (sidebar.classList.contains('open') || sidebar.classList.contains('active'));
+      if (!open) return;
+      // esperar a que el sidebar termine de abrir y posicionar
+      setTimeout(() => {
+        if (!isHintPending()) return;
+        if (document.querySelector('.ref-spotlight-overlay')) return;
+        spotlightReferidos(findReferidosLink(), { watchSidebar: true });
+      }, 160);
+    };
+
+    document.addEventListener('click', (e) => {
+      const toggle = e.target.closest('.menu-toggle, #menuToggle, [data-menu-toggle], .hamburger, .btn-menu');
+      if (toggle) setTimeout(trigger, 80);
+    });
+
+    // por si el toggle se hace por JS sin click capturable en esos selectores
+    const sidebar = document.querySelector('.sidebar');
+    if (sidebar && window.MutationObserver) {
+      const obs = new MutationObserver(() => trigger());
+      obs.observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
   async function init() {
     const token = localStorage.getItem('token');
     const usuarioRaw = localStorage.getItem('usuario');
@@ -260,6 +322,12 @@
     let usuario = null;
     try { usuario = JSON.parse(usuarioRaw); } catch (e) { return; }
     if (usuario && (usuario.esDemo || usuario.role === 'superadmin')) return;
+
+    const page = (location.pathname.split('/').pop() || '').toLowerCase();
+    if (['index.html', 'register.html', ''].includes(page)) return;
+
+    // Siempre enganchar pista si quedó pendiente (p. ej. dio Entendido y luego navegó)
+    bindMenuHint();
 
     // Mostrar solo una vez por inicio de sesión
     const showPromo = localStorage.getItem('mostrar_promo_referidos') === '1';
@@ -290,10 +358,6 @@
         }
       } catch (e) { /* silencioso */ }
     }
-
-    // Mostrar solo en páginas de la app (no en login/registro)
-    const page = (location.pathname.split('/').pop() || '').toLowerCase();
-    if (['index.html', 'register.html', ''].includes(page)) return;
 
     // Pequeño delay para que se sienta como bienvenida tras entrar
     setTimeout(() => show(code), 700);
