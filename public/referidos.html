@@ -14,86 +14,103 @@
     <script src="/referidos-promo.js" defer></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; min-height: 100vh; color: #1a202c; }
+        :root {
+            --olive: #183A37;
+            --olive-dark: #122D2A;
+            --brown: #2B2118;
+            --gold: #C9A227;
+            --gold-soft: #E7D8A3;
+            --beige: #F5EFE1;
+            --beige-bg: #F7F4ED;
+            --cream: #FBF7EE;
+            --line: #E6DDC8;
+            --text: #2B2118;
+            --muted: #6F6657;
+        }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--beige-bg); min-height: 100vh; color: var(--text); overflow-x: hidden; }
 
-        .sidebar { position: fixed; left: 0; top: 0; width: 280px; height: 100vh; background: linear-gradient(180deg, #1a202c 0%, #2d3748 100%); z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.1); transition: transform 0.3s ease; transform: translateX(-280px); }
+        .menu-toggle { position: fixed; left: 18px; top: 18px; width: 46px; height: 46px; background: linear-gradient(135deg, var(--olive) 0%, var(--brown) 100%); border: none; border-radius: 12px; color: var(--beige); font-size: 20px; cursor: pointer; z-index: 1001; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(24,58,55,0.22); transition: transform .2s ease, box-shadow .2s ease; }
+        .menu-toggle:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(24,58,55,0.28); }
+
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(43,33,24,0.35); z-index: 999; opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s ease; }
+        .sidebar-overlay.active { opacity: 1; visibility: visible; }
+
+        .sidebar { position: fixed; left: 0; top: 0; width: 280px; height: 100vh; background: linear-gradient(180deg, var(--olive) 0%, #1f3a36 45%, var(--brown) 100%); z-index: 1000; box-shadow: 8px 0 30px rgba(43,33,24,0.18); transition: transform .3s ease; transform: translateX(-100%); display: flex; flex-direction: column; }
         .sidebar.active { transform: translateX(0); }
-        .sidebar-header { padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); display: flex; justify-content: space-between; align-items: center; }
-        .sidebar-brand { display: flex; align-items: center; gap: 12px; color: white; text-decoration: none; }
-        .brand-icon { width: 45px; height: 45px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(24,58,55,0.3); }
-        .brand-text h2 { font-size: 18px; font-weight: 700; margin: 0; }
-        .brand-text p { font-size: 11px; color: rgba(255,255,255,0.7); margin: 2px 0 0 0; }
-        .btn-logout-header { width: 32px; height: 32px; background: rgba(229,62,62,0.2); color: #fc8181; border: 1px solid rgba(229,62,62,0.3); border-radius: 8px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
-        .btn-logout-header:hover { background: #e53e3e; color: white; border-color: #e53e3e; }
-        .sidebar-nav { padding: 1rem 0; max-height: calc(100vh - 180px); overflow-y: auto; }
-        .nav-section { margin-bottom: 1.5rem; }
-        .nav-section-title { padding: 0.5rem 1.5rem; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
-        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 1.5rem; color: rgba(255,255,255,0.8); text-decoration: none; transition: all 0.2s; font-size: 14px; font-weight: 500; position: relative; }
-        .nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
-        .nav-item.active { background: linear-gradient(90deg, rgba(24,58,55,0.2) 0%, transparent 100%); color: white; }
-        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #183A37 0%, #2B2118 100%); }
-        .nav-icon { font-size: 20px; width: 24px; text-align: center; }
-        .sidebar-footer { position: absolute; bottom: 0; left: 0; right: 0; padding: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); }
-        .user-info { display: flex; align-items: center; gap: 12px; color: white; }
-        .user-avatar-sidebar { width: 42px; height: 42px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; }
-        .user-details h4 { font-size: 14px; font-weight: 600; margin: 0; }
-        .user-details p { font-size: 11px; color: rgba(255,255,255,0.6); margin: 2px 0 0 0; }
+        .sidebar-header { padding: 1.25rem 1.25rem 1rem; border-bottom: 1px solid rgba(245,239,225,0.12); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .sidebar-brand { display: flex; align-items: center; gap: 12px; color: var(--beige); text-decoration: none; min-width: 0; }
+        .brand-icon { width: 44px; height: 44px; background: rgba(245,239,225,0.12); border: 1px solid rgba(201,162,39,0.35); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .brand-text h2 { font-size: 18px; font-weight: 800; margin: 0; color: var(--beige); letter-spacing: .02em; }
+        .brand-text p { font-size: 11px; color: rgba(245,239,225,0.72); margin: 2px 0 0; }
+        .btn-logout-header { width: 36px; height: 36px; background: rgba(245,239,225,0.08); color: var(--gold-soft); border: 1px solid rgba(245,239,225,0.16); border-radius: 10px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all .2s; }
+        .btn-logout-header:hover { background: rgba(201,162,39,0.18); color: #fff; }
+        .sidebar-nav { padding: 1rem 0; overflow-y: auto; flex: 1; }
+        .nav-section { margin-bottom: 1.25rem; }
+        .nav-section-title { padding: 0.5rem 1.5rem; font-size: 11px; font-weight: 800; color: rgba(231,216,163,0.75); text-transform: uppercase; letter-spacing: .08em; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 1.5rem; color: rgba(245,239,225,0.84); text-decoration: none; transition: all .2s; font-size: 14px; font-weight: 500; position: relative; }
+        .nav-item:hover { background: rgba(245,239,225,0.08); color: #fff; }
+        .nav-item.active { background: linear-gradient(90deg, rgba(201,162,39,0.18) 0%, rgba(201,162,39,0.02) 100%); color: #fff; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, var(--gold) 0%, #e6cf7a 100%); border-radius: 0 4px 4px 0; }
+        .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+        .sidebar-footer { padding: 1rem 1.25rem 1.25rem; border-top: 1px solid rgba(245,239,225,0.12); background: rgba(0,0,0,0.12); }
+        .user-info { display: flex; align-items: center; gap: 12px; color: var(--beige); }
+        .user-avatar-sidebar { width: 40px; height: 40px; background: linear-gradient(135deg, var(--gold) 0%, #b8921f 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: var(--brown); }
+        .user-details h4 { font-size: 14px; font-weight: 700; margin: 0; color: var(--beige); }
+        .user-details p { font-size: 11px; color: rgba(245,239,225,0.68); margin: 2px 0 0; }
 
-        .menu-toggle { position: fixed; left: 20px; top: 20px; width: 45px; height: 45px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); border: none; border-radius: 12px; color: white; font-size: 20px; cursor: pointer; z-index: 1001; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(24,58,55,0.4); transition: all 0.2s; }
-        .menu-toggle:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(24,58,55,0.5); }
-        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
-        .sidebar-overlay.active { display: block; }
+        .content-wrapper { margin-left: 0; min-height: 100vh; transition: margin-left .3s ease; }
+        .container { max-width: 1120px; margin: 0 auto; padding: 5.5rem 1.25rem 2rem; }
+        .page-header { margin-bottom: 1.25rem; }
+        .page-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8A6A12; margin-bottom: 10px; }
+        .page-kicker::before { content: ''; width: 28px; height: 2px; border-radius: 999px; background: var(--gold); }
+        .page-title { font-size: clamp(28px, 4vw, 38px); font-weight: 800; color: var(--brown); margin-bottom: 8px; line-height: 1.15; }
+        .page-subtitle { font-size: 15px; color: var(--muted); line-height: 1.75; max-width: 720px; }
 
-        .content-wrapper { margin-left: 0; transition: margin-left 0.3s ease; min-height: 100vh; }
-        .container { max-width: 1100px; margin: 0 auto; padding: 2rem; }
-        .page-header { margin-bottom: 1.5rem; padding-top: 3.5rem; }
-        .page-title { font-size: 32px; font-weight: 800; color: #1a202c; margin-bottom: 8px; }
-        .page-subtitle { font-size: 15px; color: #718096; }
+        .panel { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 8px 24px rgba(43,33,24,0.05); }
+        .hero { padding: 1.5rem; margin-bottom: 1rem; background: linear-gradient(135deg, var(--olive) 0%, #234542 55%, var(--brown) 100%); border: none; color: var(--beige); position: relative; overflow: hidden; }
+        .hero::after { content: ''; position: absolute; right: -60px; top: -60px; width: 180px; height: 180px; background: radial-gradient(circle, rgba(201,162,39,0.35) 0%, rgba(201,162,39,0) 70%); pointer-events: none; }
+        .eyebrow { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 999px; background: rgba(245,239,225,0.1); border: 1px solid rgba(245,239,225,0.16); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 14px; color: #F3EBCF; }
+        .hero h2 { font-size: clamp(26px, 4vw, 38px); line-height: 1.12; margin-bottom: 10px; color: var(--beige); max-width: 720px; }
+        .hero p { font-size: 15px; line-height: 1.8; color: rgba(245,239,225,0.9); max-width: 760px; }
 
-        .card { background: #fff; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #edf2f7; }
-        .hero-card { padding: 1.75rem; margin-bottom: 1.25rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: #F5EFE1; border: none; }
-        .eyebrow { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 999px; background: rgba(245,239,225,.12); border: 1px solid rgba(245,239,225,.16); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 14px; color: #F5EFE1; }
-        .hero-card h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin-bottom: 10px; color: #F5EFE1; }
-        .hero-card p { font-size: 15px; line-height: 1.8; color: rgba(245,239,225,.92); max-width: 760px; }
-
-        .code-panel { margin-top: 1.25rem; background: rgba(255,255,255,.08); border: 1px solid rgba(245,239,225,.16); border-radius: 14px; padding: 1rem; }
-        .code-label { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(245,239,225,.75); margin-bottom: 8px; }
-        .code-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-        .code-value { font-size: 34px; font-weight: 800; letter-spacing: .12em; color: #F5EFE1; }
-        .code-note { margin-top: 10px; font-size: 13px; color: rgba(245,239,225,.8); }
+        .code-panel { margin-top: 1.25rem; background: rgba(251,247,238,0.08); border: 1px solid rgba(245,239,225,0.16); border-radius: 16px; padding: 1rem; backdrop-filter: blur(2px); }
+        .code-label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(245,239,225,0.74); margin-bottom: 8px; }
+        .code-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+        .code-value { font-size: clamp(30px, 6vw, 42px); font-weight: 800; letter-spacing: .14em; color: #F8F2DF; line-height: 1; }
+        .code-note { margin-top: 10px; font-size: 13px; color: rgba(245,239,225,0.78); line-height: 1.7; }
 
         .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
-        .btn { min-height: 44px; padding: 11px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; font-family: inherit; }
+        .btn { min-height: 46px; padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease; font-family: inherit; }
         .btn:hover { transform: translateY(-1px); }
-        .btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
-        .btn-gold { background: #C9A227; color: #2B2118; }
-        .btn-gold:hover { box-shadow: 0 8px 18px rgba(201,162,39,.25); }
-        .btn-light { background: rgba(245,239,225,.12); color: #F5EFE1; border-color: rgba(245,239,225,.2); }
-        .btn-light:hover { background: rgba(245,239,225,.18); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { opacity: .6; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-gold { background: linear-gradient(135deg, var(--gold) 0%, #D9B73A 100%); color: #2B2118; box-shadow: 0 8px 18px rgba(201,162,39,0.2); }
+        .btn-gold:hover { box-shadow: 0 12px 24px rgba(201,162,39,0.28); }
+        .btn-soft { background: rgba(245,239,225,0.1); color: var(--beige); border-color: rgba(245,239,225,0.2); }
+        .btn-soft:hover { background: rgba(245,239,225,0.16); }
+        .btn-wa { background: #25D366; color: #fff; }
+        .btn-wa:hover { box-shadow: 0 10px 20px rgba(37,211,102,0.22); }
 
         .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; margin-bottom: 1rem; }
-        .mini { padding: 1.25rem; }
-        .tag { display: inline-block; margin-bottom: 10px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #A9881D; }
-        .mini h3 { font-size: 18px; color: #1a202c; margin-bottom: 6px; }
-        .mini p { font-size: 14px; color: #718096; line-height: 1.75; }
+        .mini { padding: 1.25rem; background: var(--cream); }
+        .tag { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #8A6A12; }
+        .tag-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--gold); }
+        .mini h3 { font-size: 20px; color: var(--brown); margin-bottom: 6px; }
+        .mini p { font-size: 14px; color: var(--muted); line-height: 1.75; }
 
-        .summary { padding: 1rem 1.25rem; background: #FBF7EE; border: 1px solid #EDE3CD; color: #5E5342; font-size: 14px; line-height: 1.75; }
-        .summary strong { color: #2B2118; }
+        .summary { padding: 1rem 1.25rem; background: #fff; color: var(--muted); font-size: 14px; line-height: 1.75; display: flex; align-items: flex-start; gap: 12px; }
+        .summary-icon { width: 38px; height: 38px; border-radius: 12px; background: var(--beige); color: var(--olive); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; border: 1px solid var(--line); }
+        .summary strong { color: var(--olive); }
 
         @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
         @media (max-width: 768px) {
-            .container { padding: 1rem; }
-            .page-header { padding-top: 4rem; }
-            .page-title { font-size: 26px; }
-            .code-value { font-size: 30px; }
+            .container { padding: 5rem 1rem 1.25rem; }
+            .hero { padding: 1.2rem; border-radius: 18px; }
+            .code-panel { padding: 0.95rem; }
+            .code-row { flex-direction: column; align-items: flex-start; }
+            .actions { flex-direction: column; }
             .btn { width: 100%; }
-            .code-row { align-items: stretch; }
-        }
-        @media (min-width: 1025px) {
-            .menu-toggle { display: none; }
-            .sidebar { transform: translateX(0); }
-            .content-wrapper { margin-left: 280px; }
-            .page-header { padding-top: 0; }
+            .mini { padding: 1.1rem; }
         }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
     </style>
@@ -111,7 +128,7 @@
                     <p>Sistema de gestión</p>
                 </div>
             </a>
-            <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
+            <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">⎋</button>
         </div>
 
         <nav class="sidebar-nav">
@@ -156,44 +173,48 @@
     <div class="content-wrapper" id="contentWrapper">
         <div class="container">
             <div class="page-header">
-                <h1 class="page-title">Referidos</h1>
-                <p class="page-subtitle">Comparte JC-RT con otros negocios y gana beneficios cuando se activen.</p>
+                <div class="page-kicker">Programa de referidos</div>
+                <h1 class="page-title">Invita y gana con JC-RT</h1>
+                <p class="page-subtitle">Comparte tu código con otros negocios. Cuando su cuenta sea aprobada, tú ganas un mes gratis y ellos reciben 25% de descuento en su primer mes.</p>
             </div>
 
-            <section class="card hero-card">
+            <section class="panel hero">
                 <div class="eyebrow">REFIERE Y GANA</div>
-                <h2>Invita a un negocio y ganen juntos</h2>
-                <p>Comparte tu código. Cuando tu invitado cree su cuenta y sea aprobada, tú ganas <strong>1 mes gratis</strong> y tu invitado recibe <strong>25% de descuento</strong> en su primer mes.</p>
+                <h2>Tu recomendación también te recompensa</h2>
+                <p>Un código simple, un beneficio real. Comparte JC-RT y haz crecer tu negocio mientras ayudas a otros.</p>
 
                 <div class="code-panel">
                     <div class="code-label">Tu código personal</div>
                     <div class="code-row">
                         <div class="code-value" id="codigoReferido">------</div>
-                        <button class="btn btn-gold" id="btnCopiarCodigo" onclick="copiarCodigo()" disabled>Copiar mi código</button>
+                        <button class="btn btn-gold" id="btnCopiarCodigo" onclick="copiarCodigo()" disabled>Copiar código</button>
                     </div>
                     <div class="code-note">Siempre es el mismo. Úsalo las veces que quieras.</div>
                 </div>
 
                 <div class="actions">
-                    <a class="btn btn-light" id="btnWhatsapp" href="#" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
-                    <button class="btn btn-light" id="btnCopiarEnlace" onclick="copiarEnlace()" disabled>Copiar enlace de registro</button>
+                    <a class="btn btn-wa" id="btnWhatsapp" href="#" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+                    <button class="btn btn-soft" id="btnCopiarEnlace" onclick="copiarEnlace()" disabled>Copiar enlace</button>
                 </div>
             </section>
 
             <div class="grid">
-                <article class="card mini">
-                    <div class="tag">Beneficio para ti</div>
+                <article class="panel mini">
+                    <div class="tag"><span class="tag-dot"></span>Para ti</div>
                     <h3>Ganas 1 mes</h3>
-                    <p>Se suma un mes gratis a tu cuenta cuando tu referido es aprobado.</p>
+                    <p>Cuando tu referido es aprobado, se suma un mes gratis a tu cuenta.</p>
                 </article>
-                <article class="card mini">
-                    <div class="tag">Beneficio para tu invitado</div>
-                    <h3>Él ahorra 25%</h3>
+                <article class="panel mini">
+                    <div class="tag"><span class="tag-dot"></span>Para tu invitado</div>
+                    <h3>Ahorra 25%</h3>
                     <p>Tu invitado paga solo el 75% de su primer mes al registrarse con tu código.</p>
                 </article>
             </div>
 
-            <div class="card summary" id="resumenReferidos">Cargando tus referidos...</div>
+            <div class="panel summary" id="resumenReferidos">
+                <div class="summary-icon">✦</div>
+                <div>Cargando tus referidos...</div>
+            </div>
         </div>
     </div>
 
@@ -238,7 +259,7 @@
                 cargarResumenReferidos(token);
             } catch (error) {
                 console.error('Error al cargar referidos:', error);
-                document.getElementById('resumenReferidos').textContent = 'No pudimos cargar tu información de referidos. Intenta recargar la página.';
+                setResumen('No pudimos cargar tu información de referidos. Intenta recargar la página.');
             }
         });
 
@@ -278,7 +299,7 @@
         async function copiarTexto(texto, exito) {
             try {
                 await navigator.clipboard.writeText(texto);
-                Swal.fire({ icon: 'success', title: 'Listo', text: exito, timer: 1800, showConfirmButton: false });
+                Swal.fire({ icon: 'success', title: 'Listo', text: exito, timer: 1600, showConfirmButton: false, confirmButtonColor: '#183A37' });
             } catch (error) {
                 const area = document.createElement('textarea');
                 area.value = texto;
@@ -288,9 +309,9 @@
                 area.select();
                 try {
                     document.execCommand('copy');
-                    Swal.fire({ icon: 'success', title: 'Listo', text: exito, timer: 1800, showConfirmButton: false });
+                    Swal.fire({ icon: 'success', title: 'Listo', text: exito, timer: 1600, showConfirmButton: false, confirmButtonColor: '#183A37' });
                 } catch (e) {
-                    Swal.fire({ icon: 'error', title: 'No se pudo copiar', text: 'Copia el código manualmente.', timer: 2200, showConfirmButton: false });
+                    Swal.fire({ icon: 'error', title: 'No se pudo copiar', text: 'Copia el código manualmente.', confirmButtonColor: '#183A37' });
                 }
                 document.body.removeChild(area);
             }
@@ -299,20 +320,24 @@
         function copiarCodigo() { copiarTexto(codigoActual, 'Código copiado.'); }
         function copiarEnlace() { copiarTexto(construirEnlaceRegistro(codigoActual), 'Enlace de registro copiado.'); }
 
-        async function cargarResumenReferidos(token) {
+        function setResumen(html) {
             const resumen = document.getElementById('resumenReferidos');
+            resumen.innerHTML = `<div class="summary-icon">✦</div><div>${html}</div>`;
+        }
+
+        async function cargarResumenReferidos(token) {
             try {
                 const response = await fetch(`${API_URL}/auth/referidos/mios`, { headers: { 'Authorization': `Bearer ${token}` } });
                 const data = await response.json();
                 if (!response.ok || !data.success || !data.data) return;
                 const activos = data.data.referidosActivos || 0;
                 if (activos === 0) {
-                    resumen.innerHTML = 'Aún no tienes referidos activos. Comparte tu código y cuando aprueben la cuenta de tu invitado, verás aquí tu beneficio.';
+                    setResumen('Aún no tienes referidos activos. Comparte tu código y cuando aprueben la cuenta de tu invitado, verás aquí tu beneficio.');
                     return;
                 }
-                resumen.innerHTML = `Has ganado <strong>${activos} referido${activos === 1 ? '' : 's'} activo${activos === 1 ? '' : 's'}</strong>. ¡Sigue así!`;
+                setResumen(`Has ganado <strong>${activos} referido${activos === 1 ? '' : 's'} activo${activos === 1 ? '' : 's'}</strong>. ¡Sigue así!`);
             } catch (error) {
-                resumen.textContent = 'No pudimos cargar el resumen de tus referidos por ahora.';
+                setResumen('No pudimos cargar el resumen de tus referidos por ahora.');
             }
         }
 
