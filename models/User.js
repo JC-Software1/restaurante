@@ -84,6 +84,10 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  sedesHabilitadas: {
+    type: Boolean,
+    default: false
+  },
 
   // En userSchema, después del campo 'activo':
   bloqueado: {
@@ -233,6 +237,8 @@ userSchema.methods.obtenerDatosPublicos = function () {
     activo: this.activo,
     nombreRestaurante: this.nombreRestaurante,
     sede: this.sede,
+    nitRestaurante: this.nitRestaurante || '',
+    sedesHabilitadas: !!this.sedesHabilitadas,
     codigoReferido: this.esDemo ? null : (this.codigoReferido || null),
     esDemo: !!this.esDemo,
     createdAt: this.createdAt,

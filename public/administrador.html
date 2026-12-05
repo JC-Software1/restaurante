@@ -1307,7 +1307,7 @@
         <div class="modal-content" style="max-width:560px;">
             <div class="modal-header">
                 <h2>＋ Registrar trabajador</h2>
-                <p style="margin-top:8px;color:#6B7280;font-size:13px;font-weight:500;">Registra un trabajador para la sede actual. También puedes habilitar sedes para crear otra sede.</p>
+                <p style="margin-top:8px;color:#6B7280;font-size:13px;font-weight:500;">Registra un trabajador en la sede seleccionada. Si el superadmin habilitó sedes, también podrás crear una nueva sede.</p>
             </div>
             <form id="formCrearTrabajador">
                 <div style="display:grid;gap:14px;">
@@ -1345,13 +1345,20 @@
                         </select>
                     </div>
 
+                    <div id="sedeDestinoWrap" style="display:none;">
+                        <label style="display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#374151;">Sede donde se registrará</label>
+                        <select id="trabajadorSedeDestino" class="search-input" style="width:100%;"></select>
+                        <div style="margin-top:6px;font-size:12px;color:#8A7F6B;line-height:1.6;">Selecciona una sede existente para agregar ahí el trabajador.</div>
+                    </div>
+
                     <div id="trabajadorInfo" style="background:#F5EFE1;border:1px solid #E6DDC8;border-radius:10px;padding:12px 14px;font-size:12px;color:#6B614F;line-height:1.6;">
                         Se registrará para: <strong id="trabajadorRestauranteInfo">-</strong>
                     </div>
 
-                    <button type="button" id="btnToggleSede" onclick="toggleCrearSede()" style="justify-self:start;background:#fff;border:1px dashed #C9A227;color:#8A6A12;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;">
-                        Habilitar sedes
+                    <button type="button" id="btnToggleSede" onclick="toggleCrearSede()" disabled style="justify-self:start;background:#F3F4F6;border:1px dashed #D1D5DB;color:#9CA3AF;padding:10px 14px;border-radius:10px;font-weight:700;cursor:not-allowed;">
+                        🔒 Nueva sede (bloqueado)
                     </button>
+                    <div id="sedeBloqueoMsg" style="font-size:12px;color:#8A7F6B;line-height:1.6;">Solo el superadmin puede habilitar la creación de sedes para este administrador.</div>
                 </div>
                 <div class="modal-buttons" style="margin-top:18px;">
                     <button type="button" class="btn-modal btn-modal-secondary" onclick="cerrarModalCrearTrabajador()">Cancelar</button>
@@ -1567,6 +1574,10 @@
                 const data = await resp.json();
                 if (!data.success) { wrap.style.display = 'none'; return; }
                 sedesCache = (data.data && data.data.sedes) ? data.data.sedes : [];
+                const sedesHabilitadas = !!(data.data && data.data.sedesHabilitadas);
+                aplicarEstadoSedesUI(sedesHabilitadas);
+                poblarSelectorSedeDestino();
+
                 // mostrar botón solo si existe más de una sede
                 if (sedesCache.length <= 1) { wrap.style.display = 'none'; menu.style.display='none'; return; }
                 wrap.style.display = 'block';
@@ -1579,6 +1590,47 @@
             } catch (e) {
                 console.error('Error cargando sedes:', e);
                 wrap.style.display = 'none';
+            }
+        }
+
+        function poblarSelectorSedeDestino() {
+            const wrap = document.getElementById('sedeDestinoWrap');
+            const sel = document.getElementById('trabajadorSedeDestino');
+            if (!wrap || !sel) return;
+            if (!sedesCache || sedesCache.length <= 1) {
+                wrap.style.display = 'none';
+                sel.innerHTML = '';
+                return;
+            }
+            wrap.style.display = 'block';
+            sel.innerHTML = sedesCache.map(s => {
+                const actual = String(s.id) === String(currentUser?._id);
+                return `<option value="${s.id}" ${actual ? 'selected' : ''}>${s.label || 'Principal'}${actual ? ' (actual)' : ''}</option>`;
+            }).join('');
+        }
+
+        function aplicarEstadoSedesUI(habilitadas) {
+            const btn = document.getElementById('btnToggleSede');
+            const msg = document.getElementById('sedeBloqueoMsg');
+            if (!btn) return;
+            btn.disabled = !habilitadas;
+            if (habilitadas) {
+                btn.style.background = '#fff';
+                btn.style.border = '1px dashed #C9A227';
+                btn.style.color = '#8A6A12';
+                btn.style.cursor = 'pointer';
+                btn.textContent = crearSedeHabilitada ? 'Usar sede actual' : 'Nueva sede';
+                if (msg) msg.textContent = 'Puedes crear una nueva sede para este restaurante o elegir una sede existente para registrar el trabajador.';
+            } else {
+                crearSedeHabilitada = false;
+                const box = document.getElementById('sedeCampos');
+                if (box) box.style.display = 'none';
+                btn.style.background = '#F3F4F6';
+                btn.style.border = '1px dashed #D1D5DB';
+                btn.style.color = '#9CA3AF';
+                btn.style.cursor = 'not-allowed';
+                btn.textContent = '🔒 Nueva sede (bloqueado)';
+                if (msg) msg.textContent = 'Solo el superadmin puede habilitar la creación de sedes para este administrador.';
             }
         }
 
@@ -1615,11 +1667,12 @@
         }
 
         function toggleCrearSede() {
+            const btn = document.getElementById('btnToggleSede');
+            if (btn && btn.disabled) return;
             crearSedeHabilitada = !crearSedeHabilitada;
             const box = document.getElementById('sedeCampos');
-            const btn = document.getElementById('btnToggleSede');
             box.style.display = crearSedeHabilitada ? 'block' : 'none';
-            btn.textContent = crearSedeHabilitada ? 'Usar sede actual' : 'Habilitar sedes';
+            btn.textContent = crearSedeHabilitada ? 'Usar sede actual' : 'Nueva sede';
             btn.style.borderStyle = crearSedeHabilitada ? 'solid' : 'dashed';
             const nombreRest = document.getElementById('sedeNombreRestaurante');
             const nit = document.getElementById('sedeNit');
@@ -1627,6 +1680,8 @@
                 if (!nombreRest.value) nombreRest.value = currentUser.nombreRestaurante || '';
                 if (!nit.value) nit.value = currentUser.nitRestaurante || '';
             }
+            const destWrap = document.getElementById('sedeDestinoWrap');
+            if (destWrap) destWrap.style.display = (!crearSedeHabilitada && sedesCache.length > 1) ? 'block' : 'none';
             actualizarInfoRegistro();
         }
 
@@ -1638,8 +1693,13 @@
                 const sede = document.getElementById('sedeNombre').value.trim() || '(nueva sede)';
                 info.textContent = `${rest} · Sede: ${sede}`;
             } else {
-                const sede = currentUser.sede ? ` · Sede: ${currentUser.sede}` : ' · Sede: Principal';
-                info.textContent = `${currentUser.nombreRestaurante || 'Restaurante'}${sede}`;
+                const sel = document.getElementById('trabajadorSedeDestino');
+                let label = sedeLabel(currentUser.sede);
+                if (sel && sel.value && sedesCache.length > 1) {
+                    const found = sedesCache.find(x => String(x.id) === String(sel.value));
+                    if (found) label = found.label || 'Principal';
+                }
+                info.textContent = `${currentUser.nombreRestaurante || 'Restaurante'} · Sede: ${label}`;
             }
         }
 
@@ -1649,15 +1709,10 @@
             crearSedeHabilitada = false;
             document.getElementById('sedeCampos').style.display = 'none';
             const btn = document.getElementById('btnToggleSede');
-            btn.textContent = 'Habilitar sedes';
-            btn.style.borderStyle = 'dashed';
+            if (btn && !btn.disabled) { btn.textContent = 'Nueva sede'; btn.style.borderStyle = 'dashed'; }
+            poblarSelectorSedeDestino();
             actualizarInfoRegistro();
             modal.classList.add('active');
-        }
-
-        function abrirModalCrearTrabajadorConSede() {
-            abrirModalCrearTrabajador();
-            if (!crearSedeHabilitada) toggleCrearSede();
         }
 
         function cerrarModalCrearTrabajador() {
@@ -1671,6 +1726,8 @@
             const el = document.getElementById(id);
             if (el) el.addEventListener('input', actualizarInfoRegistro);
         });
+        const selDestino = document.getElementById('trabajadorSedeDestino');
+        if (selDestino) selDestino.addEventListener('change', actualizarInfoRegistro);
 
         document.getElementById('formCrearTrabajador').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -1682,6 +1739,7 @@
             const sedeNombre = document.getElementById('sedeNombre').value.trim();
             const nombreRestaurante = document.getElementById('sedeNombreRestaurante').value.trim();
             const nitRestaurante = document.getElementById('sedeNit').value.trim();
+            const sedeDestinoId = (!crearSede && document.getElementById('trabajadorSedeDestino')) ? document.getElementById('trabajadorSedeDestino').value : '';
 
             if (nombre.length < 2) return showAlert('El nombre debe tener al menos 2 caracteres', 'error');
             if (password.length < 6) return showAlert('La contraseña debe tener al menos 6 caracteres', 'error');
@@ -1694,7 +1752,7 @@
                 const response = await fetch(`${API_URL}/admin-meseros/crear-trabajador`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nombre, password, rol, crearSede, sedeNombre, nombreRestaurante, nitRestaurante })
+                    body: JSON.stringify({ nombre, password, rol, crearSede, sedeNombre, nombreRestaurante, nitRestaurante, sedeDestinoId })
                 });
                 const data = await response.json();
                 if (data.success) {
@@ -1725,7 +1783,12 @@
 
                     Swal.fire({ icon: 'success', title: 'Trabajador registrado', html: msgHtml, confirmButtonColor: '#183A37' });
                     await cargarSedes();
-                    await cargarMeseros();
+                    // si se registró en otra sede, avisar y mantener vista actual
+                    if (sedeDestinoId && String(sedeDestinoId) !== String(currentUser?._id)) {
+                        await cargarMeseros();
+                    } else {
+                        await cargarMeseros();
+                    }
                 } else {
                     showAlert(data.message || 'No se pudo registrar', 'error');
                 }
@@ -1803,9 +1866,6 @@
                                 </div>
                             </div>
                             <div class="mesero-actions" style="flex-wrap:wrap;">
-                                <button class="btn-icon" style="background:#FBF7EE;color:#8A6A12;border:1px solid #ECDFAF;" onclick="abrirModalCrearTrabajadorConSede()">
-                                    🏬 Habilitar sedes
-                                </button>
                                 <button class="btn-icon btn-icon-permissions" onclick="editMeseroPermisos('${item.relacionId}', '${item.mesero._id}')">
                                     🔐 Permisos
                                 </button>

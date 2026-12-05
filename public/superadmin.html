@@ -871,6 +871,7 @@
                         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
                             <span class="badge ${rolBadgeClass}">${rol}</span>
                             ${estadoBadge}
+                            ${usuario.rol === 'admin' ? `<span class="badge" style="background:${usuario.sedesHabilitadas ? '#FBF7EE' : '#F3F4F6'};color:${usuario.sedesHabilitadas ? '#8A6A12' : '#6B7280'};border:1px solid ${usuario.sedesHabilitadas ? '#F1E0B0' : '#E5E7EB'};">${usuario.sedesHabilitadas ? 'Sedes habilitadas' : 'Sedes bloqueadas'}</span>` : ''}
                         </div>
                     </div>
 
@@ -889,6 +890,7 @@
                     ${usuario.rol !== 'superadmin' ? `
                     <div class="user-card-actions">
                         <button class="btn ${usuario.bloqueado ? 'btn-unblock' : 'btn-block'}" onclick="toggleBloqueo('${usuario._id}', ${usuario.bloqueado})">${usuario.bloqueado ? '✓ Desbloquear' : '🚫 Bloquear'}</button>
+                        ${usuario.rol === 'admin' ? `<button class="btn" onclick="toggleSedes('${usuario._id}', ${!!usuario.sedesHabilitadas})" style="background:${usuario.sedesHabilitadas ? '#F5EFE1' : '#FBF7EE'};color:#8A6A12;border:1px solid #ECDFAF;">${usuario.sedesHabilitadas ? '🏬 Deshabilitar sedes' : '🏬 Habilitar sedes'}</button>` : ''}
                         <button class="btn" onclick="confirmarPago('${usuario._id}', '${restauranteJs}')" style="background:#10b981;color:white;">💰 Pagado</button>
                         <button class="btn" onclick="abrirModalFechaPago('${usuario._id}', '${restauranteJs}')" style="background:#C9A227;color:white;">📅 Fecha Pago</button>
                         <button class="btn" onclick="inspeccionarUsuario('${usuario._id}', '${nombreJs}')" style="background:#183A37;color:white;">🔍 Inspeccionar</button>
@@ -1014,6 +1016,28 @@
             } catch (error) {
                 console.error('Error:', error);
                 Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo contactar con el servidor' });
+            }
+        }
+
+        async function toggleSedes(userId, estadoActual) {
+            const accion = estadoActual ? 'deshabilitar' : 'habilitar';
+            if (!confirm(`¿Seguro que deseas ${accion} las sedes para este administrador?`)) return;
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/superadmin/toggle-sedes/${userId}`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    Swal.fire({ icon: 'success', text: data.message, timer: 2200, showConfirmButton: false });
+                    await cargarUsuarios();
+                } else {
+                    Swal.fire({ icon: 'error', text: data.message || 'Error al cambiar sedes', timer: 3000, showConfirmButton: false });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({ icon: 'error', text: 'Error de conexión', timer: 3000, showConfirmButton: false });
             }
         }
 

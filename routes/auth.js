@@ -730,6 +730,7 @@ router.get('/me', async (req, res) => {
         nombreRestaurante: usuario.nombreRestaurante,
         nitRestaurante: usuario.nitRestaurante,
         sede: usuario.sede,
+        sedesHabilitadas: !!usuario.sedesHabilitadas,
         codigoReferido: usuario.esDemo ? null : (usuario.codigoReferido || null),
         whatsapp: usuario.whatsapp || '',
         descuentoPrimerMesPorcentaje: usuario.descuentoPrimerMesPorcentaje || 0,
@@ -942,6 +943,39 @@ router.delete('/superadmin/solicitudes/:userId/rechazar', async (req, res) => {
   } catch (error) {
     console.error('Error al rechazar solicitud superadmin:', error);
     res.status(500).json({ success: false, message: 'Error al rechazar la solicitud' });
+  }
+});
+
+// Habilitar/Deshabilitar sedes para un admin (solo superadmin)
+router.patch('/superadmin/toggle-sedes/:userId', async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) return res.status(401).json({ success: false, message: 'No autorizado' });
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion');
+    const usuarioActual = await User.findById(decoded.id);
+    if (!usuarioActual || usuarioActual.rol !== 'superadmin') {
+      return res.status(403).json({ success: false, message: 'No tiene permisos de superadmin' });
+    }
+
+    const usuario = await User.findById(req.params.userId);
+    if (!usuario) return res.status(404).json({ success: false, message: 'Usuario no encontrado' });
+    if (usuario.rol !== 'admin') return res.status(400).json({ success: false, message: 'Solo se puede habilitar sedes a administradores' });
+
+    const nuevoEstado = !usuario.sedesHabilitadas;
+    const filtro = {
+      rol: 'admin',
+      nombreRestaurante: { $regex: new RegExp(`^${String(usuario.nombreRestaurante||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`, 'i') }
+    };
+    await User.updateMany(filtro, { sedesHabilitadas: nuevoEstado });
+
+    return res.json({
+      success: true,
+      message: nuevoEstado ? 'Sedes habilitadas para este administrador' : 'Sedes deshabilitadas para este administrador',
+      sedesHabilitadas: nuevoEstado
+    });
+  } catch (error) {
+    console.error('Error al cambiar estado de sedes:', error);
+    return res.status(500).json({ success: false, message: 'Error al actualizar sedes' });
   }
 });
 

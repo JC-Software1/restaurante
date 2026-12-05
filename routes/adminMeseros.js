@@ -37,7 +37,7 @@ router.get('/sedes', async (req, res) => {
     const admin = req.user;
     if (!admin || admin.rol !== 'admin') return res.status(403).json({ success:false, message:'No autorizado' });
     const sedes = await getSedesForAdmin(admin);
-    return res.json({ success:true, data:{ actualId:String(admin._id), actualSede:(admin.sede||'').trim(), actualLabel:(admin.sede||'').trim()||'Principal', sedes } });
+    return res.json({ success:true, data:{ actualId:String(admin._id), actualSede:(admin.sede||'').trim(), actualLabel:(admin.sede||'').trim()||'Principal', sedesHabilitadas: !!admin.sedesHabilitadas, sedes } });
   } catch (error) {
     console.error('Error listando sedes:', error);
     return res.status(500).json({ success:false, message:'Error al listar sedes' });
@@ -76,7 +76,7 @@ router.post('/sedes/switch', async (req, res) => {
 // Crear trabajador (mesero/cajero) o nueva sede+trabajador desde el panel admin
 router.post('/crear-trabajador', async (req, res) => {
   try {
-    const { nombre, password, rol, crearSede, sedeNombre, nombreRestaurante, nitRestaurante } = req.body;
+    const { nombre, password, rol, crearSede, sedeNombre, nombreRestaurante, nitRestaurante, sedeDestinoId } = req.body;
     const admin = req.user;
 
     if (!admin || admin.rol !== 'admin') {
@@ -112,7 +112,23 @@ router.post('/crear-trabajador', async (req, res) => {
     let adminDestino = admin;
     let sedeCreada = null;
 
+    // Si se seleccionó una sede existente, crear el trabajador allí
+    if (!crearSede && sedeDestinoId) {
+      if (!mongoose.Types.ObjectId.isValid(sedeDestinoId)) {
+        return res.status(400).json({ success:false, message:'Sede destino inválida' });
+      }
+      const target = await User.findById(sedeDestinoId);
+      if (!target || target.rol !== 'admin') return res.status(404).json({ success:false, message:'Sede no encontrada' });
+      if (!sameRest(target.nombreRestaurante, admin.nombreRestaurante)) {
+        return res.status(403).json({ success:false, message:'No puedes registrar trabajadores en otro restaurante' });
+      }
+      adminDestino = target;
+    }
+
     if (crearSede) {
+      if (!admin.sedesHabilitadas) {
+        return res.status(403).json({ success:false, message:'El superadmin no ha habilitado la creación de sedes para este administrador' });
+      }
       const sedeLimpia = normName(sedeNombre);
       const nombreRestLimpio = normName(nombreRestaurante) || normName(admin.nombreRestaurante);
       const nitLimpio = normName(nitRestaurante);
@@ -141,6 +157,7 @@ router.post('/crear-trabajador', async (req, res) => {
           fechaPago: admin.fechaPago || null,
           fechaUltimoPago: admin.fechaUltimoPago || null,
           whatsapp: admin.whatsapp || '',
+          sedesHabilitadas: !!admin.sedesHabilitadas,
           esDemo: false
         });
         sedeCreada = { id: String(adminDestino._id), sede: adminDestino.sede, label: adminDestino.sede || 'Principal', nombreRestaurante: adminDestino.nombreRestaurante };
