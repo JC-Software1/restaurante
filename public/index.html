@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mandao - Sistema de Gestión</title>
+    <title>JC-RT - Sistema de Gestión</title>
 
-    <!-- Mandao PWA -->
+    <!-- PWA -->
     <meta name="theme-color" content="#183A37">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -552,17 +552,12 @@
                     <div class="loading-spinner" id="loadingSpinner"></div>
                 </button>
 
-                <button type="button" class="btn-mandao" id="loginMandaoBtn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <path
-                            d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
-                        <path
-                            d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
-                        <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
-                        <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+                <button type="button" class="btn-mandao" id="demoLoginBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polygon points="10 8 16 12 10 16 10 8"></polygon>
                     </svg>
-                    Iniciar sesión con Mandao
+                    Probar JC-RT
                 </button>
             </form>
 
@@ -749,61 +744,30 @@
             }
         });
 
-        // 🚀 Login con Mandao
-        const loginMandaoBtn = document.getElementById('loginMandaoBtn');
-        if (loginMandaoBtn) {
-            loginMandaoBtn.addEventListener('click', async () => {
-                const email = document.getElementById('email').value.trim();
-                const password = document.getElementById('password').value;
-
-                if (!email || !password) {
-                    showAlert('Para iniciar con Mandao, ingresa tus credenciales de Mandao arriba', 'info');
-                    return;
-                }
-
+        // Demo JC-RT
+        const demoLoginBtn = document.getElementById('demoLoginBtn');
+        if (demoLoginBtn) {
+            demoLoginBtn.addEventListener('click', async () => {
                 setLoading(true);
-
                 try {
-                    const response = await fetch(`${API_URL}/login-mandao`, {
+                    const response = await fetch(`${API_URL}/demo-login`, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({ email, password })
+                        headers: { 'Content-Type': 'application/json' }
                     });
-
                     const data = await response.json();
-
                     if (data.success) {
                         localStorage.setItem('token', data.token);
                         localStorage.setItem('usuario', JSON.stringify(data.usuario));
-
-                        let msg = '¡Inicio de sesión con Mandao exitoso!';
-
-                        if (data.welcomeMessage) {
-                            localStorage.setItem('welcome_mandao', 'true');
-                            precargarDatos(data.usuario);
-                            redirectUser(data.usuario);
-                        } else {
-                            localStorage.setItem('mostrar_promo_referidos', '1');
-                            showAlert(msg, 'success');
-                            precargarDatos(data.usuario);
-                            setTimeout(() => {
-                                redirectUser(data.usuario);
-                            }, 1000);
-                        }
-
+                        showAlert('Entrando a la demo de JC-RT...', 'success');
+                        setTimeout(() => {
+                            window.location.href = 'administrador.html';
+                        }, 600);
                     } else {
-                        if (data.bloqueado) {
-                            showAlert(data.motivoBloqueo || data.message, 'error', true);
-                        } else {
-                            showAlert(data.message || 'Error al iniciar sesión con Mandao', 'error', false);
-                        }
+                        showAlert(data.message || 'No se pudo iniciar la demo', 'error');
                     }
-
                 } catch (error) {
-                    console.error('Error Mandao Login:', error);
-                    showAlert('Error conectando con Mandao. Intenta de nuevo.', 'error');
+                    console.error('Error demo login:', error);
+                    showAlert('Error de conexión. Intenta nuevamente.', 'error');
                 } finally {
                     setLoading(false);
                 }
@@ -989,6 +953,7 @@
         }, 30000);
 
     </script>
+    <script src="/floating-actions.js" defer></script>
 </body>
 
 </html>

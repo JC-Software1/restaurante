@@ -24,6 +24,10 @@ const generarToken = (userId) => {
 };
 
 async function asegurarCodigoReferido(usuario) {
+  if (usuario.esDemo) {
+    usuario.codigoReferido = undefined;
+    return null;
+  }
   if (!usuario.codigoReferido) {
     await usuario.save();
   }
@@ -286,7 +290,7 @@ router.post('/register', async (req, res) => {
 
     let referidorEncontrado = null;
     if (codigoReferidoUsado) {
-      referidorEncontrado = await User.findOne({ codigoReferido: codigoReferidoUsado });
+      referidorEncontrado = await User.findOne({ codigoReferido: codigoReferidoUsado, esDemo: { $ne: true } });
       if (!referidorEncontrado) {
         return res.status(400).json({
           success: false,
@@ -428,6 +432,109 @@ router.get('/validar-codigo-referido/:codigo', async (req, res) => {
     res.status(500).json({ success: false, valid: false, message: 'Error al validar código' });
   }
 });
+const DEMO_EMAIL = 'demo@jcrt.demo';
+const DEMO_PASSWORD = 'DemoJCRT2026!';
+const DEMO_RESET_DAYS = 7;
+
+async function purgarDatosUsuarioDemo(userId) {
+  const modelos = [
+    { name: '../models/order', campo: 'userId' },
+    { name: '../models/Product', campo: 'userId' },
+    { name: '../models/Alimento', campo: 'userId' },
+    { name: '../models/Expense', campo: 'userId' },
+    { name: '../models/liquidacion', campo: 'userId' },
+    { name: '../models/Mesa', campo: 'userId' },
+    { name: '../models/ImpresoraConfig', campo: 'userId' },
+    { name: '../models/AdminMesero', campo: 'adminId' }
+  ];
+
+  for (const m of modelos) {
+    try {
+      const Model = require(m.name);
+      await Model.deleteMany({ [m.campo]: userId });
+    } catch (e) {
+      // Si un modelo no existe o falla, no bloquear la demo
+      console.warn(`No se pudo limpiar ${m.name} para demo:`, e.message);
+    }
+  }
+}
+
+async function asegurarUsuarioDemo() {
+  let demo = await User.findOne({ email: DEMO_EMAIL }).select('+password');
+  const ahora = new Date();
+
+  if (!demo) {
+    demo = await User.create({
+      nombre: 'Cuenta Demo',
+      email: DEMO_EMAIL,
+      password: DEMO_PASSWORD,
+      nombreRestaurante: 'Restaurante Demo JC-RT',
+      sede: 'Demo',
+      rol: 'admin',
+      activo: true,
+      bloqueado: false,
+      solicitudPendiente: false,
+      fechaPago: new Date('2099-12-31T00:00:00.000Z'),
+      nitRestaurante: 'DEMO',
+      whatsapp: '3000000000',
+      esDemo: true
+    });
+    demo.demoLastResetAt = ahora;
+    demo.codigoReferido = undefined;
+    await demo.save();
+    return demo;
+  }
+
+  const ultima = demo.demoLastResetAt ? new Date(demo.demoLastResetAt) : null;
+  const debeResetear = !ultima || ((ahora - ultima) >= DEMO_RESET_DAYS * 24 * 60 * 60 * 1000);
+
+  // Asegurar estado correcto de la demo
+  demo.nombre = 'Cuenta Demo';
+  demo.nombreRestaurante = 'Restaurante Demo JC-RT';
+  demo.sede = 'Demo';
+  demo.rol = 'admin';
+  demo.activo = true;
+  demo.bloqueado = false;
+  demo.motivoBloqueo = '';
+  demo.solicitudPendiente = false;
+  demo.fechaPago = new Date('2099-12-31T00:00:00.000Z');
+  demo.codigoReferido = undefined;
+  demo.referidoPorCodigo = '';
+  demo.descuentoPrimerMesPorcentaje = 0;
+  demo.esDemo = true;
+
+  if (debeResetear) {
+    await purgarDatosUsuarioDemo(demo._id);
+    demo.demoLastResetAt = ahora;
+  }
+
+  // Garantizar password conocida
+  demo.password = DEMO_PASSWORD;
+  await demo.save();
+  return demo;
+}
+
+// Login demo (público)
+router.post('/demo-login', async (req, res) => {
+  try {
+    const demo = await asegurarUsuarioDemo();
+    const token = generarToken(demo._id);
+    startSession(demo._id.toString());
+    const usuario = demo.obtenerDatosPublicos();
+    usuario.esDemo = true;
+    usuario.codigoReferido = null;
+    return res.json({
+      success: true,
+      message: 'Demo iniciada',
+      token,
+      usuario
+    });
+  } catch (error) {
+    console.error('Error en /demo-login:', error);
+    return res.status(500).json({ success: false, message: 'No se pudo iniciar la cuenta demo' });
+  }
+});
+
 // Login de usuario
 router.post('/login', async (req, res) => {
   try {
@@ -623,9 +730,10 @@ router.get('/me', async (req, res) => {
         nombreRestaurante: usuario.nombreRestaurante,
         nitRestaurante: usuario.nitRestaurante,
         sede: usuario.sede,
-        codigoReferido: usuario.codigoReferido || null,
+        codigoReferido: usuario.esDemo ? null : (usuario.codigoReferido || null),
         whatsapp: usuario.whatsapp || '',
-        descuentoPrimerMesPorcentaje: usuario.descuentoPrimerMesPorcentaje || 0
+        descuentoPrimerMesPorcentaje: usuario.descuentoPrimerMesPorcentaje || 0,
+        esDemo: !!usuario.esDemo
       }
     });
 
@@ -716,7 +824,7 @@ router.get('/superadmin/usuarios', async (req, res) => {
     if (error) return res.status(error.status).json({ success: false, message: error.message });
 
     // Obtener todos los usuarios ordenados por fecha de creación
-    const usuarios = await User.find({})
+    const usuarios = await User.find({ esDemo: { $ne: true } })
       .select('-password')
       .sort({ createdAt: -1 });
 

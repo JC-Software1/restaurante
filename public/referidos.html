@@ -14,74 +14,93 @@
     <script src="/referidos-promo.js" defer></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f7fafc; color: #2d3748; min-height: 100vh; display: flex; overflow-x: hidden; }
-        .menu-toggle { position: fixed; top: 1rem; left: 1rem; width: 44px; height: 44px; background: white; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; z-index: 1001; display: none; align-items: center; justify-content: center; font-size: 22px; color: #2d3748; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; display: none; opacity: 0; transition: opacity 0.3s; }
-        .sidebar-overlay.active { display: block; opacity: 1; }
-        .sidebar { width: 260px; background: white; border-right: 1px solid #e2e8f0; height: 100vh; position: fixed; left: 0; top: 0; display: flex; flex-direction: column; z-index: 1000; transition: transform 0.3s ease; box-shadow: 2px 0 10px rgba(0,0,0,0.05); }
-        .sidebar-header { padding: 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-        .sidebar-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; flex: 1; min-width: 0; }
-        .brand-icon { width: 40px; height: 40px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: white; flex-shrink: 0; }
-        .brand-text h2 { font-size: 18px; font-weight: 700; color: #1a202c; margin-bottom: 2px; }
-        .brand-text p { font-size: 11px; color: #718096; }
-        .btn-logout-header { width: 36px; height: 36px; background: #fff5f5; border: 1px solid #fed7d7; border-radius: 8px; color: #e53e3e; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; }
-        .sidebar-nav { flex: 1; overflow-y: auto; padding: 1rem 0; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; min-height: 100vh; color: #1a202c; }
+
+        .sidebar { position: fixed; left: 0; top: 0; width: 280px; height: 100vh; background: linear-gradient(180deg, #1a202c 0%, #2d3748 100%); z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.1); transition: transform 0.3s ease; transform: translateX(-280px); }
+        .sidebar.active { transform: translateX(0); }
+        .sidebar-header { padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); display: flex; justify-content: space-between; align-items: center; }
+        .sidebar-brand { display: flex; align-items: center; gap: 12px; color: white; text-decoration: none; }
+        .brand-icon { width: 45px; height: 45px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(24,58,55,0.3); }
+        .brand-text h2 { font-size: 18px; font-weight: 700; margin: 0; }
+        .brand-text p { font-size: 11px; color: rgba(255,255,255,0.7); margin: 2px 0 0 0; }
+        .btn-logout-header { width: 32px; height: 32px; background: rgba(229,62,62,0.2); color: #fc8181; border: 1px solid rgba(229,62,62,0.3); border-radius: 8px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .btn-logout-header:hover { background: #e53e3e; color: white; border-color: #e53e3e; }
+        .sidebar-nav { padding: 1rem 0; max-height: calc(100vh - 180px); overflow-y: auto; }
         .nav-section { margin-bottom: 1.5rem; }
-        .nav-section-title { padding: 0 1.5rem; font-size: 11px; font-weight: 700; color: #a0aec0; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
-        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 1.5rem; color: #4a5568; text-decoration: none; transition: all 0.2s; font-size: 14px; font-weight: 500; }
-        .nav-item:hover { background: #f7fafc; color: #183A37; }
-        .nav-item.active { background: #eef2ff; color: #183A37; border-right: 3px solid #183A37; }
-        .nav-icon { font-size: 18px; width: 20px; text-align: center; }
-        .sidebar-footer { padding: 1rem 1.5rem; border-top: 1px solid #e2e8f0; background: #f7fafc; }
-        .user-info { display: flex; align-items: center; gap: 12px; }
-        .user-avatar-sidebar { width: 36px; height: 36px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 14px; }
-        .user-details h4 { font-size: 13px; font-weight: 600; color: #2d3748; margin-bottom: 2px; }
-        .user-details p { font-size: 11px; color: #718096; }
-        .content-wrapper { margin-left: 260px; flex: 1; min-height: 100vh; }
+        .nav-section-title { padding: 0.5rem 1.5rem; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 1.5rem; color: rgba(255,255,255,0.8); text-decoration: none; transition: all 0.2s; font-size: 14px; font-weight: 500; position: relative; }
+        .nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
+        .nav-item.active { background: linear-gradient(90deg, rgba(24,58,55,0.2) 0%, transparent 100%); color: white; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #183A37 0%, #2B2118 100%); }
+        .nav-icon { font-size: 20px; width: 24px; text-align: center; }
+        .sidebar-footer { position: absolute; bottom: 0; left: 0; right: 0; padding: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); }
+        .user-info { display: flex; align-items: center; gap: 12px; color: white; }
+        .user-avatar-sidebar { width: 42px; height: 42px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; }
+        .user-details h4 { font-size: 14px; font-weight: 600; margin: 0; }
+        .user-details p { font-size: 11px; color: rgba(255,255,255,0.6); margin: 2px 0 0 0; }
+
+        .menu-toggle { position: fixed; left: 20px; top: 20px; width: 45px; height: 45px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); border: none; border-radius: 12px; color: white; font-size: 20px; cursor: pointer; z-index: 1001; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(24,58,55,0.4); transition: all 0.2s; }
+        .menu-toggle:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(24,58,55,0.5); }
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
+        .sidebar-overlay.active { display: block; }
+
+        .content-wrapper { margin-left: 0; transition: margin-left 0.3s ease; min-height: 100vh; }
         .container { max-width: 1100px; margin: 0 auto; padding: 2rem; }
-        .page-header { margin-bottom: 1.5rem; }
-        .page-title { font-size: 30px; font-weight: 800; color: #1a202c; margin-bottom: 6px; }
-        .page-subtitle { font-size: 15px; color: #718096; line-height: 1.7; }
-        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
-        .hero { background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: #F5EFE1; border: none; margin-bottom: 1.25rem; }
-        .eyebrow { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 999px; background: rgba(245,239,225,.12); border: 1px solid rgba(245,239,225,.16); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 14px; }
-        .hero h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin-bottom: 10px; color: #F5EFE1; }
-        .hero p { font-size: 15px; line-height: 1.8; color: rgba(245,239,225,.92); max-width: 760px; }
+        .page-header { margin-bottom: 1.5rem; padding-top: 3.5rem; }
+        .page-title { font-size: 32px; font-weight: 800; color: #1a202c; margin-bottom: 8px; }
+        .page-subtitle { font-size: 15px; color: #718096; }
+
+        .card { background: #fff; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #edf2f7; }
+        .hero-card { padding: 1.75rem; margin-bottom: 1.25rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: #F5EFE1; border: none; }
+        .eyebrow { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 999px; background: rgba(245,239,225,.12); border: 1px solid rgba(245,239,225,.16); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 14px; color: #F5EFE1; }
+        .hero-card h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin-bottom: 10px; color: #F5EFE1; }
+        .hero-card p { font-size: 15px; line-height: 1.8; color: rgba(245,239,225,.92); max-width: 760px; }
+
         .code-panel { margin-top: 1.25rem; background: rgba(255,255,255,.08); border: 1px solid rgba(245,239,225,.16); border-radius: 14px; padding: 1rem; }
         .code-label { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(245,239,225,.75); margin-bottom: 8px; }
         .code-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
         .code-value { font-size: 34px; font-weight: 800; letter-spacing: .12em; color: #F5EFE1; }
         .code-note { margin-top: 10px; font-size: 13px; color: rgba(245,239,225,.8); }
+
         .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
-        .btn { min-height: 44px; padding: 11px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
+        .btn { min-height: 44px; padding: 11px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; font-family: inherit; }
         .btn:hover { transform: translateY(-1px); }
+        .btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
         .btn-gold { background: #C9A227; color: #2B2118; }
+        .btn-gold:hover { box-shadow: 0 8px 18px rgba(201,162,39,.25); }
         .btn-light { background: rgba(245,239,225,.12); color: #F5EFE1; border-color: rgba(245,239,225,.2); }
-        .btn-outline { background: #fff; color: #2B2118; border-color: #D8CDB3; }
+        .btn-light:hover { background: rgba(245,239,225,.18); }
+
         .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; margin-bottom: 1rem; }
-        .mini h3 { font-size: 17px; color: #1a202c; margin-bottom: 6px; }
-        .mini p { font-size: 14px; color: #718096; line-height: 1.75; }
+        .mini { padding: 1.25rem; }
         .tag { display: inline-block; margin-bottom: 10px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #A9881D; }
-        .summary { background: #FBF7EE; border: 1px solid #EDE3CD; color: #5E5342; font-size: 14px; line-height: 1.75; }
+        .mini h3 { font-size: 18px; color: #1a202c; margin-bottom: 6px; }
+        .mini p { font-size: 14px; color: #718096; line-height: 1.75; }
+
+        .summary { padding: 1rem 1.25rem; background: #FBF7EE; border: 1px solid #EDE3CD; color: #5E5342; font-size: 14px; line-height: 1.75; }
         .summary strong { color: #2B2118; }
+
         @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
         @media (max-width: 768px) {
-            .menu-toggle { display: flex; }
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .content-wrapper { margin-left: 0; width: 100%; }
-            .container { padding: 5rem 1rem 1rem; }
+            .container { padding: 1rem; }
+            .page-header { padding-top: 4rem; }
             .page-title { font-size: 26px; }
             .code-value { font-size: 30px; }
             .btn { width: 100%; }
             .code-row { align-items: stretch; }
         }
+        @media (min-width: 1025px) {
+            .menu-toggle { display: none; }
+            .sidebar { transform: translateX(0); }
+            .content-wrapper { margin-left: 280px; }
+            .page-header { padding-top: 0; }
+        }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
     </style>
 </head>
 <body>
-    <button class="menu-toggle" id="menuToggle" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
-    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
+    <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Abrir menú">☰</button>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
@@ -94,6 +113,7 @@
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
         </div>
+
         <nav class="sidebar-nav">
             <div class="nav-section">
                 <div class="nav-section-title">Principal</div>
@@ -107,6 +127,7 @@
                 <a href="alimentos.html" class="nav-item"><span class="nav-icon"></span><span>Alimentos</span></a>
                 <a href="referidos.html" class="nav-item active"><span class="nav-icon"></span><span>Referidos</span></a>
             </div>
+
             <div class="nav-section" id="adminSection" style="display: none;">
                 <div class="nav-section-title">Administración</div>
                 <a href="administrador.html" class="nav-item"><span class="nav-icon"></span><span>Gestión de Meseros</span></a>
@@ -114,11 +135,13 @@
                 <a href="historial-liquidaciones.html" class="nav-item"><span class="nav-icon"></span><span>Hist. Liquidaciones</span></a>
                 <a href="solicitudes.html" class="nav-item"><span class="nav-icon"></span><span>Solicitudes</span></a>
             </div>
+
             <div class="nav-section">
                 <div class="nav-section-title">Sistema</div>
                 <a href="#" class="nav-item" onclick="abrirConfiguracion(); return false;"><span class="nav-icon"></span><span>Configuración</span></a>
             </div>
         </nav>
+
         <div class="sidebar-footer">
             <div class="user-info">
                 <div class="user-avatar-sidebar" id="sidebarUserAvatar">U</div>
@@ -130,14 +153,14 @@
         </div>
     </aside>
 
-    <div class="content-wrapper">
+    <div class="content-wrapper" id="contentWrapper">
         <div class="container">
             <div class="page-header">
                 <h1 class="page-title">Referidos</h1>
                 <p class="page-subtitle">Comparte JC-RT con otros negocios y gana beneficios cuando se activen.</p>
             </div>
 
-            <section class="card hero">
+            <section class="card hero-card">
                 <div class="eyebrow">REFIERE Y GANA</div>
                 <h2>Invita a un negocio y ganen juntos</h2>
                 <p>Comparte tu código. Cuando tu invitado cree su cuenta y sea aprobada, tú ganas <strong>1 mes gratis</strong> y tu invitado recibe <strong>25% de descuento</strong> en su primer mes.</p>
@@ -182,6 +205,13 @@
         window.addEventListener('DOMContentLoaded', async () => {
             const token = localStorage.getItem('token');
             if (!token) { window.location.href = 'index.html'; return; }
+            try {
+                const u = JSON.parse(localStorage.getItem('usuario') || 'null');
+                if (u && (u.esDemo === true || u.email === 'demo@jcrt.demo')) {
+                    window.location.replace('administrador.html');
+                    return;
+                }
+            } catch (e) {}
 
             try {
                 const response = await fetch(`${API_URL}/auth/me`, { headers: { 'Authorization': `Bearer ${token}` } });
@@ -286,13 +316,18 @@
             }
         }
 
-        function toggleMenu() {
+        function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlay');
             sidebar.classList.toggle('active');
             overlay.classList.toggle('active');
         }
-        window.toggleMenu = toggleMenu;
+        window.toggleSidebar = toggleSidebar;
+
+        function abrirConfiguracion() {
+            window.location.href = 'ajustes.html';
+        }
+        window.abrirConfiguracion = abrirConfiguracion;
 
         function logout() {
             localStorage.removeItem('token');
@@ -302,5 +337,6 @@
         }
         window.logout = logout;
     </script>
+    <script src="/floating-actions.js" defer></script>
 </body>
 </html>

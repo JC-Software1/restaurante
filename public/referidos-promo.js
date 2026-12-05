@@ -6,6 +6,11 @@
     try { return JSON.parse(localStorage.getItem('usuario') || 'null'); } catch (e) { return null; }
   }
 
+  function isDemoUser() {
+    const u = getStoredUser();
+    return !!(u && (u.esDemo === true || u.email === 'demo@jcrt.demo'));
+  }
+
   function getCode() {
     const u = getStoredUser();
     return (u && (u.codigoReferido || u.codigo_referido || u.codigo)) ? String(u.codigoReferido || u.codigo_referido || u.codigo).toUpperCase() : '';
@@ -136,6 +141,7 @@
 
   async function init() {
     removeFlag();
+    if (isDemoUser()) return;
     let code = getCode();
 
     // Si no hay código en localStorage, intentar obtenerlo del perfil

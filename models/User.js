@@ -129,6 +129,14 @@ const userSchema = new mongoose.Schema({
     min: 0,
     max: 100
   },
+  esDemo: {
+    type: Boolean,
+    default: false
+  },
+  demoLastResetAt: {
+    type: Date,
+    default: null
+  },
   
   // CONFIGURACIÓN MATIAS API
   matiasConfig: {
@@ -165,6 +173,10 @@ userSchema.index({ codigoReferido: 1 }, { unique: true, sparse: true });
 userSchema.index({ referidoPorCodigo: 1 });
 
 userSchema.pre('validate', async function (next) {
+  if (this.esDemo) {
+    this.codigoReferido = undefined;
+    return next();
+  }
   if (this.codigoReferido) return next();
 
   try {
@@ -221,7 +233,8 @@ userSchema.methods.obtenerDatosPublicos = function () {
     activo: this.activo,
     nombreRestaurante: this.nombreRestaurante,
     sede: this.sede,
-    codigoReferido: this.codigoReferido || null,
+    codigoReferido: this.esDemo ? null : (this.codigoReferido || null),
+    esDemo: !!this.esDemo,
     createdAt: this.createdAt,
     bloqueado: this.bloqueado,
     motivoBloqueo: this.motivoBloqueo,
