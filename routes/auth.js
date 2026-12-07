@@ -434,30 +434,6 @@ router.get('/validar-codigo-referido/:codigo', async (req, res) => {
 });
 const DEMO_EMAIL = 'demo@jcrt.demo';
 const DEMO_PASSWORD = 'DemoJCRT2026!';
-const DEMO_RESET_DAYS = 7;
-
-async function purgarDatosUsuarioDemo(userId) {
-  const modelos = [
-    { name: '../models/order', campo: 'userId' },
-    { name: '../models/Product', campo: 'userId' },
-    { name: '../models/Alimento', campo: 'userId' },
-    { name: '../models/Expense', campo: 'userId' },
-    { name: '../models/liquidacion', campo: 'userId' },
-    { name: '../models/Mesa', campo: 'userId' },
-    { name: '../models/ImpresoraConfig', campo: 'userId' },
-    { name: '../models/AdminMesero', campo: 'adminId' }
-  ];
-
-  for (const m of modelos) {
-    try {
-      const Model = require(m.name);
-      await Model.deleteMany({ [m.campo]: userId });
-    } catch (e) {
-      // Si un modelo no existe o falla, no bloquear la demo
-      console.warn(`No se pudo limpiar ${m.name} para demo:`, e.message);
-    }
-  }
-}
 
 async function asegurarUsuarioDemo() {
   let demo = await User.findOne({ email: DEMO_EMAIL }).select('+password');
@@ -477,18 +453,15 @@ async function asegurarUsuarioDemo() {
       fechaPago: new Date('2099-12-31T00:00:00.000Z'),
       nitRestaurante: 'DEMO',
       whatsapp: '3000000000',
-      esDemo: true
+      esDemo: true,
+      demoLastResetAt: ahora
     });
-    demo.demoLastResetAt = ahora;
     demo.codigoReferido = undefined;
     await demo.save();
     return demo;
   }
 
-  const ultima = demo.demoLastResetAt ? new Date(demo.demoLastResetAt) : null;
-  const debeResetear = !ultima || ((ahora - ultima) >= DEMO_RESET_DAYS * 24 * 60 * 60 * 1000);
-
-  // Asegurar estado correcto de la demo
+  // Asegurar estado correcto de la demo (sin borrar sus datos)
   demo.nombre = 'Cuenta Demo';
   demo.nombreRestaurante = 'Restaurante Demo JC-RT';
   demo.sede = 'Demo';
@@ -502,11 +475,7 @@ async function asegurarUsuarioDemo() {
   demo.referidoPorCodigo = '';
   demo.descuentoPrimerMesPorcentaje = 0;
   demo.esDemo = true;
-
-  if (debeResetear) {
-    await purgarDatosUsuarioDemo(demo._id);
-    demo.demoLastResetAt = ahora;
-  }
+  if (!demo.demoLastResetAt) demo.demoLastResetAt = ahora;
 
   // Garantizar password conocida
   demo.password = DEMO_PASSWORD;
