@@ -2280,8 +2280,8 @@
             const mesaFilter = document.getElementById('filterMesa').value.trim();
             const estado = document.getElementById('filterEstado').value;
 
-            // Para la cocina, si cargamos "activos", usamos un límite mayor para asegurar notas completas
-            const limit = (reset && (estado === 'activos' || !estado)) ? 100 : 30;
+            // Paginación de 20 en 20 para evitar saturar al mostrar todos los pedidos
+            const limit = 20;
 
             let url = `${API_URL}/orders?userId=${currentUser._id}&page=${currentPage}&limit=${limit}`;
             if (search) url += `&search=${encodeURIComponent(search)}`;
@@ -2297,7 +2297,7 @@
 
                 if (data.success) {
                     const newOrders = data.data;
-                    hasMoreOrders = newOrders.length === 30;
+                    hasMoreOrders = newOrders.length === limit;
 
                     if (reset) {
                         allLoadedOrders = newOrders;
@@ -3346,7 +3346,8 @@
 
             platoSeleccionado = null; // ✅ NUEVO
 
-            applyFilters();
+            // Recargar desde página 1 para mostrar todos paginados de 20 en 20
+            loadOrders(true);
 
             const notification = document.createElement('div');
             notification.textContent = '✅ Filtros restablecidos';

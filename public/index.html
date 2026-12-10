@@ -474,6 +474,83 @@
                 max-width: 480px;
             }
         }
+        /* Onboarding demo (index) */
+        .demo-onboarding-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            pointer-events: auto;
+        }
+        .demo-onboarding-overlay.hidden { display: none; }
+        .demo-onboarding-overlay::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(23, 20, 16, 0.72);
+        }
+        .demo-onboarding-spotlight {
+            position: fixed;
+            border-radius: 16px;
+            box-shadow: 0 0 0 9999px rgba(23, 20, 16, 0.72), 0 0 0 3px #C9A227, 0 0 24px rgba(201,162,39,0.55);
+            background: transparent;
+            pointer-events: none;
+            transition: all .2s ease;
+        }
+        .demo-onboarding-card {
+            position: fixed;
+            max-width: 320px;
+            width: calc(100vw - 32px);
+            background: #FBF7EE;
+            color: #2B2118;
+            border: 1px solid rgba(201,162,39,0.45);
+            border-radius: 16px;
+            padding: 16px 16px 14px;
+            box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+            z-index: 2;
+            font-family: 'Sora', sans-serif;
+        }
+        .demo-onboarding-badge {
+            display: inline-block;
+            background: rgba(24,58,55,0.1);
+            color: #183A37;
+            border: 1px solid rgba(24,58,55,0.18);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .3px;
+            margin-bottom: 10px;
+        }
+        .demo-onboarding-text {
+            margin: 0 0 14px;
+            font-size: 14px;
+            line-height: 1.55;
+            color: #3f372d;
+            font-weight: 500;
+        }
+        .demo-onboarding-btn {
+            appearance: none;
+            border: none;
+            background: #183A37;
+            color: #F5EFE1;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 8px 18px rgba(24,58,55,0.22);
+        }
+        .demo-onboarding-btn:hover { filter: brightness(1.05); }
+        #demoLoginBtn.demo-onboarding-target {
+            position: relative;
+            z-index: 10000;
+            box-shadow: 0 0 0 3px #C9A227, 0 10px 28px rgba(0,0,0,0.25) !important;
+        }
+        @media (max-width: 480px) {
+            .demo-onboarding-card { max-width: 300px; padding: 14px; }
+            .demo-onboarding-text { font-size: 13px; }
+        }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
@@ -565,6 +642,15 @@
                     </svg>
                     Probar JC-RT
                 </button>
+
+                <div id="demoOnboardingOverlay" class="demo-onboarding-overlay hidden" aria-hidden="true">
+                    <div id="demoOnboardingSpotlight" class="demo-onboarding-spotlight"></div>
+                    <div id="demoOnboardingCard" class="demo-onboarding-card" role="dialog" aria-modal="true" aria-label="Prueba JC-RT">
+                        <div class="demo-onboarding-badge">Nuevo en JC-RT</div>
+                        <p class="demo-onboarding-text">Si eres nuevo y quieres probar cómo funciona nuestro programa, da click acá.</p>
+                        <button type="button" id="demoOnboardingOk" class="demo-onboarding-btn">Entendido</button>
+                    </div>
+                </div>
             </form>
 
             <div class="divider">
@@ -749,6 +835,68 @@
                 setLoading(false);
             }
         });
+
+        // Onboarding: resaltar botón demo para usuarios nuevos (solo 1 vez por dispositivo)
+        (function () {
+            const KEY = 'jc_demo_onboarding_seen_v1';
+            const overlay = document.getElementById('demoOnboardingOverlay');
+            const spotlight = document.getElementById('demoOnboardingSpotlight');
+            const card = document.getElementById('demoOnboardingCard');
+            const btnDemo = document.getElementById('demoLoginBtn');
+            const btnOk = document.getElementById('demoOnboardingOk');
+            if (!overlay || !spotlight || !card || !btnDemo || !btnOk) return;
+            if (localStorage.getItem(KEY) === '1') return;
+
+            function posicionar() {
+                const r = btnDemo.getBoundingClientRect();
+                const pad = 8;
+                spotlight.style.left = Math.max(8, r.left - pad) + 'px';
+                spotlight.style.top = Math.max(8, r.top - pad) + 'px';
+                spotlight.style.width = (r.width + pad * 2) + 'px';
+                spotlight.style.height = (r.height + pad * 2) + 'px';
+
+                const cardW = Math.min(320, window.innerWidth - 32);
+                let left = r.left + (r.width / 2) - (cardW / 2);
+                left = Math.max(16, Math.min(left, window.innerWidth - cardW - 16));
+                let top = r.top - 175;
+                if (top < 16) top = r.bottom + 18;
+                if (top + 160 > window.innerHeight) top = Math.max(16, window.innerHeight - 176);
+                card.style.width = cardW + 'px';
+                card.style.left = left + 'px';
+                card.style.top = top + 'px';
+            }
+
+            function cerrar() {
+                localStorage.setItem(KEY, '1');
+                overlay.classList.add('hidden');
+                btnDemo.classList.remove('demo-onboarding-target');
+                window.removeEventListener('resize', posicionar);
+                window.removeEventListener('scroll', posicionar, true);
+            }
+
+            function abrir() {
+                overlay.classList.remove('hidden');
+                overlay.setAttribute('aria-hidden', 'false');
+                btnDemo.classList.add('demo-onboarding-target');
+                posicionar();
+                requestAnimationFrame(posicionar);
+                setTimeout(posicionar, 120);
+                window.addEventListener('resize', posicionar);
+                window.addEventListener('scroll', posicionar, true);
+            }
+
+            btnOk.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                cerrar();
+            });
+            overlay.addEventListener('click', function (e) {
+                if (e.target === overlay) { e.preventDefault(); e.stopPropagation(); }
+            });
+
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', abrir);
+            else abrir();
+        })();
 
         // Demo JC-RT
         const demoLoginBtn = document.getElementById('demoLoginBtn');

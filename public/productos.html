@@ -790,6 +790,10 @@
         let currentUser = null;
         let allCategories = [];
         let allProducts = [];
+        let productosFiltrados = [];
+        let productosRenderCount = 0;
+        const PRODUCTOS_PAGE_SIZE = 20;
+        let productosScrollBound = false;
 
         // CARGA INICIAL
         window.addEventListener('DOMContentLoaded', async () => {
@@ -897,22 +901,8 @@
             }
         }
 
-        // MOSTRAR PRODUCTOS
-        function displayProducts(products) {
-            const grid = document.getElementById('productsGrid');
-
-            if (products.length === 0) {
-                grid.innerHTML = `
-            <div style="text-align: center; padding: 2rem; color: #718096;">
-                <p style="font-size: 3rem; margin-bottom: 1rem;">📦</p>
-                <p style="font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem;">No hay productos</p>
-                <p>Comienza agregando tu primer producto</p>
-            </div>
-        `;
-                return;
-            }
-
-            grid.innerHTML = products.map(product => `
+        function renderProductCard(product) {
+            return `
         <div class="product-card">
             ${product.imagen ?
                     `<img src="${product.imagen}" alt="${product.nombre}" class="product-image">` :
@@ -934,8 +924,83 @@
                 </button>
                 <button onclick="deleteProduct('${product._id}', '${product.nombre}')" style="flex: 1; min-width: 80px; padding: 8px 12px; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">🗑️ Eliminar</button>
             </div>
-        </div>
-    `).join('');
+        </div>`;
+        }
+
+        function renderProductosPage(reset = false) {
+            const grid = document.getElementById('productsGrid');
+            if (!grid) return;
+
+            if (!productosFiltrados.length) {
+                grid.innerHTML = `
+            <div style="text-align: center; padding: 2rem; color: #718096;">
+                <p style="font-size: 3rem; margin-bottom: 1rem;">📦</p>
+                <p style="font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem;">No hay productos</p>
+                <p>Comienza agregando tu primer producto</p>
+            </div>`;
+                const info = document.getElementById('productsCountInfo');
+                if (info) info.textContent = '0 platos';
+                const loading = document.getElementById('productsLoadingMore');
+                if (loading) loading.style.display = 'none';
+                productosRenderCount = 0;
+                return;
+            }
+
+            if (reset) productosRenderCount = 0;
+            const nextCount = Math.min(productosRenderCount + PRODUCTOS_PAGE_SIZE, productosFiltrados.length);
+            const slice = productosFiltrados.slice(productosRenderCount, nextCount);
+            const html = slice.map(renderProductCard).join('');
+
+            if (reset) grid.innerHTML = html;
+            else grid.insertAdjacentHTML('beforeend', html);
+
+            productosRenderCount = nextCount;
+
+            let sentinel = document.getElementById('productsScrollSentinel');
+            if (!sentinel) {
+                sentinel = document.createElement('div');
+                sentinel.id = 'productsScrollSentinel';
+                sentinel.style.height = '1px';
+                grid.parentElement.appendChild(sentinel);
+            }
+
+            let info = document.getElementById('productsCountInfo');
+            if (!info) {
+                info = document.createElement('div');
+                info.id = 'productsCountInfo';
+                info.style.cssText = 'text-align:center; padding: 10px 0 4px; color:#718096; font-size:0.9rem; font-weight:600;';
+                grid.parentElement.appendChild(info);
+            }
+            info.textContent = `Mostrando ${productosRenderCount} de ${productosFiltrados.length} platos`;
+
+            let loading = document.getElementById('productsLoadingMore');
+            if (!loading) {
+                loading = document.createElement('div');
+                loading.id = 'productsLoadingMore';
+                loading.style.cssText = 'display:none; text-align:center; padding: 10px 0 18px; color:#183A37; font-weight:600;';
+                loading.textContent = 'Cargando más platos...';
+                grid.parentElement.appendChild(loading);
+            }
+            loading.style.display = productosRenderCount < productosFiltrados.length ? 'block' : 'none';
+
+            if (!productosScrollBound) {
+                productosScrollBound = true;
+                window.addEventListener('scroll', () => {
+                    const loadingEl = document.getElementById('productsLoadingMore');
+                    if (!loadingEl || loadingEl.style.display === 'none') return;
+                    const pos = window.innerHeight + window.scrollY;
+                    const h = document.documentElement.scrollHeight;
+                    if (pos >= h - 250) {
+                        renderProductosPage(false);
+                    }
+                });
+            }
+        }
+
+        // MOSTRAR PRODUCTOS (paginado 20 en 20)
+        function displayProducts(products) {
+            productosFiltrados = Array.isArray(products) ? products : [];
+            renderProductosPage(true);
         }
 
         // PREVISUALIZACIÓN Y SUBIDA DE IMAGEN
