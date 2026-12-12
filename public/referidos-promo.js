@@ -125,7 +125,7 @@
 
   function buildWhatsappLink(code) {
     const link = `${window.location.origin}/register.html?ref=${encodeURIComponent(code || '')}`;
-    const msg = `Hola! Te recomiendo JC-RT para manejar tu negocio más fácil.\n\nRegístrate con mi código ${code} y recibe 25% de descuento en tu primer mes.\n\n${link}`;
+    const msg = `Hola! Te recomiendo CAJOMA para manejar tu negocio más fácil.\n\nRegístrate con mi código ${code} y recibe 25% de descuento en tu primer mes.\n\n${link}`;
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }
 
@@ -227,7 +227,7 @@
       <div class="ref-promo-card" role="dialog" aria-modal="true" aria-label="Refiere y gana">
         <div class="ref-promo-top">
           <button class="ref-promo-close" type="button" aria-label="Cerrar">×</button>
-          <div class="ref-promo-badge">Beneficio JC-RT</div>
+          <div class="ref-promo-badge">Beneficio CAJOMA</div>
           <h2 class="ref-promo-title">Refiere y gana</h2>
           <p class="ref-promo-sub">Comparte tu código. Cuando tu invitado sea aprobado, ganas <strong>1 mes gratis</strong> y él recibe <strong>25% de descuento</strong>.</p>
         </div>

@@ -4,18 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>JC-RT - Sistema de Gestión</title>
+    <title>CAJOMA - Sistema de Gestión</title>
 
     <!-- PWA -->
     <meta name="theme-color" content="#183A37">
-    <link rel="icon" type="image/png" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/image.png">
-    <meta property="og:title" content="JC-RT">
-    <meta property="og:description" content="Gestiona tu negocio con JC-RT">
-    <meta property="og:image" content="/image.png">
+    <link rel="apple-touch-icon" href="/logo.svg">
+    <meta property="og:title" content="CAJOMA">
+    <meta property="og:description" content="Gestiona tu negocio con CAJOMA">
+    <meta property="og:image" content="/logo.svg">
     <meta property="og:type" content="website">
 
 <script src="/performance-mode.js" defer></script>
@@ -553,6 +553,9 @@
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -640,13 +643,13 @@
                         <circle cx="12" cy="12" r="10"></circle>
                         <polygon points="10 8 16 12 10 16 10 8"></polygon>
                     </svg>
-                    Probar JC-RT
+                    Probar CAJOMA
                 </button>
 
                 <div id="demoOnboardingOverlay" class="demo-onboarding-overlay hidden" aria-hidden="true">
                     <div id="demoOnboardingSpotlight" class="demo-onboarding-spotlight"></div>
-                    <div id="demoOnboardingCard" class="demo-onboarding-card" role="dialog" aria-modal="true" aria-label="Prueba JC-RT">
-                        <div class="demo-onboarding-badge">Nuevo en JC-RT</div>
+                    <div id="demoOnboardingCard" class="demo-onboarding-card" role="dialog" aria-modal="true" aria-label="Prueba CAJOMA">
+                        <div class="demo-onboarding-badge">Nuevo en CAJOMA</div>
                         <p class="demo-onboarding-text">Si eres nuevo y quieres probar cómo funciona nuestro programa, da click acá.</p>
                         <button type="button" id="demoOnboardingOk" class="demo-onboarding-btn">Entendido</button>
                     </div>
@@ -740,7 +743,7 @@
                     html: `
                         ${mensajeLimpio}
                         <br><br>
-                        <a href="https://wa.me/${phoneNumber}?text=${whatsappMessage}" 
+                        <a href="https://wa.me/${phoneNumber}?text=${whatsappMessage}"
                            style="display: inline-block; background: #25d366; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;"
                            target="_blank">
                             Contactar por WhatsApp
@@ -898,7 +901,7 @@
             else abrir();
         })();
 
-        // Demo JC-RT
+        // Demo CAJOMA
         const demoLoginBtn = document.getElementById('demoLoginBtn');
         if (demoLoginBtn) {
             demoLoginBtn.addEventListener('click', async () => {
@@ -912,7 +915,7 @@
                     if (data.success) {
                         localStorage.setItem('token', data.token);
                         localStorage.setItem('usuario', JSON.stringify(data.usuario));
-                        showAlert('Entrando a la demo de JC-RT...', 'success');
+                        showAlert('Entrando a la demo de CAJOMA...', 'success');
                         setTimeout(() => {
                             window.location.href = 'administrador.html';
                         }, 600);

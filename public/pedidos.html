@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Pedidos</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <style>
         * {
             margin: 0;
@@ -2561,6 +2561,12 @@
                 display: none !important;
             }
         }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
 
 
@@ -2578,6 +2584,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -2590,11 +2599,11 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="productos.html" class="sidebar-brand">
-                <div class="brand-icon">🍽️</div>
+                        <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>JC-RT</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
@@ -3304,12 +3313,12 @@
                 const estiloAdvertencia = tieneAlimentosAgotados && p.disponible ? 'border-left: 3px solid #f59e0b;' : '';
 
                 return `
-            <div class="product-item ${!p.disponible ? 'product-agotado' : ''}" 
+            <div class="product-item ${!p.disponible ? 'product-agotado' : ''}"
                  onclick="${!p.disponible ? `mostrarAgotado(this)` : `addProduct('${p._id}')`}"
                  style="${estiloAgotado} ${estiloAdvertencia}">
                 <div class="product-info">
                     <h4>
-                        ${p.nombre} 
+                        ${p.nombre}
                         ${!p.disponible ? '<span style="color: #e53e3e; font-size: 12px; font-weight: 700;">● AGOTADO</span>' : ''}
                         ${tieneAlimentosAgotados && p.disponible ? '<span style="color: #f59e0b; font-size: 11px; font-weight: 700;">⚠️ Alimento agotado</span>' : ''}
                     </h4>
@@ -3418,10 +3427,10 @@
                         <h4>${item.producto.nombre}</h4>
                         <div class="quantity-controls">
                             <button type="button" class="qty-btn" onclick="changeQuantity(${index}, -1)">-</button>
-                            <input 
-                                type="number" 
+                            <input
+                                type="number"
                                 min="1"
-                                value="${item.cantidad}" 
+                                value="${item.cantidad}"
                                 onchange="setQuantity(${index}, this.value)"
                                 onclick="this.select()"
                                 style="width: 60px; text-align: center; font-weight: 600; font-size: 14px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px;"
@@ -3432,12 +3441,12 @@
                     </div>
                     <button type="button" class="btn-remove" onclick="removeItem(${index})">Eliminar</button>
                 </div>
-                
+
                 <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center;">
                     <div style="flex: 1;">
-                        <input type="text" 
-                            placeholder="📝 Nota para este plato (ej: sin cebolla, bien asado...)" 
-                            value="${item.nota || ''}" 
+                        <input type="text"
+                            placeholder="📝 Nota para este plato (ej: sin cebolla, bien asado...)"
+                            value="${item.nota || ''}"
                             oninput="setItemNote(${index}, this.value, 'default')"
                             style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 13px; background: #FFFAF0;"
                         >
@@ -3542,8 +3551,8 @@
                 }
                 return `
                                 <div class="alimento-row">
-                                    <input type="checkbox" class="alimento-checkbox" 
-                                        data-alimento-id="${alimento._id}" 
+                                    <input type="checkbox" class="alimento-checkbox"
+                                        data-alimento-id="${alimento._id}"
                                         data-alimento-nombre="${alimento.nombre}"
                                         ${!isExcluded ? 'checked' : ''}
                                     >
@@ -3552,10 +3561,10 @@
                                         <div class="alimento-detalle">Bas: ${cantidadReq} x unidad</div>
                                     </div>
                                     <span class="alimento-stock-badge ${stockClass}">${stockLabel}</span>
-                                    
+
                                     <div class="alimento-ajuste">
                                         <button type="button" class="adj-btn minus" onclick="cambiarAjusteAlimento(this, -1)">-</button>
-                                        <input type="number" class="alimento-input-ajuste" 
+                                        <input type="number" class="alimento-input-ajuste"
                                             data-alimento-id="${alimento._id}"
                                             data-alimento-nombre="${alimento.nombre}"
                                             value="${adjustmentsMap.get(alimento._id) || 0}"
@@ -4242,7 +4251,7 @@
             await obtenerDatosPedidoParaImprimir(currentOrderIdForPayment);
 
             // Verificar si hay impresora Bluetooth (local o compartida)
-            const hasPrinter = typeof BluetoothPrinter !== 'undefined' && 
+            const hasPrinter = typeof BluetoothPrinter !== 'undefined' &&
                 (BluetoothPrinter.isConnected() || BluetoothPrinter.isAnyRestaurantPrinterConnected());
 
             if (hasPrinter && pedidoParaImprimir) {
@@ -4344,7 +4353,7 @@
                 document.getElementById('impresionMensaje').textContent = 'Validando con DIAN y MATIAS API...';
                 const acciones = document.getElementById('impresionAcciones');
                 if (acciones) acciones.style.display = 'none';
-                
+
                 const token = localStorage.getItem('token');
                 if (!token) throw new Error('No hay sesión activa');
 
@@ -4367,7 +4376,7 @@
                 if (data.success) {
                     document.getElementById('impresionSpinner').textContent = '✅';
                     document.getElementById('impresionTitulo').textContent = data.alreadyEmitted ? 'Factura Ya Emitida' : '¡Factura Electrónica Emitida!';
-                    
+
                     let msg = data.alreadyEmitted
                         ? `Esta orden ya contaba con la factura <strong>${data.numero || ''}</strong> validada.`
                         : `Factura <strong>${data.numero || ''}</strong> emitida y validada con éxito.`;
@@ -4846,10 +4855,10 @@
                         if (!isFirstLoadPedidos) {
                             const prevIds = new Set((window.previousOrders || []).map(o => o._id));
                             const actuallyNewOrders = newOrders.filter(o => !prevIds.has(o._id));
-                            
+
                             if (actuallyNewOrders.length > 0) {
                                 playNotificationSoundPedidos();
-                                
+
                                 actuallyNewOrders.forEach(newOrder => {
                                     if (newOrder.source === 'mandao') {
                                         mostrarNotificacionExito('🚲 ¡TIENES UN MANDAO!');
@@ -4857,7 +4866,7 @@
                                     } else {
                                         mostrarNotificacionExito('🔔 Nuevo pedido recibido');
                                     }
-                                    
+
                                     // AUTO IMPRIMIR (Impresora Bluetooth conectada a la tablet)
                                     if (typeof imprimirComanda === 'function') {
                                         console.log('🖨️ Auto-imprimiendo nuevo pedido remoto:', newOrder._id);
@@ -4964,7 +4973,7 @@
             <p style="font-size: 14px; color: #718096; text-align: center; margin-bottom: 1.5rem;">
                 ¿Cuántas unidades quieres marcar como <strong>${siguienteEstado}</strong>?
             </p>
-            
+
             <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 1.5rem;">
                 <button onclick="ajustarCantidadModal(-1)" style="width: 50px; height: 50px; background: #e2e8f0; border: none; border-radius: 10px; font-size: 24px; cursor: pointer; font-weight: 700; color: #2d3748;">
                     -
@@ -4977,7 +4986,7 @@
                     +
                 </button>
             </div>
-            
+
             <div style="display: grid; gap: 0.75rem;">
                 <button onclick="confirmarCambioEstadoProducto('${siguienteEstado}')" style="padding: 1rem; background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;">
                     ✅ Confirmar
@@ -5251,10 +5260,10 @@
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <button type="button" onclick="cambiarCantidadEdicion(${index}, -1)" style="width: 28px; height: 28px; border: 1px solid #e2e8f0; background: white; border-radius: 6px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;">-</button>
-                            <input 
-                                type="number" 
+                            <input
+                                type="number"
                                 min="1"
-                                value="${item.cantidad}" 
+                                value="${item.cantidad}"
                                 onchange="setCantidadEdicion(${index}, this.value)"
                                 onclick="this.select()"
                                 style="width: 60px; text-align: center; font-weight: 600; font-size: 14px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px;"
@@ -5265,9 +5274,9 @@
                         </div>
                     </div>
                     <div style="margin-top: 8px;">
-                        <input type="text" 
-                            placeholder="Notas para este plato..." 
-                            value="${item.nota || ''}" 
+                        <input type="text"
+                            placeholder="Notas para este plato..."
+                            value="${item.nota || ''}"
                             oninput="setItemNoteEdicion(${index}, this.value)"
                             style="width: 100%; padding: 6px 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 12px; background: #FFFAF0;"
                         >
@@ -5385,14 +5394,14 @@
                 const categoriaEscapada = p.categoria.replace(/'/g, "\\'").replace(/"/g, '\\"');
 
                 return `
-            <div onclick="${isAgotado ? 'mostrarAgotadoEdicion(this)' : `agregarProductoEdicion('${p._id}', '${nombreEscapado}', ${p.precio}, '${categoriaEscapada}')`}" 
+            <div onclick="${isAgotado ? 'mostrarAgotadoEdicion(this)' : `agregarProductoEdicion('${p._id}', '${nombreEscapado}', ${p.precio}, '${categoriaEscapada}')`}"
                  class="${isAgotado ? 'product-agotado-edit' : ''}"
-                 style="padding: 12px; border-bottom: 1px solid #e2e8f0; cursor: ${isAgotado ? 'not-allowed' : 'pointer'}; transition: background 0.2s; display: flex; justify-content: space-between; align-items: center; ${isAgotado ? 'opacity: 0.6; background: #f7fafc;' : ''}" 
-                 onmouseover="if(!this.classList.contains('product-agotado-edit')) this.style.background='white'" 
+                 style="padding: 12px; border-bottom: 1px solid #e2e8f0; cursor: ${isAgotado ? 'not-allowed' : 'pointer'}; transition: background 0.2s; display: flex; justify-content: space-between; align-items: center; ${isAgotado ? 'opacity: 0.6; background: #f7fafc;' : ''}"
+                 onmouseover="if(!this.classList.contains('product-agotado-edit')) this.style.background='white'"
                  onmouseout="if(!this.classList.contains('product-agotado-edit')) this.style.background='transparent'">
                 <div style="flex: 1;">
                     <div style="font-size: 14px; font-weight: 600; color: #2d3748;">
-                        ${p.nombre} 
+                        ${p.nombre}
                         ${isAgotado ? '<span style="color: #e53e3e; font-size: 11px; font-weight: 700; margin-left: 6px;">● AGOTADO</span>' : ''}
                     </div>
                     <div style="font-size: 12px; color: #718096;">${p.categoria}</div>
@@ -5482,9 +5491,9 @@
                         const precio = p.precio;
 
                         return `
-                    <div onclick="agregarProductoEdicion('${id}', '${nombre}', ${precio}, '${categoria}')" 
-                         style="padding: 12px; border-bottom: 1px solid #e2e8f0; cursor: pointer; transition: background 0.2s; display: flex; justify-content: space-between; align-items: center;" 
-                         onmouseover="this.style.background='white'" 
+                    <div onclick="agregarProductoEdicion('${id}', '${nombre}', ${precio}, '${categoria}')"
+                         style="padding: 12px; border-bottom: 1px solid #e2e8f0; cursor: pointer; transition: background 0.2s; display: flex; justify-content: space-between; align-items: center;"
+                         onmouseover="this.style.background='white'"
                          onmouseout="this.style.background='transparent'">
                         <div>
                             <div style="font-size: 14px; font-weight: 600; color: #2d3748;">${p.nombre}</div>
@@ -6215,28 +6224,28 @@
                     <g class="table-surface">
                         <!-- Sombra de la mesa -->
                         <ellipse cx="52" cy="52" rx="28" ry="28" fill="rgba(0,0,0,0.1)"/>
-                        
+
                         <!-- Silla arriba -->
                         <rect x="38" y="8" width="24" height="14" rx="5" fill="${chairColor}" opacity="0.9"/>
                         <rect x="40" y="10" width="20" height="10" rx="4" fill="${chairLight}" opacity="0.5"/>
-                        
+
                         <!-- Silla abajo -->
                         <rect x="38" y="78" width="24" height="14" rx="5" fill="${chairColor}" opacity="0.9"/>
                         <rect x="40" y="80" width="20" height="10" rx="4" fill="${chairLight}" opacity="0.5"/>
-                        
+
                         <!-- Silla izquierda -->
                         <rect x="8" y="38" width="14" height="24" rx="5" fill="${chairColor}" opacity="0.9"/>
                         <rect x="10" y="40" width="10" height="20" rx="4" fill="${chairLight}" opacity="0.5"/>
-                        
+
                         <!-- Silla derecha -->
                         <rect x="78" y="38" width="14" height="24" rx="5" fill="${chairColor}" opacity="0.9"/>
                         <rect x="80" y="40" width="10" height="20" rx="4" fill="${chairLight}" opacity="0.5"/>
-                        
+
                         <!-- Mesa circular principal -->
                         <circle cx="50" cy="50" r="26" fill="${tableColor}"/>
                         <circle cx="50" cy="50" r="23" fill="${tableLight}" opacity="0.3"/>
                         <circle cx="50" cy="50" r="22" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
-                        
+
                         <!-- Reflejo de luz -->
                         <ellipse cx="43" cy="42" rx="10" ry="8" fill="rgba(255,255,255,0.12)" transform="rotate(-20,43,42)"/>
                     </g>
@@ -6504,7 +6513,7 @@
                 const truncProd = productos.length > 50 ? productos.substring(0, 50) + '...' : productos;
 
                 return `
-                <div style="background: ${estadoColors[p.estado]}12; border: 1px solid ${estadoColors[p.estado]}40; border-radius: 12px; padding: 14px; cursor: pointer; transition: all 0.2s; user-select: none; -webkit-user-select: none;" 
+                <div style="background: ${estadoColors[p.estado]}12; border: 1px solid ${estadoColors[p.estado]}40; border-radius: 12px; padding: 14px; cursor: pointer; transition: all 0.2s; user-select: none; -webkit-user-select: none;"
                      onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'"
                      onclick="editarPedidoExistente('${p._id}')">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -6654,7 +6663,7 @@
             list.innerHTML = products.map(p => {
                 const agotado = !p.disponible;
                 return `
-                <div style="padding: 10px; border-bottom: 1px solid #e2e8f0; cursor: ${agotado ? 'not-allowed' : 'pointer'}; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; ${agotado ? 'opacity: 0.5;' : ''}" 
+                <div style="padding: 10px; border-bottom: 1px solid #e2e8f0; cursor: ${agotado ? 'not-allowed' : 'pointer'}; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; ${agotado ? 'opacity: 0.5;' : ''}"
                      onclick="${agotado ? '' : `addProductMesa('${p._id}')`}" onmouseover="if(!${agotado}) this.style.background='white'" onmouseout="this.style.background='transparent'">
                     <div>
                         <div style="font-size: 13px; font-weight: 600; color: #2d3748;">${p.nombre}${agotado ? ' <span style="color:#e53e3e;font-size:10px;">AGOTADO</span>' : ''}</div>
@@ -6719,11 +6728,11 @@
                         </div>
                         <button type="button" onclick="removeMesaItem(${index})" style="background: #fc8181; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600;">✕</button>
                     </div>
-                    
+
                     <div style="display: flex; gap: 6px; align-items: center;">
-                        <input type="text" 
-                            placeholder="Nota para este plato..." 
-                            value="${item.nota || ''}" 
+                        <input type="text"
+                            placeholder="Nota para este plato..."
+                            value="${item.nota || ''}"
                             oninput="setItemNote(${index}, this.value, 'mesa')"
                             style="flex: 1; padding: 6px 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 12px; background: #FFFAF0;"
                         >
@@ -7104,7 +7113,7 @@
 // ==================== LÓGICA DE IMPRESIÓN DE COMANDA ====================
         async function imprimirComanda(orderData) {
             const orderId = orderData._id || orderData.id || orderData.pedidoId;
-            
+
             // Evitar duplicados: si ya imprimimos este pedido localmente, no imprimir de nuevo
             if (orderId && printedOrderIds.has(orderId)) {
                 console.log(`🖨️ Pedido ${orderId} ya impreso localmente, saltando duplicado`);
@@ -7188,7 +7197,7 @@
             }
 
             // VERIFICAR PREFERENCIA: Si usuario dijo "No usar impresora" (legacy), no mostrar
-            if (localStorage.getItem('jcrt-hide-no-printer-alert') === 'true') {
+            if (localStorage.getItem('cajoma-hide-no-printer-alert') === 'true') {
                 return;
             }
 
@@ -7256,7 +7265,7 @@
         }
 
         function disableNoPrinterAlert() {
-            localStorage.setItem('jcrt-hide-no-printer-alert', 'true');
+            localStorage.setItem('cajoma-hide-no-printer-alert', 'true');
             localStorage.setItem('noPrinterAlertEnabled', 'false'); // Sync with Ajustes
             const alert = document.getElementById('noPrinterAlertPedidos');
             if (alert) alert.remove();
@@ -7352,7 +7361,7 @@
                 document.getElementById('btPrinterFab').style.display = 'flex';
                 await BluetoothPrinter.tryAutoReconnect();
                 updateBtFabUI();
-                
+
                 // Verificar impresora al cargar la página (solo Android)
                 const isAndroid = /android/i.test(navigator.userAgent);
                 if (isAndroid) {

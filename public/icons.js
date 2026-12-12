@@ -1,5 +1,5 @@
 /* ============================================================
-   JC-RT Icon System - Iconos SVG dibujados (reemplaza emojis)
+   CAJOMA Icon System - Iconos SVG dibujados (reemplaza emojis)
    Inyecta iconos en el menú, títulos de página y botones clave.
    ============================================================ */
 (function () {

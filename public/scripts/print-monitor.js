@@ -1,5 +1,5 @@
 (function() {
-    console.log("🛠️ JC-RT Print Monitor PRO (Independent Mode) inicializado.");
+    console.log("🛠️ CAJOMA Print Monitor PRO (Independent Mode) inicializado.");
 
     // Estilos del Indicador
     const indicatorStyles = `

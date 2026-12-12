@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Referidos - JC-RT</title>
+    <title>Referidos - CAJOMA</title>
     <meta name="theme-color" content="#183A37">
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
-    <meta property="og:title" content="JC-RT">
-    <meta property="og:description" content="Gestiona tu negocio con JC-RT">
-    <meta property="og:image" content="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
+    <meta property="og:title" content="CAJOMA">
+    <meta property="og:description" content="Gestiona tu negocio con CAJOMA">
+    <meta property="og:image" content="/logo.svg">
     <meta property="og:type" content="website">
 
     <link rel="stylesheet" href="/theme.css">
@@ -120,7 +120,16 @@
             .mini { padding: 1.1rem; }
         }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
     <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Abrir menú">☰</button>
@@ -128,11 +137,11 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="productos.html" class="sidebar-brand">
-                <div class="brand-icon">🍽️</div>
+                        <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>JC-RT</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">⎋</button>
@@ -181,14 +190,14 @@
         <div class="container">
             <div class="page-header">
                 <div class="page-kicker">Programa de referidos</div>
-                <h1 class="page-title">Invita y gana con JC-RT</h1>
+                <h1 class="page-title">Invita y gana con CAJOMA</h1>
                 <p class="page-subtitle">Comparte tu código con otros negocios. Cuando su cuenta sea aprobada, tú ganas un mes gratis y ellos reciben 25% de descuento en su primer mes.</p>
             </div>
 
             <section class="panel hero">
                 <div class="eyebrow">REFIERE Y GANA</div>
                 <h2>Tu recomendación también te recompensa</h2>
-                <p>Un código simple, un beneficio real. Comparte JC-RT y haz crecer tu negocio mientras ayudas a otros.</p>
+                <p>Un código simple, un beneficio real. Comparte CAJOMA y haz crecer tu negocio mientras ayudas a otros.</p>
 
                 <div class="code-panel">
                     <div class="code-label">Tu código personal</div>
@@ -280,7 +289,7 @@
         }
 
         function construirMensaje(codigo) {
-            return `Hola! Te recomiendo JC-RT para manejar tu negocio más fácil (pedidos, caja y control del día a día).\n\nRegístrate con mi código ${codigo} y recibe 25% de descuento en tu primer mes.\n\nEnlace de registro: ${construirEnlaceRegistro(codigo)}`;
+            return `Hola! Te recomiendo CAJOMA para manejar tu negocio más fácil (pedidos, caja y control del día a día).\n\nRegístrate con mi código ${codigo} y recibe 25% de descuento en tu primer mes.\n\nEnlace de registro: ${construirEnlaceRegistro(codigo)}`;
         }
 
         function renderCodigo() {

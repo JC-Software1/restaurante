@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reportes y Estadísticas</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <style>
         * {
             margin: 0;
@@ -1281,6 +1281,12 @@
             font-style: italic;
             color: #a0aec0;
         }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
@@ -1289,6 +1295,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -1298,11 +1307,11 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="productos.html" class="sidebar-brand">
-                <div class="brand-icon">🍽️</div>
+                        <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>JC-RT</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
@@ -1619,7 +1628,7 @@
         let observerTabla = null;
         let allProducts = [];
         let currentPeriod = 'hoy';
-        
+
         // Chart instances
         let salesChart = null;
         let categoryChart = null;
@@ -1651,7 +1660,7 @@
                 }
                 const data = await response.json();
                 currentUser = data.data;
-                
+
                 if (data.data) {
                     localStorage.setItem('usuario', JSON.stringify(data.data));
                 }
@@ -2183,7 +2192,7 @@
                     datasets: [{
                         data,
                         backgroundColor: [
-                            '#183A37', '#48bb78', '#ed8936', '#C9A227', '#f56565', 
+                            '#183A37', '#48bb78', '#ed8936', '#C9A227', '#f56565',
                             '#C9A227', '#ecc94b', '#38b2ac', '#a0aec0'
                         ],
                         borderWidth: 0
@@ -2274,7 +2283,7 @@
                 <span class="status-badge status-${order.estado}">${order.estado === 'entregado' ? 'pagado' : order.estado}</span>
 
             </div>
-            
+
             <div class="order-card-body">
                 <div class="order-info-row">
                     ${order.metodoPago ? `
@@ -2294,7 +2303,7 @@
                         <div class="order-info-value">${order.items ? order.items.length : 0} items</div>
                     </div>
                 </div>
-                
+
                 <div class="order-items-list">
                     <div class="order-items-title">🍽️ Detalle del Pedido:</div>
                     ${order.items ? order.items.map(item => {
@@ -2327,7 +2336,7 @@
                         `;
             }).join('') : '<p>Sin items</p>'}
                 </div>
-                
+
                 ${order.notas ? `
                     <div style="margin-top: 1rem; padding: 0.75rem; background: #FFF3CD; border-left: 3px solid #ffc107; border-radius: 4px;">
                         <strong style="font-size: 12px; color: #856404;">📝 Notas:</strong>
@@ -2335,7 +2344,7 @@
                     </div>
                 ` : ''}
             </div>
-            
+
             <div class="order-card-footer">
                 <span class="order-total-label">Total:</span>
                 <span class="order-total-value">$${(order.total || 0).toLocaleString('es-CO')}</span>

@@ -21,7 +21,7 @@ self.addEventListener('push', (event) => {
 
     const options = {
         body: event.data ? event.data.text() : 'Tu pedido ha sido actualizado',
-        icon: '/image.png',
+        icon: '/logo.svg',
         badge: '/icon-badge.png',
         vibrate: [200, 100, 200, 100, 200],
         tag: 'order-update',

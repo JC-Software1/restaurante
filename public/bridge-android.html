@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>JC-RT Bridge Android</title>
+    <title>CAJOMA Bridge Android</title>
     <link rel="manifest" href="bridge-android-manifest.json">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -203,12 +205,15 @@
             .btn-group { flex-direction: column; }
         }
     </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="header">
         <div class="header-icon">🛰️</div>
         <div>
-            <div class="header-title">JC-RT Print Bridge</div>
+            <div class="header-title">CAJOMA Print Bridge</div>
             <div class="header-sub">Centinela de Impresión - Android</div>
         </div>
     </div>
@@ -342,7 +347,7 @@
 
     <script>
         // ============================================================
-        //  JC-RT PRINT BRIDGE - ANDROID PWA
+        //  CAJOMA PRINT BRIDGE - ANDROID PWA
         // ============================================================
 
         const API_BASE = 'https://restaurante-1-1bo2.onrender.com/api';
@@ -387,12 +392,12 @@
         // ============================================================
         function loadConfig() {
             try {
-                const saved = localStorage.getItem('jcrt-bridge-config');
+                const saved = localStorage.getItem('cajoma-bridge-config');
                 if (saved) config = JSON.parse(saved);
             } catch (e) {}
 
             try {
-                const ids = localStorage.getItem('jcrt-bridge-printed-ids');
+                const ids = localStorage.getItem('cajoma-bridge-printed-ids');
                 if (ids) printedIds = JSON.parse(ids);
             } catch (e) {}
 
@@ -400,24 +405,24 @@
         }
 
         function saveConfigToStorage() {
-            localStorage.setItem('jcrt-bridge-config', JSON.stringify(config));
+            localStorage.setItem('cajoma-bridge-config', JSON.stringify(config));
         }
 
         function loadPrintedIds() {
             try {
-                const ids = localStorage.getItem('jcrt-bridge-printed-ids');
+                const ids = localStorage.getItem('cajoma-bridge-printed-ids');
                 if (ids) printedIds = JSON.parse(ids);
             } catch (e) { printedIds = []; }
         }
 
         function savePrintedIds() {
             if (printedIds.length > 1000) printedIds = printedIds.slice(-500);
-            localStorage.setItem('jcrt-bridge-printed-ids', JSON.stringify(printedIds));
+            localStorage.setItem('cajoma-bridge-printed-ids', JSON.stringify(printedIds));
         }
 
         function clearPrintedIds() {
             printedIds = [];
-            localStorage.removeItem('jcrt-bridge-printed-ids');
+            localStorage.removeItem('cajoma-bridge-printed-ids');
             addLog('Historial de impresión limpiado', 'info');
             updateStats();
         }
@@ -865,7 +870,7 @@
             addRaw(ESC_CENTER);
             addRaw(ESC_BOLD_ON);
             addRaw(ESC_DOUBLE_ON);
-            add(isClon ? '-- COCINA --' : 'JC-RT RESTAURANTE');
+            add(isClon ? '-- COCINA --' : 'CAJOMA RESTAURANTE');
             nl();
             addRaw(ESC_DOUBLE_OFF);
             addRaw(ESC_BOLD_OFF);
@@ -940,7 +945,7 @@
             add(sep('='));
             nl();
             addRaw(ESC_CENTER);
-            
+
             let footerText = '-- COMANDA --';
             if (isClon) {
                 footerText = '-- COPIA COCINA --';
@@ -950,7 +955,7 @@
                 footerText = '-- COMANDA (SIN MESERO) --';
             }
             add(footerText);
-            
+
             nl2();
 
             // Avance de papel y corte
@@ -1076,7 +1081,7 @@
                     _id: 'test123',
                     mesa: 'TEST',
                     total: 0,
-                    restauranteNombre: 'JC-RT',
+                    restauranteNombre: 'CAJOMA',
                     items: [
                         { cantidad: 1, precio: 0, nombreProducto: 'Prueba de impresion' }
                     ]

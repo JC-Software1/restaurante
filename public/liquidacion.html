@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Liquidación del Día</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <style>
         * {
             margin: 0;
@@ -994,6 +994,12 @@
                 opacity: 1;
             }
         }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
@@ -1001,6 +1007,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -1010,11 +1019,11 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="productos.html" class="sidebar-brand">
-                <div class="brand-icon">🍽️</div>
+                        <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>JC-RT</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
@@ -1418,7 +1427,7 @@
                 }
                 const data = await response.json();
                 currentUser = data.data;
-                
+
                 if (data.data) {
                     localStorage.setItem('usuario', JSON.stringify(data.data));
                 }
@@ -1609,7 +1618,7 @@
                     Pedido #${pedido._id.slice(-6).toUpperCase()} - Mesa ${pedido.mesa}
                     ${metodoBadge}
                 </h4>
-                <p>${new Date(pedido.createdAt).toLocaleString('es-CO')} | 
+                <p>${new Date(pedido.createdAt).toLocaleString('es-CO')} |
                    ${pedido.items.length} producto(s)${metodoDetalle ? ` | ${metodoDetalle}` : ''}</p>
             </div>
             <div class="item-value">$${pedido.montoALiquidar !== undefined ? pedido.montoALiquidar.toLocaleString('es-CO') : pedido.total.toLocaleString('es-CO')}</div>
@@ -1639,8 +1648,8 @@
         <div class="item-row">
             <div class="item-info">
                 <h4>${new Date(registro.fecha).toLocaleDateString('es-CO')}</h4>
-                <p>${registro.gastos.length} gasto(s) registrado(s) | 
-                   ${gastosEfectivo > 0 ? `💵 ${gastosEfectivo} efectivo` : ''} 
+                <p>${registro.gastos.length} gasto(s) registrado(s) |
+                   ${gastosEfectivo > 0 ? `💵 ${gastosEfectivo} efectivo` : ''}
                    ${gastosTransferencia > 0 ? `💳 ${gastosTransferencia} transferencia` : ''}</p>
                 <div style="margin-top: 8px;">
                     ${registro.gastos.map(gasto => `
@@ -1818,7 +1827,7 @@
             const resumenBaseRow = document.getElementById('resumenBaseRow');
             if (valorBase > 0) {
                 resumenBaseRow.style.display = 'flex';
-                document.getElementById('resumenBaseValue').textContent = 
+                document.getElementById('resumenBaseValue').textContent =
                     `+$${valorBase.toLocaleString('es-CO')}`;
             } else {
                 resumenBaseRow.style.display = 'none';

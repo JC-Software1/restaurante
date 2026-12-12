@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cocina</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <style>
         * {
             margin: 0;
@@ -1324,6 +1324,12 @@
                 margin: 0;
             }
         }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
     <style>
         /* ============================================
@@ -1695,6 +1701,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -1704,11 +1713,11 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="productos.html" class="sidebar-brand">
-                <div class="brand-icon">🍽️</div>
+                        <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>JC-RT</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
@@ -1829,9 +1838,9 @@
                             <label class="filter-label">🪑 Buscar Mesa</label>
                             <div style="position: relative;">
                                 <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #a0aec0; z-index: 1;">🔍</span>
-                                <input type="text" id="filterMesa" class="filter-input" 
-                                    placeholder="Nombre o # de mesa..." 
-                                    oninput="applyFilters()" 
+                                <input type="text" id="filterMesa" class="filter-input"
+                                    placeholder="Nombre o # de mesa..."
+                                    oninput="applyFilters()"
                                     style="padding-left: 35px; width: 100%;"
                                     autocomplete="off">
                             </div>
@@ -2583,7 +2592,7 @@
                                     <span style="font-size: 16px; font-weight: 700; color: #1a202c;">$${(item.precio * grupo.cantidad).toLocaleString('es-CO')}</span>
                                     ${order.estado !== 'entregado' && order.estado !== 'cancelado' ? `
                                         <span class="status-badge status-${grupo.estado}" style="font-size: 10px; padding: 4px 8px;">${grupo.estado}</span>
-                                        <button onclick="cambiarEstadoProducto('${order._id}', ${itemIndex}, ${grupo.cantidad}, '${grupo.estado}')" 
+                                        <button onclick="cambiarEstadoProducto('${order._id}', ${itemIndex}, ${grupo.cantidad}, '${grupo.estado}')"
                                                 style="padding: 10px 15px; background: #C9A227; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 700;">
                                             ✅
                                         </button>
@@ -3038,7 +3047,7 @@
                 document.getElementById('impresionMensaje').textContent = 'Validando con DIAN y MATIAS API...';
                 const acciones = document.getElementById('impresionAcciones');
                 if (acciones) acciones.style.display = 'none';
-                
+
                 const token = localStorage.getItem('token');
                 if (!token) throw new Error('No hay sesión activa');
 
@@ -3061,7 +3070,7 @@
                 if (data.success) {
                     document.getElementById('impresionSpinner').textContent = '✅';
                     document.getElementById('impresionTitulo').textContent = data.alreadyEmitted ? 'Factura Ya Emitida' : '¡Factura Electrónica Emitida!';
-                    
+
                     let msg = data.alreadyEmitted
                         ? `Esta orden ya contaba con la factura <strong>${data.numero || ''}</strong> validada.`
                         : `Factura <strong>${data.numero || ''}</strong> emitida y validada con éxito.`;
@@ -3753,7 +3762,7 @@
             <p style="font-size: 14px; color: #718096; text-align: center; margin-bottom: 1.5rem;">
                 ¿Cuántas unidades quieres marcar como <strong>${siguienteEstado}</strong>?
             </p>
-            
+
             <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 1.5rem;">
                 <button onclick="ajustarCantidadModal(-1)" style="width: 50px; height: 50px; background: #e2e8f0; border: none; border-radius: 10px; font-size: 24px; cursor: pointer; font-weight: 700; color: #2d3748;">
                     -
@@ -3766,7 +3775,7 @@
                     +
                 </button>
             </div>
-            
+
             <div style="display: grid; gap: 0.75rem;">
                 <button onclick="confirmarCambioEstadoProducto('${siguienteEstado}')" style="padding: 1rem; background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;">
                     ✅ Confirmar
@@ -5032,15 +5041,15 @@
             });
 
             return `
-            <div class="mesa-pedido-card" data-id="${pedido._id}" data-estado="${pedido.estado}" data-metodo="${pedido.metodoPago || ''}" 
+            <div class="mesa-pedido-card" data-id="${pedido._id}" data-estado="${pedido.estado}" data-metodo="${pedido.metodoPago || ''}"
                  style="position: relative; overflow: hidden; margin-bottom: 1rem; transition: transform 0.2s; touch-action: pan-y; user-select: none; -webkit-user-select: none; ${!isActive ? 'opacity: 0.8;' : ''}">
                 <!-- Indicador Undo (derecha) -->
                 <div class="mesa-undo-indicator" style="position: absolute; left: 0; top: 0; bottom: 0; width: 60px; background: linear-gradient(90deg, #C9A227, #183A37); display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; font-weight: 800; opacity: 0; transition: opacity 0.2s; border-radius: 10px 0 0 10px; z-index: 1; pointer-events: none;">↩️</div>
                 <!-- Indicador Cambio Pago (izquierda) -->
                 <div class="mesa-payment-indicator" style="position: absolute; right: 0; top: 0; bottom: 0; width: 60px; background: linear-gradient(270deg, #ed8936, #dd6b20); display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; font-weight: 800; opacity: 0; transition: opacity 0.2s; border-radius: 0 10px 10px 0; z-index: 1; pointer-events: none;">💳</div>
-                
+
                 ${total > 1 ? `<div style="font-size: 11px; font-weight: 700; color: #183A37; margin-bottom: 6px;">Pedido ${idx + 1} de ${total}</div>` : ''}
-                
+
                 <div style="background: ${estadoColors[pedido.estado]}15; border: 1px solid ${estadoColors[pedido.estado]}40; border-radius: 10px; padding: 12px; margin-bottom: 0.75rem; text-align: center;">
                     <span style="font-size: 20px;">${estadoEmojis[pedido.estado] || ''}</span>
                     <span style="font-size: 14px; font-weight: 700; color: ${estadoColors[pedido.estado]}; text-transform: uppercase;"> ${pedido.estado}</span>
@@ -5319,7 +5328,7 @@
         function toggleFilters(show = null) {
             const container = document.getElementById('filtersContainer');
             const btn = document.getElementById('btnToggleFilters');
-            
+
             if (show === true) container.classList.add('active');
             else if (show === false) container.classList.remove('active');
             else container.classList.toggle('active');
@@ -5331,7 +5340,7 @@
         function toggleNotes(show = null) {
             const container = document.getElementById('notesContainer');
             const btn = document.getElementById('btnToggleNotes');
-            
+
             if (show === true) container.classList.add('active');
             else if (show === false) container.classList.remove('active');
             else container.classList.toggle('active');
@@ -5549,7 +5558,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             function render() {
                 const filtered = filter === 'all' ? logs : logs.filter(l => l.type === filter);
-                logsEl.innerHTML = filtered.map(l => 
+                logsEl.innerHTML = filtered.map(l =>
                     '<div style="margin: 2px 0; padding: 2px 6px; border-radius: 3px; background: ' + (l.type==='error'?'#2a0a0a':l.type==='warn'?'#2a1a0a':l.type==='log'?'#0a1a2a':'#1a1a2e') + '; border-left: 3px solid ' + (l.type==='error'?'#e94560':l.type==='warn'?'#f39c12':'#00d9ff') + ';">' +
                     '<span style="color:#666;font-size:9px;">[' + l.time + ']</span>' +
                     '<span style="color:' + (l.type==='error'?'#ff6b6b':l.type==='warn'?'#f39c12':'#00d9ff') + ';">' + l.type.toUpperCase() + '</span>' +
@@ -5636,7 +5645,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             Sin impresora conectada
                         </div>
                         <div style="color: #fca5a5; font-size: 13px; line-height: 1.4;">
-                            Conecta una impresora Bluetooth tocando el botón 
+                            Conecta una impresora Bluetooth tocando el botón
                             <strong style="color: #f87171;">🖨️</strong> abajo a la derecha
                         </div>
                     </div>
@@ -5658,7 +5667,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </style>
             `;
             document.body.appendChild(alert);
-            
+
             // Auto-cerrar después de 10 segundos
             setTimeout(() => {
                 const el = document.getElementById('noPrinterAlertCocina');

@@ -1,5 +1,5 @@
 /**
- * JC-RT Bluetooth Printer Module
+ * CAJOMA Bluetooth Printer Module
  * Módulo compartido para impresión Bluetooth directa a impresoras térmicas ESC/POS.
  * Extraído y refactorizado desde bridge-android.html.
  * 
@@ -18,7 +18,7 @@
     // ============================================================
     let bluetoothDevice = null;
     let bluetoothCharacteristic = null;
-    const STORAGE_KEY = 'jcrt-bt-printer';
+    const STORAGE_KEY = 'cajoma-bt-printer';
 
     // ============================================================
     //  ESC/POS CONSTANTS
@@ -286,7 +286,7 @@
         addRaw(ESC_CENTER);
         addRaw(ESC_BOLD_ON);
         addRaw(ESC_DOUBLE_ON);
-        add('JC-RT RESTAURANTE');
+        add('CAJOMA RESTAURANTE');
         nl();
         addRaw(ESC_DOUBLE_OFF);
         addRaw(ESC_BOLD_OFF);
@@ -565,7 +565,7 @@
     // ============================================================
     //  SHARED PRINTER STATUS (Multi-device restaurant sync)
     // ============================================================
-    const SHARED_STORAGE_KEY = 'jcrt-shared-printer-status';
+    const SHARED_STORAGE_KEY = 'cajoma-shared-printer-status';
     const SYNC_INTERVAL_MS = 5000;
     const STATUS_TTL_MS = 30000; // 30s - si no se actualiza, se considera desconectado
     let sharedSyncTimer = null;
@@ -605,8 +605,8 @@
     }
 
     function _getDeviceId() {
-        let id = localStorage.getItem('jcrt-device-id');
-        if (!id) { id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('jcrt-device-id', id); }
+        let id = localStorage.getItem('cajoma-device-id');
+        if (!id) { id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('cajoma-device-id', id); }
         return id;
     }
 

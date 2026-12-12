@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Gastos</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <style>
         * {
             margin: 0;
@@ -911,6 +911,12 @@
             letter-spacing: 0.5px;
             margin-top: 4px;
         }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
@@ -918,6 +924,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -927,11 +936,11 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="productos.html" class="sidebar-brand">
-                <div class="brand-icon">🍽️</div>
+                        <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>JC-RT</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
@@ -1288,21 +1297,21 @@
             <div class="expense-item-header">Gasto #${index + 1}</div>
             <div class="expense-row">
                 <div class="form-group" style="margin-bottom: 0;">
-                    <input 
-                        type="text" 
-                        class="form-input" 
-                        placeholder="Descripción del gasto" 
-                        required 
+                    <input
+                        type="text"
+                        class="form-input"
+                        placeholder="Descripción del gasto"
+                        required
                         maxlength="200"
                         onchange="updateExpenseItem(${index}, 'descripcion', this.value)"
                     >
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
-                    <input 
-                        type="number" 
-                        class="form-input" 
-                        placeholder="Monto" 
-                        required 
+                    <input
+                        type="number"
+                        class="form-input"
+                        placeholder="Monto"
+                        required
                         min="0"
                         step="0.01"
                         onchange="updateExpenseItem(${index}, 'monto', this.value)"
@@ -1723,22 +1732,22 @@
                     </div>
                     <div class="expense-row">
                         <div class="form-group" style="margin-bottom: 0;">
-                            <input 
-                                type="text" 
-                                class="form-input edit-descripcion" 
-                                placeholder="Descripción del gasto" 
-                                required 
+                            <input
+                                type="text"
+                                class="form-input edit-descripcion"
+                                placeholder="Descripción del gasto"
+                                required
                                 maxlength="200"
                                 value="${gasto.descripcion}"
                                 oninput="updateEditItemValue(${index}, 'descripcion', this.value)"
                             >
                         </div>
                         <div class="form-group" style="margin-bottom: 0;">
-                            <input 
-                                type="number" 
-                                class="form-input edit-monto" 
-                                placeholder="Monto" 
-                                required 
+                            <input
+                                type="number"
+                                class="form-input edit-monto"
+                                placeholder="Monto"
+                                required
                                 min="0"
                                 step="0.01"
                                 value="${gasto.monto}"
@@ -1773,8 +1782,8 @@
                     currentEditItems.push({ descripcion: '', monto: 0, metodoPago: 'efectivo' });
                 }
             } else if (count < currentCount) {
-                // Truncar items (pero el usuario dijo que no pueda ser menor, 
-                // aunque con el botón eliminar sí se puede. 
+                // Truncar items (pero el usuario dijo que no pueda ser menor,
+                // aunque con el botón eliminar sí se puede.
                 // Ajustaremos el input de cantidad para que refleje la realidad)
                 currentEditItems = currentEditItems.slice(0, count);
             }

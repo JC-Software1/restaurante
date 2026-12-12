@@ -1,6 +1,6 @@
 {
-    "name": "JC-RT",
-    "short_name": "JC-RT",
+    "name": "CAJOMA",
+    "short_name": "CAJOMA",
     "description": "Gestión de pedidos en tiempo real",
     "start_url": "/",
     "display": "standalone",
@@ -9,15 +9,15 @@
     "orientation": "portrait-primary",
     "icons": [
         {
-            "src": "/image.png",
-            "sizes": "192x192",
-            "type": "image/png",
+            "src": "/logo.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
             "purpose": "any maskable"
         },
         {
-            "src": "/image.png",
-            "sizes": "512x512",
-            "type": "image/png",
+            "src": "/logo.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
             "purpose": "any maskable"
         }
     ],

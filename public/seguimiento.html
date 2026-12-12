@@ -8,11 +8,11 @@
 
     <!-- Mandao PWA -->
     <meta name="theme-color" content="#183A37">
-    <link rel="icon" type="image/png" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="apple-touch-icon" href="/logo.svg">
 <script src="/pwa-init.js" defer></script>
 
     <style>
@@ -1079,6 +1079,9 @@
     <script src="/icons.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/performance-mode.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -1446,7 +1449,7 @@
             try {
                 const notification = new Notification(`${emoji} ${title}`, {
                     body: message,
-                    icon: '/image.png',
+                    icon: '/logo.svg',
                     badge: '/icon-badge.png',
                     tag: 'order-status-update',
                     renotify: true,
@@ -1644,7 +1647,7 @@
                     // Actualizar nombre del restaurante para iOS PWA
                     manifest.name = `${restaurante} - Mesa ${mesa}`;
                     manifest.short_name = `${restaurante} - ${mesa}`;
-                    
+
                     // Asegurar que la start_url sea la actual completa
                     manifest.start_url = window.location.href;
 
@@ -1699,7 +1702,7 @@
                         Ingresa tu nombre o número de mesa para ver el estado de tu pedido:
                     </p>
                     <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <input type="text" id="mesaInput" class="btn-refresh" 
+                        <input type="text" id="mesaInput" class="btn-refresh"
                                style="background: white; border: 2px solid #C9A227; color: #1a202c; text-align: left; cursor: text;"
                                placeholder="Ej: Mesa 5, Juan...">
                         <button onclick="buscarPedidoPorInput()" class="btn-refresh">

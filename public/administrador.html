@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Administración</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <style>
         * {
             margin: 0;
@@ -1132,12 +1132,21 @@
                 width: 100%;
             }
         }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -1149,10 +1158,10 @@
                 <div class="notification-message">
                     <h3>¡Atención! Tu licencia está por vencer</h3>
                     <p id="notificationText">Su licencia vence en X días. Por favor renueve su mensualidad para seguir
-                        utilizando JC-RT</p>
+                        utilizando CAJOMA</p>
                 </div>
             </div>
-            <a href="https://wa.me/573016726199?text=Hola,%20necesito%20renovar%20mi%20licencia%20de%20JC-RT"
+            <a href="https://wa.me/573016726199?text=Hola,%20necesito%20renovar%20mi%20licencia%20de%20CAJOMA"
                 target="_blank">
                 <button class="btn-renovar">
                     📱 Renovar Ahora
@@ -1175,11 +1184,11 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="administrador.html" class="sidebar-brand">
-                <div class="brand-icon">👨‍💼</div>
+                        <a href="administrador.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>Admin Panel</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
@@ -1510,7 +1519,7 @@
 
                 const data = await response.json();
                 currentUser = data.data;
-                
+
                 if (data.data) {
                     localStorage.setItem('usuario', JSON.stringify(data.data));
                 }
@@ -2064,7 +2073,7 @@
                         const banner = document.getElementById('notificationBanner');
                         const texto = document.getElementById('notificationText');
 
-                        texto.textContent = `Su licencia vence en ${diferenciaDias} día${diferenciaDias !== 1 ? 's' : ''}. Por favor renueve su mensualidad para seguir utilizando JC-RT`;
+                        texto.textContent = `Su licencia vence en ${diferenciaDias} día${diferenciaDias !== 1 ? 's' : ''}. Por favor renueve su mensualidad para seguir utilizando CAJOMA`;
 
                         banner.classList.add('show');
                         document.body.classList.add('has-notification');
@@ -2076,7 +2085,7 @@
                         const texto = document.getElementById('notificationText');
 
                         banner.style.background = 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
-                        texto.textContent = `¡Su licencia ha vencido! Por favor renueve su mensualidad para seguir utilizando JC-RT`;
+                        texto.textContent = `¡Su licencia ha vencido! Por favor renueve su mensualidad para seguir utilizando CAJOMA`;
 
                         banner.classList.add('show');
                         document.body.classList.add('has-notification');

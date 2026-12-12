@@ -11,7 +11,7 @@ const mandaoCache = {
   productsTTL: 5 * 60 * 1000 // 5 minutos
 };
 
-// ✅ FUNCIÓN REUTILIZADA DE JC-RT PARA DESCONTAR STOCK
+// ✅ FUNCIÓN REUTILIZADA DE CAJOMA PARA DESCONTAR STOCK
 async function descontarStockAlimentos(items, userId) {
     try {
         console.log(`📦 Iniciando descuento de stock para ${items.length} items. User: ${userId}`);
@@ -59,7 +59,7 @@ router.post('/order', async (req, res) => {
             return res.status(400).json({ success: false, message: 'Datos incompletos' });
         }
 
-        // 1. Mapear productos de Mandao a JC-RT
+        // 1. Mapear productos de Mandao a CAJOMA
         const itemsJC = await Promise.all(items.map(async (item) => {
             const nombreLimpio = item.nombre.trim();
             const product = await Product.findOne({
@@ -80,7 +80,7 @@ router.post('/order', async (req, res) => {
             };
         }));
 
-        // 2. Crear pedido en JC-RT
+        // 2. Crear pedido en CAJOMA
         const orderData = {
             mesa: 'MANDAO',
             items: itemsJC,
@@ -112,7 +112,7 @@ router.post('/order', async (req, res) => {
 
         res.status(201).json({
             success: true,
-            message: 'Pedido de Mandao sincronizado en JC-RT',
+            message: 'Pedido de Mandao sincronizado en CAJOMA',
             orderId: order._id
         });
 

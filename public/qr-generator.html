@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Generador de Códigos QR</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         * {
@@ -251,12 +251,22 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
     <div class="container">
         <div class="header">
-            <h1>📱 Generador de Códigos QR</h1>
+            <div style="display:flex;align-items:center;gap:14px;justify-content:center;margin-bottom:10px;">
+                <img src="/logo.svg" alt="CAJOMA" style="width:52px;height:52px;border-radius:12px;object-fit:cover;background:#181818;">
+                <div style="text-align:left;">
+                    <div style="font-family:'Montserrat',sans-serif;font-size:28px;font-weight:800;letter-spacing:1.2px;color:#183A37;line-height:1.1;">CAJOMA</div>
+                    <div style="font-family:'Montserrat',sans-serif;font-size:12px;font-weight:500;letter-spacing:1.8px;color:#666;text-transform:lowercase;margin-top:3px;">restobar</div>
+                </div>
+            </div>
+            <h1 style="font-size:22px;">📱 Generador de Códigos QR</h1>
             <p>Crea códigos QR para que tus clientes sigan sus pedidos</p>
         </div>
 
@@ -349,7 +359,7 @@
 
                 const data = await response.json();
                 currentUser = data.data;
-                
+
                 if (data.data) {
                     localStorage.setItem('usuario', JSON.stringify(data.data));
                 }

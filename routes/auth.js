@@ -80,7 +80,7 @@ async function syncMandaoData(jcrtUserId, mandaoProducts, mandaoAlimentos) {
     console.log(`📦 Datos recibidos: ${mandaoProducts.length} productos, ${mandaoAlimentos.length} alimentos.`);
 
     // 2. Sincronizar Productos
-    const productMap = new Map(); // Mapa para vincular ID Mandao -> ID JCRT (si fuera necesario, aquí usaremos nombre como clave simple)
+    const productMap = new Map(); // Mapa para vincular ID Mandao -> ID CAJOMA (si fuera necesario, aquí usaremos nombre como clave simple)
 
     for (const mProduct of mandaoProducts) {
       // Buscar si el producto ya existe por nombre (para no duplicar)
@@ -101,7 +101,7 @@ async function syncMandaoData(jcrtUserId, mandaoProducts, mandaoAlimentos) {
         });
         console.log(`   ✨ Producto creado: ${product.nombre}`);
       } else {
-        // Actualizar precio si cambió (opcional, o dejarlo como está en JC-RT)
+        // Actualizar precio si cambió (opcional, o dejarlo como está en CAJOMA)
         // product.precio = mProduct.precio;
         // await product.save();
         console.log(`   ⏩ Producto existente: ${product.nombre}`);
@@ -127,7 +127,7 @@ async function syncMandaoData(jcrtUserId, mandaoProducts, mandaoAlimentos) {
         // O intentar vincular por nombre de producto si Mandao envía nombres de productos en el array.
 
         // Supongamos que mAlimento.productos es un array de { productoId, cantidadRequerida }
-        // Necesitamos mapear esos productoId de Mandao a los nuevos productoId de JC-RT que acabamos de crear/encontrar.
+        // Necesitamos mapear esos productoId de Mandao a los nuevos productoId de CAJOMA que acabamos de crear/encontrar.
 
         const productosVinculados = [];
         if (mAlimento.productos && Array.isArray(mAlimento.productos)) {
@@ -190,7 +190,7 @@ router.post('/login-mandao', async (req, res) => {
       return res.status(500).json({ success: false, message: 'Error recuperando datos de usuario de Mandao' });
     }
 
-    // 2. Buscar o Crear Usuario en JC-RT
+    // 2. Buscar o Crear Usuario en CAJOMA
     let user = await User.findOne({ email: email.toLowerCase() });
     let isNewUser = false;
 
@@ -248,7 +248,7 @@ router.post('/login-mandao', async (req, res) => {
       syncMandaoData(user._id, mProducts, mAlimentos).catch(err => console.error(err));
     }
 
-    // 4. Generar Token JC-RT
+    // 4. Generar Token CAJOMA
     const token = generarToken(user._id);
 
     // Iniciar sesión de keep-alive para los renders
@@ -444,7 +444,7 @@ async function asegurarUsuarioDemo() {
       nombre: 'Cuenta Demo',
       email: DEMO_EMAIL,
       password: DEMO_PASSWORD,
-      nombreRestaurante: 'Restaurante Demo JC-RT',
+      nombreRestaurante: 'Restaurante Demo CAJOMA',
       sede: 'Demo',
       rol: 'admin',
       activo: true,
@@ -463,7 +463,7 @@ async function asegurarUsuarioDemo() {
 
   // Asegurar estado correcto de la demo (sin borrar sus datos)
   demo.nombre = 'Cuenta Demo';
-  demo.nombreRestaurante = 'Restaurante Demo JC-RT';
+  demo.nombreRestaurante = 'Restaurante Demo CAJOMA';
   demo.sede = 'Demo';
   demo.rol = 'admin';
   demo.activo = true;
@@ -763,7 +763,7 @@ router.get('/referidos/mios', async (req, res) => {
         referidosActivos,
         referidosPendientes: referidosInfo.length - referidosActivos,
         mesesGanados: referidosActivos,
-        recompensaPorReferido: '1 mes gratis de JC-RT',
+        recompensaPorReferido: '1 mes gratis de CAJOMA',
         referidos: referidosInfo
       }
     });

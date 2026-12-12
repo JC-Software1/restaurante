@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ajustes - JC-RT</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <title>Ajustes - CAJOMA</title>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -434,12 +434,21 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -447,11 +456,11 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="productos.html" class="sidebar-brand">
-                <div class="brand-icon">🍽️</div>
+                        <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>JC-RT</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
@@ -679,7 +688,7 @@
                     <div class="card-icon">🧾</div>
                     <h3>Facturación Electrónica (MATIAS API)</h3>
                 </div>
-                
+
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
                     <div>
                         <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Activar Facturación</label>
@@ -737,7 +746,7 @@
                         <input type="number" id="matiasCurrentNumber" placeholder="Factura actual" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
                     </div>
                 </div>
-                
+
                 <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
                     <button onclick="guardarMatiasConfig()" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
                         💾 Guardar Configuración MATIAS
@@ -758,7 +767,7 @@
             const imprimirClon = localStorage.getItem('imprimirClon') === 'true';
             currentConnType = localStorage.getItem('printerConnType') || 'sistema';
             const noPrinterAlertEnabled = localStorage.getItem('noPrinterAlertEnabled') !== 'false'; // default true
-            
+
             document.getElementById('autoPrintSwitch').checked = autoPrint;
             document.getElementById('imprimirClon').checked = imprimirClon;
             document.getElementById('noPrinterAlertEnabled').checked = noPrinterAlertEnabled;
@@ -789,7 +798,7 @@
                     printSection.insertBefore(androidBanner, printSection.firstChild);
                 }
             }
-            
+
             cargarMatiasConfig();
         });
 
@@ -816,7 +825,7 @@
         function generateLinkCode() {
             const token = localStorage.getItem('token');
             const user = JSON.parse(localStorage.getItem('usuario') || '{}');
-            
+
             const config = {
                 userId: user._id,
                 token: token,
@@ -867,13 +876,13 @@
                 const res = await fetch(`${API_URL}/auth/matias-config`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
-                
+
                 const data = await res.json();
                 if (data.success && data.data) {
                     const config = data.data;
                     if (document.getElementById('matiasActivo')) document.getElementById('matiasActivo').value = config.activo ? 'true' : 'false';
                     if (document.getElementById('matiasEnvironment')) document.getElementById('matiasEnvironment').value = config.environment || 'sandbox';
-                    
+
                     if (config.token) {
                         document.getElementById('matiasToken').value = '********';
                     }
@@ -922,13 +931,13 @@
 
                 const res = await fetch(`${API_URL}/auth/matias-config`, {
                     method: 'PUT',
-                    headers: { 
+                    headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(body)
                 });
-                
+
                 const data = await res.json();
                 if (data.success) {
                     Swal.fire({

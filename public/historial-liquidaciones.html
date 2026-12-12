@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <title>Historial de Liquidaciones</title>
-    <link rel="icon" type="image/png" href="/image.png">
-    <link rel="apple-touch-icon" href="/image.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <style>
         * {
             margin: 0;
@@ -735,6 +735,12 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
+        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
+        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+
     </style>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
@@ -742,6 +748,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -751,11 +760,11 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <a href="productos.html" class="sidebar-brand">
-                <div class="brand-icon">🍽️</div>
+                        <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
-                    <h2>JC-RT</h2>
-                    <p>Sistema de gestión</p>
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
                 </div>
             </a>
             <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
@@ -1014,7 +1023,7 @@
                 }
                 const data = await response.json();
                 currentUser = data.data;
-                
+
                 if (data.data) {
                     localStorage.setItem('usuario', JSON.stringify(data.data));
                 }
@@ -1179,8 +1188,8 @@
             // Generar botones de paginación
             const paginacion = totalPages > 1 ? `
         <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-top:2rem; flex-wrap:wrap;">
-            <button 
-                onclick="cambiarPagina(${currentPage - 1})" 
+            <button
+                onclick="cambiarPagina(${currentPage - 1})"
                 ${currentPage === 1 ? 'disabled' : ''}
                 style="padding:8px 16px; border:1px solid #e2e8f0; border-radius:8px; background:white; cursor:${currentPage === 1 ? 'not-allowed' : 'pointer'}; color:${currentPage === 1 ? '#cbd5e0' : '#2d3748'}; font-weight:600;">
                 ← Anterior
@@ -1195,15 +1204,15 @@
                     }, [])
                     .map(p => p === '...'
                         ? `<span style="padding:8px 4px; color:#718096;">...</span>`
-                        : `<button 
-                        onclick="cambiarPagina(${p})" 
+                        : `<button
+                        onclick="cambiarPagina(${p})"
                         style="padding:8px 14px; border-radius:8px; border:1px solid ${p === currentPage ? '#183A37' : '#e2e8f0'}; background:${p === currentPage ? 'linear-gradient(135deg,#183A37,#2B2118)' : 'white'}; color:${p === currentPage ? 'white' : '#2d3748'}; font-weight:600; cursor:pointer;">
                         ${p}
                     </button>`
                     ).join('')}
 
-            <button 
-                onclick="cambiarPagina(${currentPage + 1})" 
+            <button
+                onclick="cambiarPagina(${currentPage + 1})"
                 ${currentPage === totalPages ? 'disabled' : ''}
                 style="padding:8px 16px; border:1px solid #e2e8f0; border-radius:8px; background:white; cursor:${currentPage === totalPages ? 'not-allowed' : 'pointer'}; color:${currentPage === totalPages ? '#cbd5e0' : '#2d3748'}; font-weight:600;">
                 Siguiente →
@@ -1328,20 +1337,20 @@
                         <span class="resumen-value negative">$${transferenciasGastos.toLocaleString('es-CO')}</span>
                     </div>
                 </div>
-                
+
                 <div class="caja-final-section">
                     <span class="caja-final-label">💵 Caja Final</span>
                     <span class="caja-final-value">$${liquidacion.cajaFinal.toLocaleString('es-CO')}</span>
                 </div>
 
-                
+
 
 
 <div class="caja-final-section" style="margin-top: 1rem; background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white;">
     <span class="caja-final-label" style="color: white;">💵 Caja Efectivo</span>
     <span class="caja-final-value" style="color: white;">$${cajaEfectivoLiq.toLocaleString('es-CO')}</span>
 </div>
-                
+
                 <div class="caja-final-section" style="margin-top: 1rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: white;">
                     <span class="caja-final-label" style="color: white;">💰 Caja Transferencias</span>
                     <span class="caja-final-value" style="color: white;">$${cajaTransferencias.toLocaleString('es-CO')}</span>
@@ -1532,7 +1541,7 @@
                                     } else {
                                         metodoBadge = 'N/A';
                                     }
-                                    
+
                                     return `
                                     <tr>
                                         <td>#${pedido._id.slice(-6).toUpperCase()}</td>

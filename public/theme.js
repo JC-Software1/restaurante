@@ -1,5 +1,5 @@
 /* ============================================================
-   JC-RT Theme Manager - Solo modo claro (fijo)
+   CAJOMA Theme Manager - Solo modo claro (fijo)
    ============================================================ */
 (function () {
     'use strict';
