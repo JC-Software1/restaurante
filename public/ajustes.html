@@ -747,6 +747,21 @@
                     </div>
                 </div>
 
+                <div class="card" style="grid-column: 1 / -1; margin-top: 1rem;">
+                    <div class="card-header">
+                        <div class="card-icon">🖼️</div>
+                        <h3>Logo del Restaurante</h3>
+                    </div>
+                    <div class="setting-item">
+                        <label class="form-label">Subir Logo</label>
+                        <input type="file" id="logoFile" accept="image/png, image/jpeg, image/gif" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
+                    </div>
+                    <br>
+                    <img id="logoPreview" src="/logo.svg" alt="Preview" style="max-width: 150px; margin-top: 8px; display: block; background: #fafafa; padding: 4px; border: 1px solid #e2e8f0;">
+                    <br>
+                    <button onclick="guardarLogo()" style="padding: 8px 16px; background: #183A37; color: white; border: none; border-radius: 6px; font-weight: 600; width: 100%; margin-top: 8px;">Guardar Logo</button>
+                </div>
+
                 <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
                     <button onclick="guardarMatiasConfig()" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
                         💾 Guardar Configuración MATIAS
@@ -760,6 +775,69 @@
     <script>
         const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
         let currentConnType = 'sistema';
+
+        // Cargar preview del logo al iniciar
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = JSON.parse(localStorage.getItem('usuario') || '{}');
+            const logoUrl = user.matiasConfig?.logoUrl || '';
+            const preview = document.getElementById('logoPreview');
+            if (logoUrl) {
+                preview.src = logoUrl;
+            } else {
+                preview.src = '/logo.svg';
+            }
+        });
+
+        // Preview en tiempo real al seleccionar archivo
+        document.getElementById('logoFile').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                document.getElementById('logoPreview').src = url;
+            }
+        });
+
+        async function guardarLogo() {
+            const file = document.getElementById('logoFile').files[0];
+            if (!file) {
+                Swal.fire('Error', 'Seleccione un archivo de imagen', 'error');
+                return;
+            }
+            const formData = new FormData();
+            formData.append('logo', file);
+            const token = localStorage.getItem('token');
+            if (!token) {
+                Swal.fire('Error', 'No hay sesión activa. Inicie sesión nuevamente.', 'error');
+                return;
+            }
+            Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
+            try {
+                const res = await fetch(`${API_URL}/auth/matias-config/logo`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.success) {
+                    // Actualizar preview y guardar en local/storage
+                    const preview = document.getElementById('logoPreview');
+                    preview.src = data.logoUrl;
+                    // Opcional: guardar en localStorage para mantener si recarga
+                    const user = JSON.parse(localStorage.getItem('usuario') || '{}');
+                    if (user) {
+                        user.matiasConfig = user.matiasConfig || {};
+                        user.matiasConfig.logoUrl = data.logoUrl;
+                        localStorage.setItem('usuario', JSON.stringify(user));
+                    }
+                    Swal.fire('Guardado', 'Logo actualizado exitosamente', 'success');
+                } else {
+                    Swal.fire('Error', data.message || 'No se pudo guardar el logo', 'error');
+                }
+            } catch (e) {
+                console.error(e);
+                Swal.fire('Error', 'Error de conexión', 'error');
+            }
+        }
         const BRIDGE_URL = 'http://127.0.0.1:3001';
 
         window.addEventListener('DOMContentLoaded', () => {

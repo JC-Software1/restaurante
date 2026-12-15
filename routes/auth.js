@@ -13,6 +13,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const { loginToMandao } = require('../services/mandaoIntegration');
 const { startSession, endSession, updateActivity } = require('../services/keepAlive');
+const { logoUpload } = require('../config/cloudinary');
 
 // Generar JWT Token
 const generarToken = (userId) => {
@@ -1530,6 +1531,26 @@ router.put('/matias-config', async (req, res) => {
     } catch (error) {
         console.error('Error al guardar config MATIAS:', error);
         res.status(500).json({ success: false, message: 'Error al guardar configuración' });
+    }
+});
+
+router.post('/matias-config/logo', protect, logoUpload.single('logo'), async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'No se subió ninguna imagen' });
+        }
+        const logoUrl = req.file.path; // URL de Cloudinary
+        const token = req.headers.authorization?.split(' ')[1];
+        if (!token) return res.status(401).json({ success: false, message: 'No autorizado' });
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion');
+        const user = await User.findById(decoded.id);
+        if (!user) return res.status(404).json({ success: false, message: 'Usuario no encontrado' });
+        user.matiasConfig.logoUrl = logoUrl;
+        await user.save();
+        res.json({ success: true, logoUrl });
+    } catch (error) {
+        console.error('Error al guardar logo:', error);
+        res.status(500).json({ success: false, message: 'Error al guardar el logo' });
     }
 });
 

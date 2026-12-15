@@ -29,6 +29,19 @@ const storage = new CloudinaryStorage({
     },
 });
 
-const upload = multer({ storage: storage });
+const logoStorage = new CloudinaryStorage({
+    cloudinary: cloudinary,
+    params: {
+        folder: 'jc-rt/logos', // Carpeta para logos del restaurante
+        format: (req, file) => {
+            const ext = file.originalname.split('.').pop().toLowerCase();
+            return ['png', 'jpg', 'jpeg', 'gif'].includes(ext) ? ext : 'png';
+        },
+        public_id: (req, file) => `logo_${Date.now()}`
+    },
+});
 
-module.exports = { cloudinary, upload };
+const upload = multer({ storage: storage });
+const logoUpload = multer({ storage: logoStorage });
+
+module.exports = { cloudinary, upload, logoUpload };
