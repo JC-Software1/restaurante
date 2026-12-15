@@ -162,7 +162,7 @@ const userSchema = new mongoose.Schema({
     softwareId: { type: String, default: '' },         // ID software DIAN
     softwarePin: { type: String, default: '' },        // PIN software
     environment: { type: String, enum: ['sandbox', 'production'], default: 'sandbox' },
-    activo: { type: Boolean, default: false }          // ¿Facturación activada?
+    activo: { type: Boolean, default: false },          // ¿Facturación activada?
     logoUrl: { type: String, default: '' }            // URL del logo del restaurante
   }
 }, {
