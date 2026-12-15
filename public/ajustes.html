@@ -4,48 +4,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#183A37">
     <title>Ajustes - CAJOMA</title>
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <link rel="apple-touch-icon" href="/logo.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --primary: #183A37;
-            --primary-dark: #2B2118;
-            --secondary: #64748b;
-            --bg: #f8fafc;
-            --card-bg: #FFFFFF;
-            --text: #1e293b;
-            --text-light: #64748b;
-            --success: #10b981;
-            --border: #e2e8f0;
-            --sidebar-width: 280px;
-        }
-
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
         }
 
         body {
-            background-color: var(--bg);
-            color: var(--text);
-            display: flex;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg, #F5EFE1);
+            color: var(--text, #2B2118);
             min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
+        /* ================= SIDEBAR ================= */
         .sidebar {
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-            color: white;
             position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
             height: 100vh;
+            background: var(--sidebar-bg, linear-gradient(180deg, #183A37 0%, #2B2118 100%));
             display: flex;
             flex-direction: column;
             z-index: 1000;
-            transform: translateX(-100%);
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+            transform: translateX(-280px);
             transition: transform 0.3s ease;
         }
 
@@ -55,11 +49,13 @@
 
         .sidebar-header {
             padding: 1.5rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(245, 239, 225, 0.1);
+            background: rgba(0, 0, 0, 0.22);
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
         }
 
         .sidebar-brand {
@@ -67,106 +63,85 @@
             align-items: center;
             gap: 12px;
             text-decoration: none;
-            color: white;
+            color: #fff;
         }
 
-        .brand-icon {
-            width: 45px;
-            height: 45px;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 4px 12px rgba(24, 58, 55, 0.3);
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #181818;
+            flex-shrink: 0;
         }
 
-        .brand-text h2 {
-            font-size: 18px;
-            font-weight: 700;
+        .brand-text h2.brand-cajoma {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            color: #FFFFFF;
             margin: 0;
+            line-height: 1.1;
         }
 
-        .brand-text p {
+        .brand-text p.brand-restobar {
+            font-family: 'Montserrat', sans-serif;
             font-size: 11px;
-            color: rgba(255, 255, 255, 0.5);
-            margin: 2px 0 0 0;
+            font-weight: 500;
+            letter-spacing: 1.6px;
+            color: rgba(255, 255, 255, 0.75);
+            margin: 3px 0 0;
+            text-transform: lowercase;
         }
 
         .btn-logout-header {
-            width: 32px;
-            height: 32px;
-            background: rgba(229, 62, 62, 0.2);
-            color: #fc8181;
-            border: 1px solid rgba(229, 62, 62, 0.3);
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 16px;
+            width: 36px;
+            height: 36px;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.2s;
+            border-radius: 10px;
+            border: 1px solid rgba(224, 97, 79, 0.35);
+            background: rgba(192, 57, 43, 0.16);
+            color: #E58F82;
+            cursor: pointer;
             flex-shrink: 0;
+            transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
         }
 
         .btn-logout-header:hover {
-            background: #e53e3e;
-            color: white;
-            border-color: #e53e3e;
-        }
-
-        .sidebar-footer {
-            padding: 1.5rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            background: rgba(0, 0, 0, 0.2);
-        }
-
-        .user-info {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            color: white;
-        }
-
-        .user-avatar-sidebar {
-            width: 42px;
-            height: 42px;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 16px;
-            color: white;
-            flex-shrink: 0;
-        }
-
-        .user-details h4 {
-            font-size: 14px;
-            font-weight: 600;
-            margin: 0;
-            color: white;
-        }
-
-        .user-details p {
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.6);
-            margin: 2px 0 0 0;
+            background: #C0392B;
+            color: #fff;
+            transform: translateY(-1px);
         }
 
         .sidebar-nav {
             flex: 1;
             padding: 1rem 0;
             overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(245, 239, 225, 0.16) transparent;
+        }
+
+        .sidebar-nav::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar-nav::-webkit-scrollbar-thumb {
+            background: rgba(245, 239, 225, 0.16);
+            border-radius: 10px;
+        }
+
+        .nav-section {
+            margin-bottom: 1.5rem;
         }
 
         .nav-section-title {
             padding: 0.5rem 1.5rem;
             font-size: 11px;
             font-weight: 700;
-            color: rgba(255, 255, 255, 0.4);
+            color: rgba(245, 239, 225, 0.5);
             text-transform: uppercase;
             letter-spacing: 1px;
         }
@@ -176,116 +151,483 @@
             align-items: center;
             gap: 12px;
             padding: 12px 1.5rem;
-            color: rgba(255, 255, 255, 0.7);
+            color: rgba(245, 239, 225, 0.85);
             text-decoration: none;
-            transition: all 0.2s;
             font-size: 14px;
+            font-weight: 600;
+            position: relative;
+            transition: background-color 0.15s ease, color 0.15s ease, padding-left 0.15s ease;
         }
 
         .nav-item:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
+            background: rgba(245, 239, 225, 0.09);
+            color: #fff;
+            padding-left: 1.75rem;
         }
 
         .nav-item.active {
-            background: rgba(24, 58, 55, 0.1);
-            color: #183A37;
-            border-right: 3px solid #183A37;
+            background: rgba(201, 162, 39, 0.18);
+            color: #fff;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, #C9A227 0%, #A9881D 100%);
+            box-shadow: 2px 0 10px rgba(201, 162, 39, 0.45);
         }
 
         .nav-icon {
-            font-size: 18px;
+            width: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.85;
+            transition: transform 0.15s ease, opacity 0.15s ease;
         }
 
-        .content {
-            margin-left: 0;
-            flex: 1;
-            padding: 2rem;
+        .nav-item:hover .nav-icon {
+            transform: scale(1.1);
+            opacity: 1;
         }
 
-        .page-header {
-            margin-bottom: 2rem;
-        }
-
-        .page-title {
-            font-size: 28px;
-            font-weight: 700;
-            color: #0f172a;
-        }
-
-        .page-subtitle {
-            font-size: 15px;
-            color: var(--text-light);
-            margin-top: 4px;
-        }
-
-        .settings-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-            gap: 1.5rem;
-        }
-
-        .card {
-            background: white;
-            border-radius: 16px;
+        .sidebar-footer {
             padding: 1.5rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            border: 1px solid var(--border);
+            border-top: 1px solid rgba(245, 239, 225, 0.1);
+            background: rgba(0, 0, 0, 0.22);
+            flex-shrink: 0;
         }
 
-        .card-header {
+        .user-info {
             display: flex;
             align-items: center;
             gap: 12px;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid var(--border);
+            color: #fff;
         }
 
-        .card-icon {
-            width: 40px;
-            height: 40px;
-            background: rgba(24, 58, 55, 0.1);
-            border-radius: 10px;
+        .user-avatar-sidebar {
+            width: 42px;
+            height: 42px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
-            color: var(--primary);
+            border-radius: 50%;
+            background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%);
+            color: #2B2118;
+            font-size: 16px;
+            font-weight: 800;
+            flex-shrink: 0;
         }
 
-        .card-header h3 {
-            font-size: 18px;
-            font-weight: 600;
+        .user-details h4 {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .user-details p {
+            font-size: 11px;
+            color: rgba(245, 239, 225, 0.65);
+            margin: 2px 0 0;
+            text-transform: capitalize;
+        }
+
+        .menu-toggle {
+            position: fixed;
+            left: 20px;
+            top: 20px;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #F5EFE1;
+            cursor: pointer;
+            z-index: 1001;
+            box-shadow: 0 4px 14px rgba(24, 58, 55, 0.45);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .menu-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(24, 58, 55, 0.55);
+        }
+
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        /* ================= CONTENIDO PRINCIPAL ================= */
+        .content-wrapper {
+            min-height: 100vh;
+            transition: margin-left 0.3s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 2.25rem 2rem 5rem;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 1.75rem;
+            animation: fadeUp 0.35s ease both;
+        }
+
+        .page-title-container {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: clamp(24px, 3vw, 32px);
+            font-weight: 800;
+            color: var(--text, #2B2118);
+            margin-bottom: 6px;
+        }
+
+        .page-title .jc-icon {
+            width: 30px;
+            height: 30px;
+            color: var(--accent, #C9A227);
+        }
+
+        .page-subtitle {
+            color: var(--text-muted, #6B614F);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .header-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        /* ================= BOTONES DEL SISTEMA ================= */
+        .btn-primary,
+        .btn-secondary,
+        .btn-gold {
+            padding: 11px 18px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            white-space: nowrap;
+            text-decoration: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #F5EFE1;
+            box-shadow: 0 4px 14px rgba(24, 58, 55, 0.32);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(24, 58, 55, 0.45);
+        }
+
+        .btn-primary:active,
+        .btn-secondary:active,
+        .btn-gold:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: var(--primary-soft, rgba(24, 58, 55, 0.12));
+            color: var(--primary, #183A37);
+            border-color: var(--border, #D8CDB3);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-1px);
+            background: var(--bg-soft, #EDE3CD);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%);
+            color: #2B2118;
+            box-shadow: 0 4px 14px rgba(201, 162, 39, 0.32);
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(201, 162, 39, 0.45);
+        }
+
+        .btn-icon-slot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .btn-icon-slot .jc-icon {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* ================= TARJETAS DE AJUSTES EXPANDIBLES ================= */
+        .settings-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .setting-card {
+            background: var(--card, #FFFFFF);
+            border: 1px solid var(--border, #D8CDB3);
+            border-radius: 16px;
+            box-shadow: var(--shadow-sm, 0 1px 3px rgba(43, 33, 24, 0.08));
+            overflow: hidden;
+            transition: box-shadow 0.25s ease, border-color 0.25s ease;
+            animation: fadeUp 0.4s ease both;
+        }
+
+        .setting-card:nth-child(2) { animation-delay: 0.05s; }
+        .setting-card:nth-child(3) { animation-delay: 0.1s; }
+        .setting-card:nth-child(4) { animation-delay: 0.15s; }
+
+        .setting-card.is-open {
+            border-color: var(--accent, #C9A227);
+            box-shadow: var(--shadow-md, 0 4px 16px rgba(43, 33, 24, 0.1));
+        }
+
+        .setting-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 1.25rem 1.5rem;
+            background: var(--card-2, #FBF7EE);
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.25s ease, background-color 0.25s ease;
+        }
+
+        .setting-card.is-open .setting-card-head {
+            border-bottom-color: var(--border-soft, #E6DDC8);
+        }
+
+        .setting-card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .setting-card-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: var(--primary-soft, rgba(24, 58, 55, 0.12));
+            color: var(--primary, #183A37);
+        }
+
+        .setting-card-icon.gold {
+            background: var(--accent-soft, rgba(201, 162, 39, 0.16));
+            color: var(--accent-2, #A9881D);
+        }
+
+        .setting-card-icon.green {
+            background: var(--success-soft, rgba(46, 125, 91, 0.14));
+            color: var(--success, #2E7D5B);
+        }
+
+        .setting-card-icon .jc-icon {
+            width: 22px;
+            height: 22px;
+        }
+
+        .setting-card-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .setting-card-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .setting-card-meta h2 {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text, #2B2118);
+            margin: 0;
+        }
+
+        .setting-card-meta p {
+            font-size: 12.5px;
+            color: var(--text-muted, #6B614F);
+            margin: 4px 0 0;
+            line-height: 1.45;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-pill.active {
+            background: var(--success-soft, rgba(46, 125, 91, 0.14));
+            color: var(--success, #2E7D5B);
+        }
+
+        .status-pill.inactive {
+            background: var(--bg-soft, #EDE3CD);
+            color: var(--text-muted, #6B614F);
+        }
+
+        .status-pill.accent {
+            background: var(--accent-soft, rgba(201, 162, 39, 0.16));
+            color: var(--accent-2, #A9881D);
+        }
+
+        .btn-toggle-section {
+            flex-shrink: 0;
+            min-width: 124px;
+        }
+
+        .setting-card.is-open .btn-toggle-section {
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #F5EFE1;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(24, 58, 55, 0.25);
+        }
+
+        .btn-toggle-section .chevron-icon {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.25s ease;
+        }
+
+        .setting-card.is-open .btn-toggle-section .chevron-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Panel colapsable sin recortes en móvil/escritorio */
+        .setting-card-collapse {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .setting-card.is-open .setting-card-collapse {
+            grid-template-rows: 1fr;
+        }
+
+        .setting-card-inner {
+            overflow: hidden;
+        }
+
+        .setting-card-body {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* ================= CONTROLES INTERNOS ================= */
+        .subsection-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted, #6B614F);
+            margin-bottom: 0.75rem;
+        }
+
+        .switch-list {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-soft, #E6DDC8);
+            border-radius: 14px;
+            background: var(--card-2, #FBF7EE);
+            overflow: hidden;
         }
 
         .setting-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 1rem 0;
+            gap: 16px;
+            padding: 1rem 1.15rem;
+            border-bottom: 1px solid var(--border-soft, #E6DDC8);
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
         }
 
         .setting-info {
             flex: 1;
+            min-width: 0;
         }
 
         .setting-name {
-            font-weight: 600;
-            font-size: 15px;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text, #2B2118);
         }
 
         .setting-description {
-            font-size: 13px;
-            color: var(--text-light);
-            margin-top: 2px;
+            font-size: 12.5px;
+            color: var(--text-muted, #6B614F);
+            margin-top: 3px;
+            line-height: 1.4;
         }
 
         .switch {
             position: relative;
             display: inline-block;
             width: 50px;
-            height: 26px;
+            height: 28px;
+            flex-shrink: 0;
         }
 
         .switch input {
@@ -297,217 +639,525 @@
         .slider {
             position: absolute;
             cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #cbd5e1;
-            transition: .4s;
-            border-radius: 34px;
+            inset: 0;
+            background-color: var(--border, #D8CDB3);
+            transition: background-color 0.25s ease;
+            border-radius: 999px;
         }
 
         .slider:before {
             position: absolute;
             content: "";
-            height: 18px;
-            width: 18px;
+            height: 20px;
+            width: 20px;
             left: 4px;
             bottom: 4px;
-            background-color: white;
-            transition: .4s;
+            background-color: #FFFFFF;
+            box-shadow: 0 2px 4px rgba(43, 33, 24, 0.2);
+            transition: transform 0.25s ease;
             border-radius: 50%;
         }
 
-        input:checked + .slider {
-            background-color: var(--primary);
+        .switch input:checked + .slider {
+            background-color: var(--primary, #183A37);
         }
 
-        input:checked + .slider:before {
-            transform: translateX(24px);
+        .switch input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Formularios e inputs del sistema */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .form-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
         }
 
         .form-group {
-            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
         }
 
         .form-label {
             display: block;
-            font-size: 14px;
-            font-weight: 500;
-            margin-bottom: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text, #2B2118);
         }
 
-        .form-input {
+        .form-input,
+        .form-select,
+        .form-textarea {
             width: 100%;
-            padding: 10px 14px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-
-        .form-input:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(24, 58, 55, 0.1);
-        }
-
-        .btn-save {
-            margin-top: 1rem;
-            padding: 12px 24px;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 15px;
+            padding: 11px 14px;
+            border: 1px solid var(--border, #D8CDB3);
+            border-radius: 12px;
+            background: var(--card, #FFFFFF);
+            color: var(--text, #2B2118);
+            font-family: inherit;
+            font-size: 13px;
             font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+
+        .form-select {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
             cursor: pointer;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            padding-right: 38px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%236B614F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 16px 16px;
+        }
+
+        .form-textarea {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11.5px;
+            resize: vertical;
+            min-height: 76px;
+            background: var(--bg, #F5EFE1);
+        }
+
+        .form-input::placeholder,
+        .form-textarea::placeholder {
+            color: var(--text-soft, #8A7F6B);
+            font-weight: 500;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            border-color: var(--accent, #C9A227);
+            box-shadow: 0 0 0 4px var(--accent-soft, rgba(201, 162, 39, 0.16));
+        }
+
+        .range-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 8px;
         }
 
-        .btn-save:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(24, 58, 55, 0.3);
+        /* Selector segmentado de conexión (UI sistema) */
+        .segmented-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
         }
 
         .conn-type-btn {
-            flex: 1;
-            padding: 10px;
-            border: 1px solid #cbd5e1;
-            background: white;
-            border-radius: 8px;
+            padding: 11px 14px;
+            border: 1px solid var(--border, #D8CDB3);
+            background: var(--card-2, #FBF7EE);
+            color: var(--text, #2B2118);
+            border-radius: 12px;
+            font-family: inherit;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .conn-type-btn:hover {
+            background: var(--bg-soft, #EDE3CD);
         }
 
         .conn-type-btn.active {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #F5EFE1;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(24, 58, 55, 0.28);
         }
 
-        .download-btn-pro {
+        /* Subpaneles y cajas */
+        .sub-panel {
+            background: var(--card-2, #FBF7EE);
+            border: 1px solid var(--border-soft, #E6DDC8);
+            border-radius: 14px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sub-panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sub-panel-header h3 {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--text, #2B2118);
+            margin: 0;
+        }
+
+        .sub-panel-header .jc-icon {
+            width: 20px;
+            height: 20px;
+            color: var(--primary, #183A37);
+        }
+
+        .sub-panel-desc {
+            font-size: 12.5px;
+            color: var(--text-muted, #6B614F);
+            line-height: 1.5;
+        }
+
+        .steps-list {
+            background: var(--card, #FFFFFF);
+            border: 1px solid var(--border-soft, #E6DDC8);
+            border-radius: 12px;
+            padding: 0.9rem 1.1rem;
+            font-size: 12px;
+            color: var(--text-muted, #6B614F);
+            line-height: 1.65;
+        }
+
+        .steps-list strong {
+            color: var(--text, #2B2118);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .steps-list ol {
+            margin: 0;
+            padding-left: 1.15rem;
+        }
+
+        .android-banner {
+            background: var(--success-soft, rgba(46, 125, 91, 0.14));
+            border: 1px solid rgba(46, 125, 91, 0.3);
+            border-radius: 14px;
+            padding: 1rem 1.15rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .android-banner-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--success, #2E7D5B);
+        }
+
+        .android-banner p {
+            font-size: 12px;
+            color: var(--text, #2B2118);
+            line-height: 1.5;
+        }
+
+        .android-banner a {
+            color: var(--primary, #183A37);
+            font-weight: 700;
+            text-decoration: underline;
+        }
+
+        .link-code-box {
+            background: var(--card-2, #FBF7EE);
+            border: 1px dashed var(--accent, #C9A227);
+            border-radius: 14px;
+            padding: 1.15rem;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .link-code-box.visible {
+            display: flex;
+        }
+
+        .link-code-box h4 {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text, #2B2118);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Sección Logo personalizada (sin input file por defecto) */
+        .logo-layout {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .logo-preview-frame {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 200px;
+            background: var(--card-2, #FBF7EE);
+            border: 1px solid var(--border, #D8CDB3);
+            border-radius: 16px;
+            padding: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 12px;
-            background: #f8fafc;
-            border: 1.5px solid #183A37;
-            border-radius: 10px;
-            text-decoration: none;
-            color: #183A37;
-            font-size: 13px;
-            font-weight: 700;
-            transition: all 0.3s;
+            overflow: hidden;
         }
 
-        .download-btn-pro:hover {
-            background: #183A37;
-            color: white;
-        }
-
-        .menu-toggle {
+        .logo-preview-frame img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
             display: block;
-            position: fixed;
-            top: 1rem;
-            left: 1rem;
-            z-index: 1100;
-            background: white;
-            padding: 10px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            border: none;
-            cursor: pointer;
         }
 
-        @media (max-width: 1024px) {
-            .content {
-                padding: 5rem 1rem 2rem;
+        .logo-upload-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .file-input-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .file-picker-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 12px;
+            background: var(--card-2, #FBF7EE);
+            border: 1px dashed var(--border, #D8CDB3);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .file-picker-box:hover {
+            border-color: var(--accent, #C9A227);
+            background: var(--bg-soft, #EDE3CD);
+        }
+
+        .file-picker-name {
+            flex: 1;
+            min-width: 0;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-muted, #6B614F);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .card-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 0.25rem;
+        }
+
+        .card-actions-stretch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .section-divider {
+            height: 1px;
+            background: var(--border-soft, #E6DDC8);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= RESPONSIVE ================= */
+        @media (max-width: 1200px) {
+            .container {
+                padding: 2rem 1.75rem 5rem 5.25rem;
             }
-            .settings-grid {
+        }
+
+        @media (max-width: 900px) {
+            .form-grid,
+            .form-grid-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 4.85rem 1rem 6rem;
+            }
+
+            .menu-toggle {
+                left: 14px;
+                top: 14px;
+            }
+
+            .page-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                margin-bottom: 1.25rem;
+            }
+
+            .header-toolbar {
+                width: 100%;
+            }
+
+            .header-toolbar .btn-secondary {
+                width: 100%;
+            }
+
+            .setting-card-head {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                padding: 1.1rem;
+            }
+
+            .btn-toggle-section {
+                width: 100%;
+            }
+
+            .setting-card-body {
+                padding: 1.1rem;
+            }
+
+            .form-grid,
+            .form-grid-2,
+            .form-grid-4,
+            .logo-layout,
+            .card-actions-stretch {
                 grid-template-columns: 1fr;
             }
+
+            .logo-preview-frame {
+                margin: 0 auto;
+                max-width: 160px;
+            }
+
+            .card-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .card-actions > * {
+                width: 100%;
+            }
         }
 
-        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
-        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
-        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
-        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+        @media (max-width: 480px) {
+            .segmented-group {
+                grid-template-columns: 1fr;
+            }
 
-    .accordion { margin-bottom: 1.5rem; }
-    .accordion summary { font-size: 1rem; font-weight: 600; color: var(--primary); padding: 0.5rem 0; cursor: pointer; position: relative; }
-    .accordion summary::after { content: '▼'; position: absolute; right: 0; font-size: 0.8rem; color: var(--primary); transition: transform 0.3s; }
-    .accordion details[open] summary::after { transform: rotate(180deg); content: '▲'; }
-    .accordion .panel { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
-    .accordion details[open] .panel { max-height: 600px; }
+            .file-picker-box {
+                flex-direction: column;
+                align-items: stretch;
+                text-align: center;
+            }
+
+            .setting-item {
+                padding: 0.9rem 1rem;
+            }
+        }
     </style>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
     <script src="/performance-mode.js" defer></script>
     <script src="/referidos-promo.js" defer></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
-    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Abrir menú"></button>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-                        <a href="productos.html" class="sidebar-brand">
+            <a href="productos.html" class="sidebar-brand">
                 <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
                     <h2 class="brand-cajoma">CAJOMA</h2>
                     <p class="brand-restobar">restobar</p>
                 </div>
             </a>
-            <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión">🚪</button>
+            <button class="btn-logout-header" onclick="logout()" title="Cerrar Sesión" aria-label="Cerrar Sesión"></button>
         </div>
 
-                <nav class="sidebar-nav">
+        <nav class="sidebar-nav">
             <div class="nav-section">
                 <div class="nav-section-title">Principal</div>
-                <a href="productos.html" class="nav-item ">
+                <a href="productos.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Platos</span>
                 </a>
-                <a href="pedidos.html" class="nav-item ">
+                <a href="pedidos.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Pedidos</span>
                 </a>
-                <a href="gastos.html" class="nav-item ">
+                <a href="gastos.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Gastos</span>
                 </a>
-                <a href="qr-generator.html" class="nav-item ">
+                <a href="qr-generator.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>QR Generador</span>
                 </a>
-                <a href="reportes.html" class="nav-item ">
+                <a href="reportes.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Reportes</span>
                 </a>
-                <a href="cocina.html" class="nav-item ">
+                <a href="facturas.html" class="nav-item">
+                    <span class="nav-icon"></span>
+                    <span>Historial Facturas</span>
+                </a>
+                <a href="cocina.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Cocina</span>
                 </a>
-                <a href="catalogo-productos.html" class="nav-item ">
+                <a href="catalogo-productos.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Todos los platos</span>
                 </a>
-                <a href="alimentos.html" class="nav-item ">
+                <a href="alimentos.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Alimentos</span>
                 </a>
-                <a href="referidos.html" class="nav-item ">
+                <a href="referidos.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Referidos</span>
                 </a>
@@ -515,19 +1165,19 @@
 
             <div class="nav-section" id="adminSection" style="display: none;">
                 <div class="nav-section-title">Administración</div>
-                <a href="administrador.html" class="nav-item ">
+                <a href="administrador.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Gestión de Meseros</span>
                 </a>
-                <a href="liquidacion.html" class="nav-item ">
+                <a href="liquidacion.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Liquidación</span>
                 </a>
-                <a href="historial-liquidaciones.html" class="nav-item ">
+                <a href="historial-liquidaciones.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Hist. Liquidaciones</span>
                 </a>
-                <a href="solicitudes.html" class="nav-item ">
+                <a href="solicitudes.html" class="nav-item">
                     <span class="nav-icon"></span>
                     <span>Aceptación de Empleados</span>
                 </a>
@@ -543,263 +1193,542 @@
                 <div class="user-avatar-sidebar" id="sidebarUserAvatar">U</div>
                 <div class="user-details">
                     <h4 id="sidebarUserName">Cargando...</h4>
-                    <p>Administrador</p>
+                    <p id="sidebarUserRole">Administrador</p>
                 </div>
             </div>
         </div>
     </aside>
 
-    <main class="content">
-        <div class="page-header">
-            <h1 class="page-title">⚙️ Ajustes del Sistema</h1>
-            <p class="page-subtitle">Configura el comportamiento global de tu aplicación</p>
-        </div>
-
-        <div class="settings-grid">
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-icon">🖨️</div>
-                    <div style="flex: 1;">
-                        <h3>Impresión Profesional (Pro)</h3>
-                    </div>
+    <div class="content-wrapper">
+        <main class="container">
+            <div class="page-header">
+                <div class="page-title-container">
+                    <h1 class="page-title">
+                        <span data-icon="ajustes"></span>
+                        <span>Ajustes del Sistema</span>
+                    </h1>
+                    <p class="page-subtitle">Organiza y configura la estación de impresión, los conectores, la facturación electrónica y el logo de tu restaurante.</p>
                 </div>
-
-                <div class="setting-item">
-                    <div class="setting-info">
-                        <div class="setting-name">Activar Estación de Impresión</div>
-                        <div class="setting-description">Habilita esta PC para enviar comandas automáticamente.</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="autoPrintSwitch">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-
-                <div class="setting-item" style="border-top: 1px solid #f1f5f9; padding-top: 1rem; margin-top: 0.5rem;">
-                    <div class="setting-info">
-                        <div class="setting-name">🖨️ Imprimir Clon</div>
-                        <div class="setting-description">Imprime dos veces cada comanda automáticamente.</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="imprimirClon">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-
-                <div class="setting-item" style="border-top: 1px solid #f1f5f9; padding-top: 1rem; margin-top: 0.5rem;">
-                    <div class="setting-info">
-                        <div class="setting-name">🔔 Alertas de impresora</div>
-                        <div class="setting-description">Mostrar aviso cuando no hay impresora conectada al hacer pedidos.</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="noPrinterAlertEnabled" checked>
-                        <span class="slider"></span>
-                    </label>
-                </div>
-
-                <div id="print-config-section" style="margin-top: 1rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
-                    <div class="form-group">
-                        <label class="form-label">Tipo de Conexión</label>
-                        <div style="display: flex; gap: 10px;">
-                            <button id="btn-conn-sistema" class="conn-type-btn active" onclick="setConnType('sistema')">USB / Bluetooth</button>
-                            <button id="btn-conn-red" class="conn-type-btn" onclick="setConnType('red')">WiFi / Red (IP)</button>
-                        </div>
-                    </div>
-
-                    <div class="form-group" id="group-interface-sistema">
-                        <label class="form-label">Nombre de la Impresora en el Sistema</label>
-                        <input type="text" id="printerInterfaceSistema" class="form-input" placeholder="Ej: Epson_TM_T20">
-                    </div>
-
-                    <div class="form-group" id="group-interface-red" style="display: none;">
-                        <label class="form-label">Dirección IP de la Impresora</label>
-                        <input type="text" id="printerInterfaceRed" class="form-input" placeholder="Ej: 192.168.1.100">
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Marca/Modelo de Impresora</label>
-                        <select id="printerModel" class="form-input">
-                            <option value="epson">Epson (O Genérica ESC/POS)</option>
-                            <option value="star">Star / Otros</option>
-                        </select>
-                    </div>
-
-                    <div style="display: flex; gap: 10px; margin-top: 1.5rem;">
-                        <button class="btn-save" onclick="saveSettings()" style="flex: 2; background: var(--success);">
-                            <span>💾</span> Guardar Ajustes
-                        </button>
-                        <button class="btn-save" onclick="generateLinkCode()" style="flex: 2;">
-                            <span>🔗</span> Vincular Bridge
-                        </button>
-                    </div>
-
-                    <div id="link-code-box" style="margin-top: 1.5rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px dashed #cbd5e1; display: none;">
-                        <h5 style="font-size: 13px; color: #1e293b; margin-bottom: 8px;">🔑 Código de Vinculación</h5>
-                        <textarea id="linkCodeText" readonly style="width: 100%; height: 60px; font-size: 10px; padding: 8px; border-radius: 4px; border: 1px solid #e2e8f0; background: #F5EFE1;"></textarea>
-                        <div style="display: flex; gap: 10px; margin-top: 10px;">
-                            <button class="btn-save" onclick="copyLinkCode()" style="flex: 1; margin-top: 0; padding: 8px; font-size: 12px;">📋 Copiar</button>
-                            <a href="http://127.0.0.1:3001" target="_blank" class="download-btn-pro" style="flex: 2; padding: 8px; font-size: 12px; border-color: #10b981; color: #059669;">⚡ Abrir Bridge</a>
-                        </div>
-                    </div>
-
-                    <div style="margin-top: 1.5rem; background: #F5EFE1; padding: 1rem; border-radius: 8px; border: 1px solid #F5EFE1;">
-                        <h5 style="font-size: 13px; color: #183A37; margin-bottom: 10px;">📥 Descargar / Abrir Conector</h5>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                            <a href="https://drive.google.com/file/d/166bU0TsfCe1cgAF38OeXGZKdbNlV-WHY/view?usp=share_link" target="_blank" class="download-btn-pro">
-                                <span>🪟 Windows</span>
-                            </a>
-                            <a href="TU_LINK_DE_DRIVE_AQUI" target="_blank" class="download-btn-pro">
-                                <span>🍎 MacOS</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div style="margin-top: 1rem; background: linear-gradient(135deg, #f0fdf4, #ecfdf5); padding: 1rem; border-radius: 8px; border: 1px solid #bbf7d0;">
-                        <h5 style="font-size: 13px; color: #15803d; margin-bottom: 8px;">🤖 Android (Tablet)</h5>
-                        <p style="font-size: 11px; color: #4b5563; margin-bottom: 10px; line-height: 1.5;">
-                            Usa una tablet Android como centinela de impresión. Conecta la impresora por <strong>Bluetooth</strong> o <strong>USB (OTG)</strong> directamente desde el navegador.
-                        </p>
-                        <a href="bridge-android.html" target="_blank" class="download-btn-pro" style="display: block; text-align: center; padding: 10px; background: #15803d; color: white; border: none; border-radius: 6px; font-weight: 600; text-decoration: none;">
-                            ⚡ Abrir Bridge Android
-                        </a>
-                        <div style="margin-top: 10px; font-size: 10px; color: #6b7280; line-height: 1.5; background: #f8fafc; padding: 8px; border-radius: 6px;">
-                            <strong>Pasos rápidos:</strong><br>
-                            1. Abre este enlace en la tablet (Chrome)<br>
-                            2. Genera el código de vinculación arriba<br>
-                            3. Pega el código en el bridge<br>
-                            4. Conecta la impresora Bluetooth/USB<br>
-                            5. ¡Listo! La tablet imprime automáticamente
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- MATIAS API CONFIGURATION -->
-            <div class="card" style="grid-column: 1 / -1;">
-                <div class="card-header">
-                    <div class="card-icon">🧾</div>
-                    <h3>Facturación Electrónica (MATIAS API)</h3>
-                </div>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Activar Facturación</label>
-                        <select id="matiasActivo" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                            <option value="false">Desactivado</option>
-                            <option value="true">Activado</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Entorno</label>
-                        <select id="matiasEnvironment" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                            <option value="sandbox">Sandbox (Pruebas)</option>
-                            <option value="production">Producción</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Token (PAT) *</label>
-                        <input type="password" id="matiasToken" placeholder="Pegue el token para actualizarlo" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                    </div>
-                </div>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">NIT Restaurante *</label>
-                        <input type="text" id="matiasNit" placeholder="Ej: 900123456" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                    </div>
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Dígito Verificación</label>
-                        <input type="text" id="matiasDv" placeholder="Ej: 1" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                    </div>
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Razón Social</label>
-                        <input type="text" id="matiasNombreEmpresa" placeholder="Razón social" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                    </div>
-                </div>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Núm. Resolución *</label>
-                        <input type="text" id="matiasResolutionNumber" placeholder="Ej: 18760000001" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                    </div>
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Prefijo Factura</label>
-                        <input type="text" id="matiasPrefix" placeholder="Ej: SETT" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                    </div>
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Rango Desde/Hasta</label>
-                        <div style="display: flex; gap: 5px;">
-                            <input type="number" id="matiasFrom" placeholder="Desde" style="width: 50%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                            <input type="number" id="matiasTo" placeholder="Hasta" style="width: 50%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Consecutivo Actual</label>
-                        <input type="number" id="matiasCurrentNumber" placeholder="Factura actual" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                    </div>
-                </div>
-
-                <div class="card" style="grid-column: 1 / -1; margin-top: 1rem;">
-                    <div class="card-header">
-                        <div class="card-icon">🖼️</div>
-                        <h3>Logo del Restaurante</h3>
-                    </div>
-                    <div class="setting-item">
-                        <label class="form-label">Subir Logo</label>
-                        <input type="file" id="logoFile" accept="image/png, image/jpeg, image/gif" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">
-                    </div>
-                    <br>
-                    <img id="logoPreview" src="/logo.svg" alt="Preview" style="max-width: 150px; margin-top: 8px; display: block; background: #fafafa; padding: 4px; border: 1px solid #e2e8f0;">
-                    <br>
-                    <button onclick="guardarLogo()" style="padding: 8px 16px; background: #183A37; color: white; border: none; border-radius: 6px; font-weight: 600; width: 100%; margin-top: 8px;">Guardar Logo</button>
-                </div>
-
-                <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
-                    <button onclick="guardarMatiasConfig()" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
-                        💾 Guardar Configuración MATIAS
+                <div class="header-toolbar">
+                    <button type="button" class="btn-secondary" id="btnToggleAll" onclick="toggleAllSections()">
+                        <span class="btn-icon-slot" data-icon="organizar"></span>
+                        <span id="btnToggleAllLabel">Abrir todas</span>
                     </button>
                 </div>
             </div>
-        </div>
-    </main>
+
+            <div class="settings-stack">
+                <!-- 1. IMPRESIÓN PROFESIONAL (PRO) -->
+                <section class="setting-card" id="card-impresion">
+                    <div class="setting-card-head">
+                        <div class="setting-card-title-group">
+                            <div class="setting-card-icon">
+                                <span data-icon="imprimir"></span>
+                            </div>
+                            <div class="setting-card-meta">
+                                <div class="setting-card-title-row">
+                                    <h2>Impresión Profesional (Pro)</h2>
+                                    <span class="status-pill inactive" id="statusImpresion">Desactivada</span>
+                                </div>
+                                <p>Activa la estación de impresión automática, copias de comanda y conexión USB o Red.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-secondary btn-toggle-section" aria-expanded="false" aria-controls="panel-impresion" onclick="toggleSection('card-impresion', this)">
+                            <span class="toggle-label">Abrir</span>
+                            <svg class="jc-icon chevron-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                    </div>
+
+                    <div class="setting-card-collapse" id="panel-impresion">
+                        <div class="setting-card-inner">
+                            <div class="setting-card-body">
+                                <div>
+                                    <div class="subsection-title">Opciones de Impresión</div>
+                                    <div class="switch-list">
+                                        <div class="setting-item">
+                                            <div class="setting-info">
+                                                <div class="setting-name">Activar Estación de Impresión</div>
+                                                <div class="setting-description">Habilita este equipo para enviar comandas automáticamente.</div>
+                                            </div>
+                                            <label class="switch">
+                                                <input type="checkbox" id="autoPrintSwitch">
+                                                <span class="slider"></span>
+                                            </label>
+                                        </div>
+
+                                        <div class="setting-item">
+                                            <div class="setting-info">
+                                                <div class="setting-name">Imprimir Clon</div>
+                                                <div class="setting-description">Imprime dos copias de cada comanda automáticamente.</div>
+                                            </div>
+                                            <label class="switch">
+                                                <input type="checkbox" id="imprimirClon">
+                                                <span class="slider"></span>
+                                            </label>
+                                        </div>
+
+                                        <div class="setting-item">
+                                            <div class="setting-info">
+                                                <div class="setting-name">Alertas de impresora</div>
+                                                <div class="setting-description">Muestra un aviso cuando no haya impresora conectada al tomar pedidos.</div>
+                                            </div>
+                                            <label class="switch">
+                                                <input type="checkbox" id="noPrinterAlertEnabled" checked>
+                                                <span class="slider"></span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="print-config-section">
+                                    <div class="subsection-title">Conexión de Impresora</div>
+                                    <div class="form-group" style="margin-bottom: 14px;">
+                                        <label class="form-label">Tipo de Conexión</label>
+                                        <div class="segmented-group">
+                                            <button type="button" id="btn-conn-sistema" class="conn-type-btn active" onclick="setConnType('sistema')">
+                                                <span>USB / Bluetooth</span>
+                                            </button>
+                                            <button type="button" id="btn-conn-red" class="conn-type-btn" onclick="setConnType('red')">
+                                                <span>WiFi / Red (IP)</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-grid-2">
+                                        <div class="form-group" id="group-interface-sistema">
+                                            <label class="form-label" for="printerInterfaceSistema">Nombre de la Impresora en el Sistema</label>
+                                            <input type="text" id="printerInterfaceSistema" class="form-input" placeholder="Ej: Epson_TM_T20">
+                                        </div>
+
+                                        <div class="form-group" id="group-interface-red" style="display: none;">
+                                            <label class="form-label" for="printerInterfaceRed">Dirección IP de la Impresora</label>
+                                            <input type="text" id="printerInterfaceRed" class="form-input" placeholder="Ej: 192.168.1.100">
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="form-label" for="printerModel">Marca / Modelo de Impresora</label>
+                                            <select id="printerModel" class="form-select">
+                                                <option value="epson">Epson (o Genérica ESC/POS)</option>
+                                                <option value="star">Star / Otros</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="link-code-box" class="link-code-box">
+                                    <h4>
+                                        <span class="btn-icon-slot" data-icon="copiar"></span>
+                                        <span>Código de Vinculación del Bridge</span>
+                                    </h4>
+                                    <textarea id="linkCodeText" class="form-textarea" readonly></textarea>
+                                    <div class="card-actions-stretch">
+                                        <button type="button" class="btn-secondary" onclick="copyLinkCode()">
+                                            <span class="btn-icon-slot" data-icon="copiar"></span>
+                                            <span>Copiar Código</span>
+                                        </button>
+                                        <a href="http://127.0.0.1:3001" target="_blank" rel="noopener" class="btn-primary">
+                                            <span class="btn-icon-slot" data-icon="externo"></span>
+                                            <span>Abrir Bridge Local</span>
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <div class="card-actions">
+                                    <button type="button" class="btn-secondary" onclick="generateLinkCode()">
+                                        <span class="btn-icon-slot" data-icon="qr"></span>
+                                        <span>Vincular Bridge</span>
+                                    </button>
+                                    <button type="button" class="btn-primary" onclick="saveSettings()">
+                                        <span class="btn-icon-slot" data-icon="visto"></span>
+                                        <span>Guardar Ajustes</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. CONECTORES Y BRIDGE (PC / MAC / ANDROID) -->
+                <section class="setting-card" id="card-bridge">
+                    <div class="setting-card-head">
+                        <div class="setting-card-title-group">
+                            <div class="setting-card-icon green">
+                                <span data-icon="externo"></span>
+                            </div>
+                            <div class="setting-card-meta">
+                                <div class="setting-card-title-row">
+                                    <h2>Conectores y Bridge de Impresión</h2>
+                                    <span class="status-pill accent">PC · Mac · Android</span>
+                                </div>
+                                <p>Descarga el conector para computador o utiliza una tablet Android como centinela de impresión.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-secondary btn-toggle-section" aria-expanded="false" aria-controls="panel-bridge" onclick="toggleSection('card-bridge', this)">
+                            <span class="toggle-label">Abrir</span>
+                            <svg class="jc-icon chevron-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                    </div>
+
+                    <div class="setting-card-collapse" id="panel-bridge">
+                        <div class="setting-card-inner">
+                            <div class="setting-card-body">
+                                <div id="androidDetectedSlot"></div>
+
+                                <div class="form-grid-2">
+                                    <div class="sub-panel">
+                                        <div class="sub-panel-header">
+                                            <span data-icon="caja"></span>
+                                            <h3>Conector para Computador</h3>
+                                        </div>
+                                        <p class="sub-panel-desc">Instala el puente de impresión en el equipo donde está conectada la impresora térmica.</p>
+                                        <div class="card-actions-stretch">
+                                            <a href="https://drive.google.com/file/d/166bU0TsfCe1cgAF38OeXGZKdbNlV-WHY/view?usp=share_link" target="_blank" rel="noopener" class="btn-secondary">
+                                                <span class="btn-icon-slot" data-icon="externo"></span>
+                                                <span>Windows</span>
+                                            </a>
+                                            <a href="TU_LINK_DE_DRIVE_AQUI" target="_blank" rel="noopener" class="btn-secondary">
+                                                <span class="btn-icon-slot" data-icon="externo"></span>
+                                                <span>MacOS</span>
+                                            </a>
+                                        </div>
+                                        <a href="http://127.0.0.1:3001" target="_blank" rel="noopener" class="btn-primary">
+                                            <span class="btn-icon-slot" data-icon="actualizar"></span>
+                                            <span>Abrir Bridge Local (127.0.0.1)</span>
+                                        </a>
+                                    </div>
+
+                                    <div class="sub-panel">
+                                        <div class="sub-panel-header">
+                                            <span data-icon="qr"></span>
+                                            <h3>Tablet Android (Bluetooth / USB OTG)</h3>
+                                        </div>
+                                        <p class="sub-panel-desc">Usa una tablet Android como centinela de impresión directamente desde Chrome.</p>
+                                        <div class="steps-list">
+                                            <strong>Pasos rápidos:</strong>
+                                            <ol>
+                                                <li>Abre el Bridge Android en Chrome desde la tablet.</li>
+                                                <li>Genera el código en <em>Impresión Profesional &gt; Vincular Bridge</em>.</li>
+                                                <li>Pega el código en el Bridge y conecta la impresora.</li>
+                                            </ol>
+                                        </div>
+                                        <a href="bridge-android.html" target="_blank" rel="noopener" class="btn-primary">
+                                            <span class="btn-icon-slot" data-icon="externo"></span>
+                                            <span>Abrir Bridge Android</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. FACTURACIÓN ELECTRÓNICA (MATIAS API) -->
+                <section class="setting-card" id="card-matias">
+                    <div class="setting-card-head">
+                        <div class="setting-card-title-group">
+                            <div class="setting-card-icon gold">
+                                <span data-icon="facturas"></span>
+                            </div>
+                            <div class="setting-card-meta">
+                                <div class="setting-card-title-row">
+                                    <h2>Facturación Electrónica (MATIAS API)</h2>
+                                    <span class="status-pill inactive" id="statusMatias">Desactivada</span>
+                                </div>
+                                <p>Configura el entorno, token PAT, datos fiscales del restaurante y resolución DIAN.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-secondary btn-toggle-section" aria-expanded="false" aria-controls="panel-matias" onclick="toggleSection('card-matias', this)">
+                            <span class="toggle-label">Abrir</span>
+                            <svg class="jc-icon chevron-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                    </div>
+
+                    <div class="setting-card-collapse" id="panel-matias">
+                        <div class="setting-card-inner">
+                            <div class="setting-card-body">
+                                <div>
+                                    <div class="subsection-title">Conexión y Credenciales</div>
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasActivo">Estado de Facturación</label>
+                                            <select id="matiasActivo" class="form-select">
+                                                <option value="false">Desactivado</option>
+                                                <option value="true">Activado</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasEnvironment">Entorno</label>
+                                            <select id="matiasEnvironment" class="form-select">
+                                                <option value="sandbox">Sandbox (Pruebas)</option>
+                                                <option value="production">Producción</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasToken">Token (PAT) *</label>
+                                            <input type="password" id="matiasToken" class="form-input" placeholder="Pegue el token para actualizarlo">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="section-divider"></div>
+
+                                <div>
+                                    <div class="subsection-title">Datos del Restaurante</div>
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasNit">NIT Restaurante *</label>
+                                            <input type="text" id="matiasNit" class="form-input" placeholder="Ej: 900123456">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasDv">Dígito de Verificación</label>
+                                            <input type="text" id="matiasDv" class="form-input" placeholder="Ej: 1">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasNombreEmpresa">Razón Social</label>
+                                            <input type="text" id="matiasNombreEmpresa" class="form-input" placeholder="Nombre legal o razón social">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="section-divider"></div>
+
+                                <div>
+                                    <div class="subsection-title">Resolución y Numeración DIAN</div>
+                                    <div class="form-grid-4">
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasResolutionNumber">Núm. Resolución *</label>
+                                            <input type="text" id="matiasResolutionNumber" class="form-input" placeholder="Ej: 18760000001">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasPrefix">Prefijo Factura</label>
+                                            <input type="text" id="matiasPrefix" class="form-input" placeholder="Ej: SETT">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Rango Desde / Hasta</label>
+                                            <div class="range-pair">
+                                                <input type="number" id="matiasFrom" class="form-input" placeholder="Desde">
+                                                <input type="number" id="matiasTo" class="form-input" placeholder="Hasta">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="matiasCurrentNumber">Consecutivo Actual</label>
+                                            <input type="number" id="matiasCurrentNumber" class="form-input" placeholder="Factura actual">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-actions">
+                                    <button type="button" class="btn-primary" onclick="guardarMatiasConfig()">
+                                        <span class="btn-icon-slot" data-icon="visto"></span>
+                                        <span>Guardar Configuración MATIAS</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. LOGO DEL RESTAURANTE -->
+                <section class="setting-card" id="card-logo">
+                    <div class="setting-card-head">
+                        <div class="setting-card-title-group">
+                            <div class="setting-card-icon">
+                                <span data-icon="restaurante"></span>
+                            </div>
+                            <div class="setting-card-meta">
+                                <div class="setting-card-title-row">
+                                    <h2>Logo del Restaurante</h2>
+                                    <span class="status-pill accent">PNG · JPG · GIF</span>
+                                </div>
+                                <p>Sube o actualiza el logotipo que se muestra en tus facturas y comprobantes.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-secondary btn-toggle-section" aria-expanded="false" aria-controls="panel-logo" onclick="toggleSection('card-logo', this)">
+                            <span class="toggle-label">Abrir</span>
+                            <svg class="jc-icon chevron-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                    </div>
+
+                    <div class="setting-card-collapse" id="panel-logo">
+                        <div class="setting-card-inner">
+                            <div class="setting-card-body">
+                                <div class="logo-layout">
+                                    <div class="logo-preview-frame">
+                                        <img id="logoPreview" src="/logo.svg" alt="Vista previa del logo">
+                                    </div>
+
+                                    <div class="logo-upload-controls">
+                                        <div class="form-group">
+                                            <label class="form-label">Archivo de Imagen</label>
+                                            <input type="file" id="logoFile" class="file-input-hidden" accept="image/png, image/jpeg, image/gif">
+                                            <label for="logoFile" class="file-picker-box">
+                                                <span class="file-picker-name" id="logoFileName">Ningún archivo seleccionado</span>
+                                                <span class="btn-secondary">
+                                                    <span class="btn-icon-slot" data-icon="nuevo"></span>
+                                                    <span>Elegir imagen</span>
+                                                </span>
+                                            </label>
+                                        </div>
+                                        <p class="setting-description">Recomendado: imagen cuadrada o rectangular con fondo transparente o claro (máximo recomendado 2 MB).</p>
+                                        <div class="card-actions" style="justify-content: flex-start;">
+                                            <button type="button" class="btn-primary" onclick="guardarLogo()">
+                                                <span class="btn-icon-slot" data-icon="visto"></span>
+                                                <span>Guardar Logo</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
+        const BRIDGE_URL = 'http://127.0.0.1:3001';
         let currentConnType = 'sistema';
 
-        // Cargar preview del logo al iniciar
+        function icon(name) {
+            return window.jcIcon && typeof window.jcIcon.get === 'function' ? window.jcIcon.get(name) : '';
+        }
+
+        function hydrateIcons() {
+            document.querySelectorAll('[data-icon]').forEach(function (el) {
+                if (!el.querySelector('svg')) {
+                    el.innerHTML = icon(el.getAttribute('data-icon'));
+                }
+            });
+        }
+
+        function setCardOpen(card, isOpen) {
+            if (!card) return;
+            card.classList.toggle('is-open', isOpen);
+            const btn = card.querySelector('.btn-toggle-section');
+            if (btn) {
+                btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                const label = btn.querySelector('.toggle-label');
+                if (label) label.textContent = isOpen ? 'Cerrar' : 'Abrir';
+            }
+            updateToggleAllButton();
+        }
+
+        function toggleSection(cardId) {
+            const card = document.getElementById(cardId);
+            if (!card) return;
+            setCardOpen(card, !card.classList.contains('is-open'));
+        }
+
+        function updateToggleAllButton() {
+            const cards = Array.from(document.querySelectorAll('.setting-card'));
+            const allOpen = cards.length > 0 && cards.every(function (c) { return c.classList.contains('is-open'); });
+            const label = document.getElementById('btnToggleAllLabel');
+            if (label) {
+                label.textContent = allOpen ? 'Cerrar todas' : 'Abrir todas';
+            }
+        }
+
+        function toggleAllSections() {
+            const cards = Array.from(document.querySelectorAll('.setting-card'));
+            const allOpen = cards.length > 0 && cards.every(function (c) { return c.classList.contains('is-open'); });
+            cards.forEach(function (c) {
+                setCardOpen(c, !allOpen);
+            });
+        }
+
+        function updateStatusBadges() {
+            const autoPrint = document.getElementById('autoPrintSwitch')?.checked;
+            const impBadge = document.getElementById('statusImpresion');
+            if (impBadge) {
+                impBadge.textContent = autoPrint ? 'Activa' : 'Desactivada';
+                impBadge.className = 'status-pill ' + (autoPrint ? 'active' : 'inactive');
+            }
+
+            const matiasActive = document.getElementById('matiasActivo')?.value === 'true';
+            const matiasBadge = document.getElementById('statusMatias');
+            if (matiasBadge) {
+                matiasBadge.textContent = matiasActive ? 'Activada' : 'Desactivada';
+                matiasBadge.className = 'status-pill ' + (matiasActive ? 'active' : 'inactive');
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
-            const user = JSON.parse(localStorage.getItem('usuario') || '{}');
+            hydrateIcons();
+
+            const user = JSON.parse(localStorage.getItem('usuario') || sessionStorage.getItem('usuario') || '{}');
             const logoUrl = user.matiasConfig?.logoUrl || '';
             const preview = document.getElementById('logoPreview');
-            if (logoUrl) {
-                preview.src = logoUrl;
-            } else {
-                preview.src = '/logo.svg';
+            if (preview) {
+                preview.src = logoUrl || '/logo.svg';
             }
+
+            const autoPrint = localStorage.getItem('autoPrintComanda') === 'true';
+            const imprimirClon = localStorage.getItem('imprimirClon') === 'true';
+            currentConnType = localStorage.getItem('printerConnType') || 'sistema';
+            const noPrinterAlertEnabled = localStorage.getItem('noPrinterAlertEnabled') !== 'false';
+
+            document.getElementById('autoPrintSwitch').checked = autoPrint;
+            document.getElementById('imprimirClon').checked = imprimirClon;
+            document.getElementById('noPrinterAlertEnabled').checked = noPrinterAlertEnabled;
+            document.getElementById('printerInterfaceSistema').value = localStorage.getItem('printerInterfaceSistema') || '';
+            document.getElementById('printerInterfaceRed').value = localStorage.getItem('printerInterfaceRed') || '';
+            document.getElementById('printerModel').value = localStorage.getItem('printerModel') || 'epson';
+
+            document.getElementById('autoPrintSwitch').addEventListener('change', updateStatusBadges);
+            document.getElementById('matiasActivo').addEventListener('change', updateStatusBadges);
+
+            setConnType(currentConnType);
+            updateStatusBadges();
+
+            const isAndroid = /android/i.test(navigator.userAgent);
+            if (isAndroid) {
+                const slot = document.getElementById('androidDetectedSlot');
+                if (slot) {
+                    slot.innerHTML = `
+                        <div class="android-banner">
+                            <div class="android-banner-title">
+                                <span class="btn-icon-slot">${icon('visto')}</span>
+                                <span>Modo Android detectado</span>
+                            </div>
+                            <p>
+                                Estás en un dispositivo Android. Para usar esta tablet como centinela de impresión,
+                                abre el <a href="bridge-android.html" target="_blank" rel="noopener">Bridge Android</a> en Chrome
+                                para conectar tu impresora por Bluetooth o USB (OTG).
+                            </p>
+                        </div>
+                    `;
+                }
+            }
+
+            cargarMatiasConfig();
         });
 
-        // Preview en tiempo real al seleccionar archivo
         document.getElementById('logoFile').addEventListener('change', e => {
             const file = e.target.files[0];
+            const nameEl = document.getElementById('logoFileName');
             if (file) {
                 const url = URL.createObjectURL(file);
                 document.getElementById('logoPreview').src = url;
+                if (nameEl) nameEl.textContent = file.name;
+            } else if (nameEl) {
+                nameEl.textContent = 'Ningún archivo seleccionado';
             }
         });
 
         async function guardarLogo() {
             const file = document.getElementById('logoFile').files[0];
             if (!file) {
-                Swal.fire('Error', 'Seleccione un archivo de imagen', 'error');
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Seleccione un archivo de imagen', confirmButtonColor: '#183A37' });
                 return;
             }
             const formData = new FormData();
             formData.append('logo', file);
             const token = localStorage.getItem('token');
             if (!token) {
-                Swal.fire('Error', 'No hay sesión activa. Inicie sesión nuevamente.', 'error');
+                Swal.fire({ icon: 'error', title: 'Error', text: 'No hay sesión activa. Inicie sesión nuevamente.', confirmButtonColor: '#183A37' });
                 return;
             }
             Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
@@ -811,73 +1740,30 @@
                 });
                 const data = await res.json();
                 if (data.success) {
-                    // Actualizar preview y guardar en local/storage
                     const preview = document.getElementById('logoPreview');
                     preview.src = data.logoUrl;
-                    // Opcional: guardar en localStorage para mantener si recarga
                     const user = JSON.parse(localStorage.getItem('usuario') || '{}');
                     if (user) {
                         user.matiasConfig = user.matiasConfig || {};
                         user.matiasConfig.logoUrl = data.logoUrl;
                         localStorage.setItem('usuario', JSON.stringify(user));
                     }
-                    Swal.fire('Guardado', 'Logo actualizado exitosamente', 'success');
+                    Swal.fire({ icon: 'success', title: 'Guardado', text: 'Logo actualizado exitosamente', confirmButtonColor: '#183A37' });
                 } else {
-                    Swal.fire('Error', data.message || 'No se pudo guardar el logo', 'error');
+                    Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'No se pudo guardar el logo', confirmButtonColor: '#183A37' });
                 }
             } catch (e) {
                 console.error(e);
-                Swal.fire('Error', 'Error de conexión', 'error');
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Error de conexión', confirmButtonColor: '#183A37' });
             }
         }
-        const BRIDGE_URL = 'http://127.0.0.1:3001';
-
-        window.addEventListener('DOMContentLoaded', () => {
-            const autoPrint = localStorage.getItem('autoPrintComanda') === 'true';
-            const imprimirClon = localStorage.getItem('imprimirClon') === 'true';
-            currentConnType = localStorage.getItem('printerConnType') || 'sistema';
-            const noPrinterAlertEnabled = localStorage.getItem('noPrinterAlertEnabled') !== 'false'; // default true
-
-            document.getElementById('autoPrintSwitch').checked = autoPrint;
-            document.getElementById('imprimirClon').checked = imprimirClon;
-            document.getElementById('noPrinterAlertEnabled').checked = noPrinterAlertEnabled;
-            document.getElementById('printerInterfaceSistema').value = localStorage.getItem('printerInterfaceSistema') || '';
-            document.getElementById('printerInterfaceRed').value = localStorage.getItem('printerInterfaceRed') || '';
-            document.getElementById('printerModel').value = localStorage.getItem('printerModel') || 'epson';
-
-            setConnType(currentConnType);
-
-            // Detectar Android y mostrar banner informativo
-            const isAndroid = /android/i.test(navigator.userAgent);
-            if (isAndroid) {
-                const printSection = document.getElementById('print-config-section');
-                if (printSection) {
-                    const androidBanner = document.createElement('div');
-                    androidBanner.style.cssText = 'background: linear-gradient(135deg, #f0fdf4, #ecfdf5); border: 1px solid #bbf7d0; border-radius: 8px; padding: 1rem; margin-bottom: 1rem;';
-                    androidBanner.innerHTML = `
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                            <span style="font-size: 1.2rem;">🤖</span>
-                            <strong style="color: #15803d; font-size: 13px;">Modo Android detectado</strong>
-                        </div>
-                        <p style="font-size: 11px; color: #4b5563; line-height: 1.5; margin: 0;">
-                            Estás en un dispositivo Android. Para usar esta tablet como centinela de impresión,
-                            abre el <a href="bridge-android.html" target="_blank" style="color: #15803d; font-weight: 600;">Bridge Android</a> en Chrome.
-                            Ahí podrás conectar la impresora por Bluetooth o USB (OTG).
-                        </p>
-                    `;
-                    printSection.insertBefore(androidBanner, printSection.firstChild);
-                }
-            }
-
-            cargarMatiasConfig();
-        });
 
         function setConnType(type) {
             currentConnType = type;
             document.getElementById('btn-conn-sistema').classList.toggle('active', type === 'sistema');
             document.getElementById('btn-conn-red').classList.toggle('active', type === 'red');
-            document.getElementById('group-interface-sistema').style.display = type === 'sistema' ? 'block' : 'none';
-            document.getElementById('group-interface-red').style.display = type === 'red' ? 'block' : 'none';
+            document.getElementById('group-interface-sistema').style.display = type === 'sistema' ? 'flex' : 'none';
+            document.getElementById('group-interface-red').style.display = type === 'red' ? 'flex' : 'none';
         }
 
         function saveSettings() {
@@ -889,6 +1775,7 @@
             localStorage.setItem('printerInterfaceRed', document.getElementById('printerInterfaceRed').value);
             localStorage.setItem('printerModel', document.getElementById('printerModel').value);
 
+            updateStatusBadges();
             Swal.fire({ icon: 'success', title: 'Guardado', timer: 1500, showConfirmButton: false });
         }
 
@@ -903,20 +1790,34 @@
                 printer: {
                     tipo: document.getElementById('printerModel').value,
                     conexion: currentConnType,
-                    interface: currentConnType === 'sistema' ? document.getElementById('printerInterfaceSistema').value : document.getElementById('printerInterfaceRed').value
+                    interface: currentConnType === 'sistema'
+                        ? document.getElementById('printerInterfaceSistema').value
+                        : document.getElementById('printerInterfaceRed').value
                 }
             };
 
             const base64 = btoa(unescape(encodeURIComponent(JSON.stringify(config))));
             document.getElementById('linkCodeText').value = base64;
-            document.getElementById('link-code-box').style.display = 'block';
+            document.getElementById('link-code-box').classList.add('visible');
         }
 
-        function copyLinkCode() {
-            const text = document.getElementById('linkCodeText');
-            text.select();
-            document.execCommand('copy');
-            Swal.fire({ icon: 'success', title: 'Copiado', timer: 1000, showConfirmButton: false });
+        async function copyLinkCode() {
+            const textEl = document.getElementById('linkCodeText');
+            const value = textEl ? textEl.value : '';
+            if (!value) return;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(value);
+                } else {
+                    textEl.select();
+                    document.execCommand('copy');
+                }
+                Swal.fire({ icon: 'success', title: 'Copiado', timer: 1100, showConfirmButton: false });
+            } catch (e) {
+                textEl.select();
+                document.execCommand('copy');
+                Swal.fire({ icon: 'success', title: 'Copiado', timer: 1100, showConfirmButton: false });
+            }
         }
 
         async function sincronizarMeseros() {
@@ -928,14 +1829,15 @@
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
-                Swal.fire('Listo', data.message, 'success');
+                Swal.fire({ icon: 'success', title: 'Listo', text: data.message, confirmButtonColor: '#183A37' });
             } catch (e) {
-                Swal.fire('Error', e.message, 'error');
+                Swal.fire({ icon: 'error', title: 'Error', text: e.message, confirmButtonColor: '#183A37' });
             }
         }
 
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
         }
 
         async function cargarMatiasConfig() {
@@ -950,21 +1852,22 @@
                 const data = await res.json();
                 if (data.success && data.data) {
                     const config = data.data;
-                    if (document.getElementById('matiasActivo')) document.getElementById('matiasActivo').value = config.activo ? 'true' : 'false';
-                    if (document.getElementById('matiasEnvironment')) document.getElementById('matiasEnvironment').value = config.environment || 'sandbox';
+                    document.getElementById('matiasActivo').value = config.activo ? 'true' : 'false';
+                    document.getElementById('matiasEnvironment').value = config.environment || 'sandbox';
 
                     if (config.token) {
                         document.getElementById('matiasToken').value = '********';
                     }
 
-                    if (document.getElementById('matiasNit')) document.getElementById('matiasNit').value = config.nit || '';
-                    if (document.getElementById('matiasDv')) document.getElementById('matiasDv').value = config.dv || '';
-                    if (document.getElementById('matiasNombreEmpresa')) document.getElementById('matiasNombreEmpresa').value = config.nombreEmpresa || '';
-                    if (document.getElementById('matiasResolutionNumber')) document.getElementById('matiasResolutionNumber').value = config.resolutionNumber || '';
-                    if (document.getElementById('matiasPrefix')) document.getElementById('matiasPrefix').value = config.prefix || '';
-                    if (document.getElementById('matiasFrom')) document.getElementById('matiasFrom').value = config.from || '1';
-                    if (document.getElementById('matiasTo')) document.getElementById('matiasTo').value = config.to || '1000';
-                    if (document.getElementById('matiasCurrentNumber')) document.getElementById('matiasCurrentNumber').value = config.currentNumber !== undefined ? config.currentNumber : '1';
+                    document.getElementById('matiasNit').value = config.nit || '';
+                    document.getElementById('matiasDv').value = config.dv || '';
+                    document.getElementById('matiasNombreEmpresa').value = config.nombreEmpresa || '';
+                    document.getElementById('matiasResolutionNumber').value = config.resolutionNumber || '';
+                    document.getElementById('matiasPrefix').value = config.prefix || '';
+                    document.getElementById('matiasFrom').value = config.from || '1';
+                    document.getElementById('matiasTo').value = config.to || '1000';
+                    document.getElementById('matiasCurrentNumber').value = config.currentNumber !== undefined ? config.currentNumber : '1';
+                    updateStatusBadges();
                 }
             } catch (e) {
                 console.error('Error cargando configuración MATIAS:', e);
@@ -975,7 +1878,7 @@
             try {
                 const token = localStorage.getItem('token');
                 if (!token) {
-                    Swal.fire('Error', 'No hay sesión activa. Por favor inicie sesión nuevamente.', 'error');
+                    Swal.fire({ icon: 'error', title: 'Error', text: 'No hay sesión activa. Por favor inicie sesión nuevamente.', confirmButtonColor: '#183A37' });
                     return;
                 }
 
@@ -1010,43 +1913,67 @@
 
                 const data = await res.json();
                 if (data.success) {
+                    updateStatusBadges();
                     Swal.fire({
                         icon: 'success',
                         title: 'Guardado',
-                        text: 'Configuración MATIAS guardada exitosamente'
+                        text: 'Configuración MATIAS guardada exitosamente',
+                        confirmButtonColor: '#183A37'
                     });
                 } else {
-                    Swal.fire('Error', data.message || 'No se pudo guardar la configuración', 'error');
+                    Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'No se pudo guardar la configuración', confirmButtonColor: '#183A37' });
                 }
             } catch (e) {
                 console.error('Error:', e);
-                Swal.fire('Error', 'Hubo un error de conexión', 'error');
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Hubo un error de conexión', confirmButtonColor: '#183A37' });
             }
         }
 
         function logout() {
-            if (confirm('¿Cerrar sesión?')) {
-                localStorage.removeItem('token');
-                localStorage.removeItem('usuario');
-                window.location.href = 'index.html';
-            }
+            Swal.fire({
+                title: '¿Cerrar sesión?',
+                text: 'Se cerrará tu sesión actual en CAJOMA.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Cerrar sesión',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#C0392B',
+                cancelButtonColor: '#6B614F'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('usuario');
+                    sessionStorage.removeItem('token');
+                    sessionStorage.removeItem('usuario');
+                    window.location.href = 'index.html';
+                }
+            });
         }
 
         (function populateSidebar() {
-            const user = JSON.parse(localStorage.getItem('usuario') || 'null');
+            let user = null;
+            try {
+                user = JSON.parse(localStorage.getItem('usuario') || sessionStorage.getItem('usuario') || 'null');
+            } catch (e) {
+                user = null;
+            }
             if (user) {
+                const name = String(user.nombre || 'Usuario');
                 const nameEl = document.getElementById('sidebarUserName');
                 const avatarEl = document.getElementById('sidebarUserAvatar');
-                if (nameEl) nameEl.textContent = user.nombre;
-                if (avatarEl) avatarEl.textContent = user.nombre.charAt(0).toUpperCase();
-            }
-            if (user && user.rol === 'admin') {
-                const adminSection = document.getElementById('adminSection');
-                if (adminSection) adminSection.style.display = 'block';
+                const roleEl = document.getElementById('sidebarUserRole');
+                if (nameEl) nameEl.textContent = name;
+                if (avatarEl) avatarEl.textContent = name.charAt(0).toUpperCase();
+                if (roleEl) roleEl.textContent = user.rol || 'Usuario';
+                if (user.rol === 'admin') {
+                    const adminSection = document.getElementById('adminSection');
+                    if (adminSection) adminSection.style.display = 'block';
+                }
             }
         })();
     </script>
     <script src="scripts/tech-support-alert.js"></script>
     <script src="/floating-actions.js" defer></script>
 </body>
+
 </html>
