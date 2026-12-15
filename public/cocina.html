@@ -2741,45 +2741,6 @@
                 return;
             }
             modal.style.display = 'flex';
-
-            // Cargar sugerencias de clientes previos
-            await cargarSugerenciasClientes();
-        }
-
-        async function cargarSugerenciasClientes() {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch(`${API_URL}/orders`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                const data = await response.json();
-
-                if (data.success && data.data) {
-                    const clientesUnicos = new Map();
-                    data.data.forEach(order => {
-                        if (order.clienteNombre) {
-                            clientesUnicos.set(order.clienteNombre.toUpperCase(), order.clienteCcNit || '');
-                        }
-                    });
-
-                    const datalistNombre = document.getElementById('listaNombresClientes');
-                    const datalistCcNit = document.getElementById('listaCcNitClientes');
-
-                    if (datalistNombre && datalistCcNit) {
-                        datalistNombre.innerHTML = '';
-                        datalistCcNit.innerHTML = '';
-
-                        clientesUnicos.forEach((ccNit, nombre) => {
-                            datalistNombre.innerHTML += `<option value="${nombre}">`;
-                            if (ccNit) {
-                                datalistCcNit.innerHTML += `<option value="${ccNit}">`;
-                            }
-                        });
-                    }
-                }
-            } catch (error) {
-                console.error('Error al cargar sugerencias de clientes:', error);
-            }
         }
 
         function cerrarModalMetodoPago() {
@@ -2905,12 +2866,11 @@
 
             if (esPagoCompleto) {
                 window._montoParaPago = monto;
-                document.getElementById('clienteNombre').value = '';
-                document.getElementById('clienteCcNit').value = '';
-                const emailInputModal = document.getElementById('clienteEmail');
-                if (emailInputModal) emailInputModal.value = '';
-                document.getElementById('modalDatosCliente').style.display = 'flex';
-                await cargarSugerenciasClientes();
+                clienteNombreSeleccionado = '';
+                clienteCcNitSeleccionado = '';
+                clienteEmailSeleccionado = '';
+                await obtenerDatosPedidoParaImprimir(orderId);
+                document.getElementById('modalConfirmarImpresion').style.display = 'flex';
             } else {
                 try {
                     const response = await fetch(`${API_URL}/orders/${orderId}/pago-parcial`, {
@@ -2953,19 +2913,6 @@
             }
         }
 
-        async function confirmarDatosCliente() {
-            clienteNombreSeleccionado = document.getElementById('clienteNombre').value.trim();
-            clienteCcNitSeleccionado = document.getElementById('clienteCcNit').value.trim();
-            const emailInput = document.getElementById('clienteEmail');
-            clienteEmailSeleccionado = emailInput ? emailInput.value.trim() : '';
-
-            document.getElementById('modalDatosCliente').style.display = 'none';
-
-            await obtenerDatosPedidoParaImprimir(currentOrderIdForPayment);
-
-            document.getElementById('modalConfirmarImpresion').style.display = 'flex';
-        }
-
         async function obtenerDatosPedidoParaImprimir(orderId) {
             const token = localStorage.getItem('token');
 
@@ -2978,6 +2925,9 @@
 
                 if (data.success) {
                     pedidoParaImprimir = data.data;
+                    clienteNombreSeleccionado = pedidoParaImprimir.clienteNombre || '';
+                    clienteCcNitSeleccionado = pedidoParaImprimir.clienteCcNit || '';
+                    clienteEmailSeleccionado = pedidoParaImprimir.clienteEmail || '';
                     console.log('📋 Datos del pedido cargados para impresión:', pedidoParaImprimir);
                 }
             } catch (error) {
@@ -2990,38 +2940,38 @@
             const modal = document.getElementById('modalConfirmarImpresion');
             modal.style.display = 'none';
 
-            if (imprimir && pedidoParaImprimir) {
-                // Verificar si la facturación electrónica está activada en ajustes
-                let feActiva = false;
-                try {
-                    const token = localStorage.getItem('token');
-                    const res = await fetch(`${API_URL}/facturacion/status`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    const data = await res.json();
-                    feActiva = !!(data.success && data.data && data.data.facturacionElectronicaActiva);
-                } catch (e) {
-                    console.error('Error consultando estado de facturación:', e);
-                    feActiva = false;
-                }
-                const btnElectronica = document.getElementById('btnFacturaElectronica');
-                const btnAmbas = document.getElementById('btnFacturaAmbas');
-                if (btnElectronica) btnElectronica.style.display = feActiva ? 'flex' : 'none';
-                if (btnAmbas) btnAmbas.style.display = feActiva ? 'flex' : 'none';
-
-                // Mostrar opciones de factura
-                document.getElementById('modalTipoFactura').style.display = 'flex';
-                return; // Pausamos flujo hasta que elija el tipo
+            if (!imprimir) {
+                procesarPostImpresion();
+                return;
             }
 
-            // Si NO imprime, procesamos directamente
-            procesarPostImpresion();
+            let feActiva = false;
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API_URL}/facturacion/status`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                feActiva = !!(data.success && data.data && data.data.facturacionElectronicaActiva);
+            } catch (e) {
+                console.error('Error consultando estado de facturación:', e);
+            }
+
+            const btnElectronica = document.getElementById('btnFacturaElectronica');
+            if (btnElectronica) btnElectronica.style.display = feActiva ? 'flex' : 'none';
+
+            if (!feActiva) {
+                await emitirFactura('pos');
+                return;
+            }
+
+            document.getElementById('modalTipoFactura').style.display = 'flex';
         }
 
         async function emitirFactura(tipo) {
             document.getElementById('modalTipoFactura').style.display = 'none';
 
-            if (tipo === 'pos' || tipo === 'ambas') {
+            if (tipo === 'pos') {
                 try {
                     await imprimirFacturaPOS();
                 } catch (error) {
@@ -3029,7 +2979,7 @@
                 }
             }
 
-            if (tipo === 'electronica' || tipo === 'ambas') {
+            if (tipo === 'electronica') {
                 try {
                     await enviarFacturaElectronica(pedidoParaImprimir._id);
                 } catch (error) {
@@ -4577,57 +4527,6 @@
 
     </script>
 
-    <!-- Modal para datos del cliente -->
-    <div id="modalDatosCliente"
-        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10001; align-items: center; justify-content: center;">
-        <div
-            style="background: white; border-radius: 16px; padding: 2.5rem; max-width: 450px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
-            <h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-bottom: 0.5rem; text-align: center;">👤
-                Datos del Cliente</h3>
-            <p style="font-size: 14px; color: #718096; text-align: center; margin-bottom: 2rem;">Ingrese los datos para
-                la factura (Opcional)</p>
-
-            <div style="margin-bottom: 1.5rem;">
-                <label
-                    style="display: block; font-size: 13px; font-weight: 600; color: #2d3748; margin-bottom: 8px;">Nombre
-                    del Cliente</label>
-                <input type="text" id="clienteNombre" list="listaNombresClientes"
-                    style="width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 15px; transition: all 0.2s;"
-                    placeholder="Ej: Juan Pérez">
-                <datalist id="listaNombresClientes"></datalist>
-            </div>
-
-            <div style="margin-bottom: 1.5rem;">
-                <label
-                    style="display: block; font-size: 13px; font-weight: 600; color: #2d3748; margin-bottom: 8px;">Cédula
-                    / NIT</label>
-                <input type="text" id="clienteCcNit" list="listaCcNitClientes"
-                    style="width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 15px; transition: all 0.2s;"
-                    placeholder="Ej: 12345678">
-                <datalist id="listaCcNitClientes"></datalist>
-            </div>
-
-            <div style="margin-bottom: 1.8rem;">
-                <label
-                    style="display: block; font-size: 13px; font-weight: 600; color: #2d3748; margin-bottom: 8px;">Correo Electrónico <span style="color: #3182ce; font-weight: 500; font-size: 12px;">(Para enviar Factura Electrónica)</span></label>
-                <input type="email" id="clienteEmail"
-                    style="width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 15px; transition: all 0.2s;"
-                    placeholder="Ej: cliente@correo.com (Opcional)">
-            </div>
-
-            <div style="display: grid; gap: 1rem;">
-                <button onclick="confirmarDatosCliente()"
-                    style="padding: 1rem; background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);">
-                    Continuar
-                </button>
-                <button onclick="document.getElementById('modalDatosCliente').style.display = 'none'"
-                    style="padding: 0.75rem; background: #f7fafc; color: #718096; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer;">
-                    Cancelar
-                </button>
-            </div>
-        </div>
-    </div>
-
     <!-- Modal para método de pago -->
     <div id="modalMetodoPago"
         style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10000; align-items: center; justify-content: center;">
@@ -4724,26 +4623,26 @@
         </div>
     </div>
 
-    <!-- Modal para confirmar impresión de factura -->
+    <!-- Modal para confirmar generación de factura -->
     <div id="modalConfirmarImpresion"
         style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10001; align-items: center; justify-content: center;">
         <div
             style="background: white; border-radius: 16px; padding: 2rem; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
-            <h3 style="font-size: 20px; font-weight: 700; color: #1a202c; margin-bottom: 1rem; text-align: center;">🖨️
-                Imprimir Factura</h3>
-            <p style="font-size: 14px; color: #718096; text-align: center; margin-bottom: 1.5rem;">¿Deseas emitir la
-                factura para este pedido?</p>
+            <h3 style="font-size: 20px; font-weight: 700; color: #1a202c; margin-bottom: 1rem; text-align: center;">🧾
+                Factura</h3>
+            <p style="font-size: 14px; color: #718096; text-align: center; margin-bottom: 1.5rem;">¿Desea generar
+                factura?</p>
 
             <div style="display: grid; gap: 1rem;">
                 <button onclick="confirmarImpresion(true)"
                     style="padding: 1rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px;">
                     <span style="font-size: 24px;">📝</span>
-                    <span>Sí, emitir factura</span>
+                    <span>Sí</span>
                 </button>
 
                 <button onclick="confirmarImpresion(false)"
                     style="padding: 1rem; background: #e2e8f0; color: #2d3748; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-                    No emitir
+                    No
                 </button>
             </div>
         </div>
@@ -4768,11 +4667,6 @@
                     style="padding: 1rem; background: #2B2118; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;">
                     <span style="font-size: 20px;">📧</span>
                     <span>Factura Electrónica</span>
-                </button>
-                <button id="btnFacturaAmbas" onclick="emitirFactura('ambas')"
-                    style="padding: 1rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                    <span style="font-size: 20px;">📑</span>
-                    <span>Ambas</span>
                 </button>
                 <button onclick="document.getElementById('modalTipoFactura').style.display = 'none'; document.getElementById('modalConfirmarImpresion').style.display = 'flex';"
                     style="padding: 0.5rem; background: #e2e8f0; color: #2d3748; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px;">
