@@ -1,311 +1,1239 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" style="overflow-x: hidden;">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Historial de Facturas – JC Restaurant</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#183A37">
+    <title>Historial de Facturas</title>
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <link rel="apple-touch-icon" href="/logo.svg">
-  <meta name="description" content="Consulta todas las facturas electrónicas emitidas, verifica su estado en la DIAN y descarga los documentos." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <style>
-    :root {
-      --bg: #0d0f14;
-      --surface: #161921;
-      --surface2: #1e222d;
-      --border: #2a2f3d;
-      --accent: #6c63ff;
-      --accent2: #a78bfa;
-      --green: #22c55e;
-      --red: #ef4444;
-      --yellow: #f59e0b;
-      --text: #e8eaf0;
-      --text2: #9aa3b5;
-      --radius: 14px;
-      --shadow: 0 4px 24px rgba(0,0,0,0.4);
-    }
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-    .navbar {
-      display: flex; align-items: center; gap: 12px;
-      padding: 16px 24px; background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 100;
-    }
-    .navbar a.back { color: var(--text2); text-decoration: none; font-size: 14px; display: flex; align-items: center; gap: 6px; transition: color .2s; }
-    .navbar a.back:hover { color: var(--text); }
-    .navbar h1 { font-size: 18px; font-weight: 600; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-    .navbar .spacer { flex: 1; }
-    .badge-count { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
-    .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
-    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; align-items: center; gap: 14px; transition: transform .2s, box-shadow .2s; }
-    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-    .stat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-    .stat-icon.purple { background: rgba(108,99,255,.18); color: var(--accent); }
-    .stat-icon.green  { background: rgba(34,197,94,.18);  color: var(--green);  }
-    .stat-icon.yellow { background: rgba(245,158,11,.18); color: var(--yellow); }
-    .stat-icon.blue   { background: rgba(96,165,250,.18); color: #60a5fa; }
-    .stat-label { font-size: 12px; color: var(--text2); margin-bottom: 2px; }
-    .stat-value { font-size: 20px; font-weight: 700; }
-    .toolbar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
-    .search-box { flex: 1; min-width: 220px; position: relative; }
-    .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text2); font-size: 14px; }
-    .search-box input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px 10px 40px; color: var(--text); font-size: 14px; outline: none; transition: border-color .2s; }
-    .search-box input:focus { border-color: var(--accent); }
-    .search-box input::placeholder { color: var(--text2); }
-    select.filter { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px; outline: none; cursor: pointer; transition: border-color .2s; }
-    select.filter:focus { border-color: var(--accent); }
-    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    thead th { background: var(--surface2); padding: 14px 16px; text-align: left; font-weight: 600; font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); }
-    tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
-    tbody tr:last-child { border-bottom: none; }
-    tbody tr:hover { background: var(--surface2); }
-    td { padding: 14px 16px; vertical-align: middle; }
-    .num-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(108,99,255,.15); color: var(--accent2); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; }
-    .num-badge i { font-size: 10px; }
-    .cliente-name { font-weight: 500; }
-    .cliente-nit  { font-size: 11px; color: var(--text2); margin-top: 2px; }
-    .cliente-email{ font-size: 11px; color: var(--accent2); margin-top: 2px; }
-    .monto { font-weight: 700; font-size: 14px; }
-    .estado-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 99px; }
-    .estado-badge.procesada { background: rgba(34,197,94,.15);  color: var(--green);  }
-    .estado-badge.pendiente { background: rgba(245,158,11,.15); color: var(--yellow); }
-    .estado-badge.error     { background: rgba(239,68,68,.15);  color: var(--red);    }
-    .fecha-text { font-size: 13px; }
-    .fecha-hora { font-size: 11px; color: var(--text2); }
-    .actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .btn-action { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 8px; border: none; cursor: pointer; text-decoration: none; transition: opacity .2s, transform .1s; }
-    .btn-action:hover { opacity: .85; transform: translateY(-1px); }
-    .btn-action:active { transform: scale(.97); }
-    .btn-dian   { background: rgba(108,99,255,.2); color: var(--accent2); }
-    .btn-qr     { background: rgba(34,197,94,.18); color: var(--green);  }
-    .btn-copy   { background: var(--surface2); color: var(--text2); }
-    .btn-action.disabled { opacity:.35; pointer-events:none; }
-    .empty-state { text-align: center; padding: 80px 20px; color: var(--text2); }
-    .empty-state i { font-size: 48px; margin-bottom: 16px; opacity: .4; display: block; }
-    .empty-state p { font-size: 15px; }
-    .loading-state { text-align: center; padding: 60px 20px; color: var(--text2); }
-    .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .toast { position: fixed; bottom: 28px; right: 28px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 8px; box-shadow: var(--shadow); opacity: 0; transform: translateY(12px); transition: opacity .3s, transform .3s; pointer-events: none; z-index: 999; }
-    .toast.show { opacity: 1; transform: translateY(0); }
-    .toast i.ok { color: var(--green); }
-    @media (max-width: 768px) {
-      thead th:nth-child(5), td:nth-child(5) { display: none; }
-      .btn-action span { display: none; }
-      .btn-action { padding: 7px; }
-    }
-  </style>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg, #F5EFE1);
+            color: var(--text, #2B2118);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--sidebar-bg, linear-gradient(180deg, #183A37 0%, #2B2118 100%));
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+            transform: translateX(-280px);
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(245, 239, 225, 0.1);
+            background: rgba(0, 0, 0, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #fff;
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #181818;
+            flex-shrink: 0;
+        }
+
+        .brand-text h2.brand-cajoma {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            color: #fff;
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        .brand-text p.brand-restobar {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 1.6px;
+            color: rgba(255, 255, 255, 0.75);
+            margin: 3px 0 0;
+            text-transform: lowercase;
+        }
+
+        .btn-logout-header {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            border: 1px solid rgba(224, 97, 79, 0.35);
+            background: rgba(192, 57, 43, 0.16);
+            color: #E58F82;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        }
+
+        .btn-logout-header:hover {
+            background: #C0392B;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 1rem 0;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(245, 239, 225, 0.16) transparent;
+        }
+
+        .sidebar-nav::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar-nav::-webkit-scrollbar-thumb {
+            background: rgba(245, 239, 225, 0.16);
+            border-radius: 10px;
+        }
+
+        .nav-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .nav-section-title {
+            padding: 0.5rem 1.5rem;
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(245, 239, 225, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 1.5rem;
+            color: rgba(245, 239, 225, 0.85);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            position: relative;
+            transition: background-color 0.15s ease, color 0.15s ease, padding-left 0.15s ease;
+        }
+
+        .nav-item:hover {
+            background: rgba(245, 239, 225, 0.09);
+            color: #fff;
+            padding-left: 1.75rem;
+        }
+
+        .nav-item.active {
+            background: rgba(201, 162, 39, 0.18);
+            color: #fff;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, #C9A227 0%, #A9881D 100%);
+            box-shadow: 2px 0 10px rgba(201, 162, 39, 0.45);
+        }
+
+        .nav-icon {
+            width: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.85;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        .nav-item:hover .nav-icon {
+            transform: scale(1.1);
+            opacity: 1;
+        }
+
+        .sidebar-footer {
+            padding: 1.5rem;
+            border-top: 1px solid rgba(245, 239, 225, 0.1);
+            background: rgba(0, 0, 0, 0.22);
+            flex-shrink: 0;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+        }
+
+        .user-avatar-sidebar {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%);
+            color: #2B2118;
+            font-size: 16px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .user-details h4 {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .user-details p {
+            font-size: 11px;
+            color: rgba(245, 239, 225, 0.65);
+            margin: 2px 0 0;
+            text-transform: capitalize;
+        }
+
+        .menu-toggle {
+            position: fixed;
+            left: 20px;
+            top: 20px;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #F5EFE1;
+            cursor: pointer;
+            z-index: 1001;
+            box-shadow: 0 4px 14px rgba(24, 58, 55, 0.45);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .menu-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(24, 58, 55, 0.55);
+        }
+
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        .content-wrapper {
+            min-height: 100vh;
+            transition: margin-left 0.3s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 1.75rem;
+            animation: fadeUp 0.4s ease both;
+        }
+
+        .page-title-container {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: clamp(26px, 3vw, 34px);
+            font-weight: 800;
+            color: var(--text, #2B2118);
+            margin-bottom: 8px;
+        }
+
+        .page-title .jc-icon {
+            width: 30px;
+            height: 30px;
+            color: var(--accent, #C9A227);
+        }
+
+        .page-subtitle {
+            color: var(--text-muted, #6B614F);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: none;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            white-space: nowrap;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #F5EFE1;
+            box-shadow: 0 4px 14px rgba(24, 58, 55, 0.32);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(24, 58, 55, 0.45);
+        }
+
+        .btn-secondary {
+            background: var(--primary-soft, rgba(24, 58, 55, 0.12));
+            color: var(--primary, #183A37);
+            border: 1px solid var(--border, #D8CDB3);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-1px);
+            background: var(--bg-soft, #EDE3CD);
+        }
+
+        .btn-icon-slot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--card, #fff);
+            border: 1px solid var(--border, #D8CDB3);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: var(--shadow-sm, 0 1px 3px rgba(43, 33, 24, 0.08));
+            animation: fadeUp 0.4s ease both;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease;
+        }
+
+        .stat-card:nth-child(2) { animation-delay: 0.05s; }
+        .stat-card:nth-child(3) { animation-delay: 0.1s; }
+        .stat-card:nth-child(4) { animation-delay: 0.15s; }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md, 0 4px 16px rgba(43, 33, 24, 0.1));
+        }
+
+        .stat-icon {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            flex-shrink: 0;
+        }
+
+        .stat-icon.gold {
+            background: rgba(201, 162, 39, 0.16);
+            color: #A9881D;
+        }
+
+        .stat-icon.green {
+            background: rgba(46, 125, 91, 0.14);
+            color: #2E7D5B;
+        }
+
+        .stat-icon.blue {
+            background: rgba(24, 58, 55, 0.12);
+            color: #183A37;
+        }
+
+        .stat-icon.brown {
+            background: rgba(43, 33, 24, 0.1);
+            color: #2B2118;
+        }
+
+        .stat-label {
+            color: var(--text-muted, #6B614F);
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text, #2B2118);
+        }
+
+        .card {
+            background: var(--card, #fff);
+            border: 1px solid var(--border, #D8CDB3);
+            border-radius: 16px;
+            box-shadow: var(--shadow-sm, 0 1px 3px rgba(43, 33, 24, 0.08));
+        }
+
+        .filters-card {
+            padding: 1rem;
+            margin-bottom: 1.25rem;
+            animation: fadeUp 0.45s ease both;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: minmax(240px, 1fr) 190px 190px;
+            gap: 12px;
+        }
+
+        .search-field {
+            position: relative;
+        }
+
+        .search-field > span {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: inline-flex;
+            color: var(--text-soft, #8A7F6B);
+            pointer-events: none;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid var(--border, #D8CDB3);
+            border-radius: 12px;
+            background: var(--card, #fff);
+            color: var(--text, #2B2118);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease;
+        }
+
+        .search-field .form-input {
+            padding-left: 42px;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            border-color: var(--accent, #C9A227);
+            box-shadow: 0 0 0 4px var(--accent-soft, rgba(201, 162, 39, 0.16));
+        }
+
+        .form-input::placeholder {
+            color: var(--text-soft, #8A7F6B);
+        }
+
+        .form-select {
+            cursor: pointer;
+        }
+
+        .table-card {
+            overflow: hidden;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            min-height: 220px;
+        }
+
+        .data-table {
+            width: 100%;
+            min-width: 980px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            padding: 14px 16px;
+            text-align: left;
+            background: var(--bg-strong, #E4D8BC);
+            color: var(--text, #2B2118);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border, #D8CDB3);
+            white-space: nowrap;
+        }
+
+        .data-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-soft, #E6DDC8);
+            vertical-align: middle;
+            color: var(--text, #2B2118);
+        }
+
+        .data-table tbody tr {
+            transition: background-color 0.15s ease;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover td {
+            background: var(--card-2, #FBF7EE);
+        }
+
+        .invoice-number {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--accent-soft, rgba(201, 162, 39, 0.16));
+            color: var(--accent-2, #A9881D);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .client-name {
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .client-meta {
+            color: var(--text-muted, #6B614F);
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        .client-meta.email {
+            color: var(--primary-2, #24524C);
+        }
+
+        .amount {
+            font-size: 14px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .invoice-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .invoice-status.procesada {
+            background: rgba(46, 125, 91, 0.14);
+            color: #2E7D5B;
+        }
+
+        .invoice-status.pendiente {
+            background: rgba(183, 121, 31, 0.16);
+            color: #B7791F;
+        }
+
+        .invoice-status.error {
+            background: rgba(192, 57, 43, 0.12);
+            color: #C0392B;
+        }
+
+        .cufe-text {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            color: var(--text-muted, #6B614F);
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .date-text {
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .time-text {
+            color: var(--text-muted, #6B614F);
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        .actions-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .table-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border, #D8CDB3);
+            background: var(--card-2, #FBF7EE);
+            color: var(--primary, #183A37);
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .table-action:hover {
+            transform: translateY(-1px);
+            background: var(--bg-soft, #EDE3CD);
+            box-shadow: 0 3px 10px rgba(43, 33, 24, 0.1);
+        }
+
+        .table-action:active {
+            transform: scale(0.97);
+        }
+
+        .table-action.dian {
+            color: #2E7D5B;
+            border-color: rgba(46, 125, 91, 0.3);
+        }
+
+        .table-action.qr {
+            color: #183A37;
+            border-color: rgba(24, 58, 55, 0.3);
+        }
+
+        .table-action.cufe {
+            color: #A9881D;
+            border-color: rgba(201, 162, 39, 0.35);
+        }
+
+        .table-action.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .loading-state,
+        .empty-state {
+            padding: 64px 20px;
+            text-align: center;
+            color: var(--text-muted, #6B614F);
+        }
+
+        .spinner {
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            border: 3px solid var(--border, #D8CDB3);
+            border-top-color: var(--accent, #C9A227);
+            animation: spin 0.8s linear infinite;
+        }
+
+        .empty-state .jc-icon {
+            width: 44px;
+            height: 44px;
+            margin-bottom: 14px;
+            color: var(--accent, #C9A227);
+        }
+
+        .toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 1200;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            max-width: min(360px, calc(100vw - 48px));
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: var(--card, #fff);
+            border: 1px solid var(--border, #D8CDB3);
+            color: var(--text, #2B2118);
+            box-shadow: var(--shadow-lg, 0 12px 40px rgba(43, 33, 24, 0.16));
+            font-size: 13px;
+            font-weight: 700;
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 900px) {
+            .container { padding: 1.5rem; }
+            .filter-row { grid-template-columns: 1fr 1fr; }
+            .search-field { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 1.25rem; }
+            .page-header { flex-direction: column; }
+            .page-header .btn-primary { align-self: stretch; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .filter-row { grid-template-columns: 1fr; }
+            .search-field { grid-column: auto; }
+            .stat-card { padding: 14px; }
+            .stat-icon { width: 40px; height: 40px; }
+            .stat-value { font-size: 17px; }
+        }
+
+        @media (max-width: 420px) {
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js" defer></script>
+    <script src="/icons.js" defer></script>
+    <script src="/performance-mode.js" defer></script>
+    <script src="/referidos-promo.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
+    <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Abrir menú"></button>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
 
-<nav class="navbar">
-  <a href="cocina.html" class="back"><i class="fas fa-arrow-left"></i> Volver</a>
-  <h1><i class="fas fa-file-invoice"></i> &nbsp;Historial de Facturas</h1>
-  <span class="spacer"></span>
-  <span class="badge-count" id="totalCount">–</span>
-</nav>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="productos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
+                <div class="brand-text">
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
+                </div>
+            </a>
+            <button class="btn-logout-header" onclick="logout()" title="Cerrar sesión" aria-label="Cerrar sesión"></button>
+        </div>
 
-<div class="container">
-  <div class="stats-row">
-    <div class="stat-card">
-      <div class="stat-icon purple"><i class="fas fa-file-invoice"></i></div>
-      <div><div class="stat-label">Total emitidas</div><div class="stat-value" id="statTotal">–</div></div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">Principal</div>
+                <a href="productos.html" class="nav-item"><span class="nav-icon"></span><span>Platos</span></a>
+                <a href="pedidos.html" class="nav-item"><span class="nav-icon"></span><span>Pedidos</span></a>
+                <a href="gastos.html" class="nav-item"><span class="nav-icon"></span><span>Gastos</span></a>
+                <a href="qr-generator.html" class="nav-item"><span class="nav-icon"></span><span>QR Generador</span></a>
+                <a href="reportes.html" class="nav-item"><span class="nav-icon"></span><span>Reportes</span></a>
+                <a href="facturas.html" class="nav-item active"><span class="nav-icon"></span><span>Historial Facturas</span></a>
+                <a href="cocina.html" class="nav-item"><span class="nav-icon"></span><span>Cocina</span></a>
+                <a href="catalogo-productos.html" class="nav-item"><span class="nav-icon"></span><span>Todos los platos</span></a>
+                <a href="alimentos.html" class="nav-item"><span class="nav-icon"></span><span>Alimentos</span></a>
+                <a href="referidos.html" class="nav-item"><span class="nav-icon"></span><span>Referidos</span></a>
+            </div>
+
+            <div class="nav-section" id="adminSection" style="display: none;">
+                <div class="nav-section-title">Administración</div>
+                <a href="administrador.html" class="nav-item"><span class="nav-icon"></span><span>Gestión de Meseros</span></a>
+                <a href="liquidacion.html" class="nav-item"><span class="nav-icon"></span><span>Liquidación</span></a>
+                <a href="historial-liquidaciones.html" class="nav-item"><span class="nav-icon"></span><span>Hist. Liquidaciones</span></a>
+                <a href="solicitudes.html" class="nav-item"><span class="nav-icon"></span><span>Aceptación de Empleados</span></a>
+                <a href="ajustes.html" class="nav-item"><span class="nav-icon"></span><span>Ajustes</span></a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar-sidebar" id="sidebarUserAvatar">U</div>
+                <div class="user-details">
+                    <h4 id="sidebarUserName">Cargando...</h4>
+                    <p id="sidebarUserRole">Usuario</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="content-wrapper">
+        <div class="container">
+            <div class="page-header">
+                <div class="page-title-container">
+                    <h1 class="page-title"><span data-icon="facturas"></span><span>Historial de Facturas</span></h1>
+                    <p class="page-subtitle">Consulta las facturas emitidas, verifica su estado y accede a sus comprobantes.</p>
+                </div>
+                <button class="btn-primary" onclick="loadFacturas()"><span class="btn-icon-slot" data-icon="actualizar"></span><span>Actualizar</span></button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon gold"><span data-icon="facturas"></span></div>
+                    <div>
+                        <div class="stat-label">Total emitidas</div>
+                        <div class="stat-value" id="statTotal">–</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green"><span data-icon="visto"></span></div>
+                    <div>
+                        <div class="stat-label">Procesadas</div>
+                        <div class="stat-value" id="statProcesadas">–</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue"><span data-icon="caja"></span></div>
+                    <div>
+                        <div class="stat-label">Valor total facturado</div>
+                        <div class="stat-value" id="statMonto">–</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon brown"><span data-icon="correo"></span></div>
+                    <div>
+                        <div class="stat-label">Con correo registrado</div>
+                        <div class="stat-value" id="statEmail">–</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card filters-card">
+                <div class="filter-row">
+                    <div class="search-field">
+                        <span data-icon="buscar"></span>
+                        <input id="searchInput" class="form-input" type="search" placeholder="Buscar por cliente, número, NIT, correo o CUFE…" autocomplete="off">
+                    </div>
+                    <select id="filterEstado" class="form-select">
+                        <option value="">Todos los estados</option>
+                        <option value="PROCESADA">Procesada</option>
+                        <option value="PENDIENTE">Pendiente</option>
+                        <option value="ERROR">Error</option>
+                    </select>
+                    <select id="filterMes" class="form-select">
+                        <option value="">Todos los meses</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card table-card">
+                <div class="table-wrap" id="tableWrap">
+                    <div class="loading-state">
+                        <div class="spinner"></div>
+                        <p>Cargando facturas…</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="stat-card">
-      <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
-      <div><div class="stat-label">Procesadas</div><div class="stat-value" id="statProcesadas">–</div></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon yellow"><i class="fas fa-dollar-sign"></i></div>
-      <div><div class="stat-label">Valor total facturado</div><div class="stat-value" id="statMonto">–</div></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon blue"><i class="fas fa-envelope"></i></div>
-      <div><div class="stat-label">Con email enviado</div><div class="stat-value" id="statEmail">–</div></div>
-    </div>
-  </div>
 
-  <div class="toolbar">
-    <div class="search-box">
-      <i class="fas fa-search"></i>
-      <input id="searchInput" type="text" placeholder="Buscar por cliente, número, NIT, correo…" oninput="filterTable()" />
-    </div>
-    <select class="filter" id="filterEstado" onchange="filterTable()">
-      <option value="">Todos los estados</option>
-      <option value="PROCESADA">Procesada</option>
-      <option value="PENDIENTE">Pendiente</option>
-      <option value="ERROR">Error</option>
-    </select>
-    <select class="filter" id="filterMes" onchange="filterTable()">
-      <option value="">Todos los meses</option>
-    </select>
-  </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span></div>
 
-  <div class="table-wrap" id="tableWrap">
-    <div class="loading-state">
-      <div class="spinner"></div>
-      <p>Cargando facturas…</p>
-    </div>
-  </div>
-</div>
+    <script>
+        const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
+        let allFacturas = [];
 
-<div class="toast" id="toast"><i class="fas fa-check-circle ok"></i> <span id="toastMsg"></span></div>
+        function getToken() {
+            return localStorage.getItem('token') || sessionStorage.getItem('token');
+        }
 
-<script>
-  const API = '/api';
-  let allFacturas = [];
+        function authHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + getToken()
+            };
+        }
 
-  function getToken() {
-    return localStorage.getItem('token') || sessionStorage.getItem('token');
-  }
-  function authHeaders() {
-    return { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() };
-  }
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    document.getElementById('toastMsg').textContent = msg;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2800);
-  }
-  function fmt(n) {
-    return '$' + Number(n || 0).toLocaleString('es-CO');
-  }
-  function fmtDate(d) {
-    if (!d) return { fecha: '–', hora: '' };
-    const dt = new Date(d);
-    const fecha = dt.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
-    const hora  = dt.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
-    return { fecha, hora };
-  }
+        function icon(name) {
+            return window.jcIcon && typeof window.jcIcon.get === 'function' ? window.jcIcon.get(name) : '';
+        }
 
-  async function loadFacturas() {
-    try {
-      const r = await fetch(API + '/facturacion/historial', { headers: authHeaders() });
-      const data = await r.json();
-      if (!data.success) throw new Error(data.message);
-      allFacturas = data.facturas || [];
-      buildMonthFilter();
-      updateStats(allFacturas);
-      renderTable(allFacturas);
-    } catch (e) {
-      document.getElementById('tableWrap').innerHTML =
-        '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Error al cargar: ' + e.message + '</p></div>';
-    }
-  }
+        function hydrateIcons() {
+            document.querySelectorAll('[data-icon]').forEach(function (el) {
+                if (!el.querySelector('svg')) {
+                    el.innerHTML = icon(el.getAttribute('data-icon'));
+                }
+            });
+        }
 
-  function buildMonthFilter() {
-    const meses = new Set();
-    allFacturas.forEach(function(f) {
-      const d = f.facturaElectronica && f.facturaElectronica.fechaEmision;
-      if (d) {
-        const dt = new Date(d);
-        meses.add(dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0'));
-      }
-    });
-    const sel = document.getElementById('filterMes');
-    [...meses].sort().reverse().forEach(function(m) {
-      const parts = m.split('-');
-      const label = new Date(parts[0], parts[1]-1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
-      const opt = document.createElement('option');
-      opt.value = m;
-      opt.textContent = label.charAt(0).toUpperCase() + label.slice(1);
-      sel.appendChild(opt);
-    });
-  }
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
 
-  function updateStats(lista) {
-    document.getElementById('statTotal').textContent      = lista.length;
-    document.getElementById('totalCount').textContent     = lista.length + ' facturas';
-    document.getElementById('statProcesadas').textContent = lista.filter(function(f){ return f.facturaElectronica && f.facturaElectronica.estado === 'PROCESADA'; }).length;
-    document.getElementById('statMonto').textContent      = fmt(lista.reduce(function(s,f){ return s + (f.total||0); }, 0));
-    document.getElementById('statEmail').textContent      = lista.filter(function(f){ return f.clienteEmail; }).length;
-  }
+        function logout() {
+            if (confirm('¿Cerrar sesión?')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('usuario');
+                sessionStorage.removeItem('token');
+                sessionStorage.removeItem('usuario');
+                window.location.href = 'index.html';
+            }
+        }
 
-  function filterTable() {
-    const q   = document.getElementById('searchInput').value.toLowerCase().trim();
-    const est = document.getElementById('filterEstado').value;
-    const mes = document.getElementById('filterMes').value;
-    const filtered = allFacturas.filter(function(f) {
-      const fe = f.facturaElectronica || {};
-      const str = [f.clienteNombre, f.clienteCcNit, f.clienteEmail, fe.numero, fe.cufe, f.mesa].join(' ').toLowerCase();
-      if (q && !str.includes(q)) return false;
-      if (est && fe.estado !== est) return false;
-      if (mes && fe.fechaEmision) {
-        const dt  = new Date(fe.fechaEmision);
-        const key = dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0');
-        if (key !== mes) return false;
-      }
-      return true;
-    });
-    updateStats(filtered);
-    renderTable(filtered);
-  }
+        function populateSidebar() {
+            let user = null;
+            try {
+                const raw = localStorage.getItem('usuario') || sessionStorage.getItem('usuario');
+                user = raw ? JSON.parse(raw) : null;
+            } catch (error) {
+                user = null;
+            }
 
-  function renderTable(lista) {
-    const wrap = document.getElementById('tableWrap');
-    if (!lista.length) {
-      wrap.innerHTML = '<div class="empty-state"><i class="fas fa-file-invoice"></i><p>No se encontraron facturas</p></div>';
-      return;
-    }
-    const rows = lista.map(function(f) {
-      const fe  = f.facturaElectronica || {};
-      const fd  = fmtDate(fe.fechaEmision);
-      const est = (fe.estado || 'PENDIENTE').toUpperCase();
-      const estClass = est === 'PROCESADA' ? 'procesada' : est === 'ERROR' ? 'error' : 'pendiente';
-      const estIcon  = est === 'PROCESADA' ? 'fa-check-circle' : est === 'ERROR' ? 'fa-times-circle' : 'fa-clock';
+            if (user) {
+                const name = String(user.nombre || 'Usuario');
+                document.getElementById('sidebarUserName').textContent = name;
+                document.getElementById('sidebarUserAvatar').textContent = name.charAt(0).toUpperCase();
+                document.getElementById('sidebarUserRole').textContent = user.rol || 'Usuario';
+                if (user.rol === 'admin') {
+                    document.getElementById('adminSection').style.display = 'block';
+                }
+            }
+        }
 
-      const dianBtn = fe.dianUrl
-        ? '<a class="btn-action btn-dian" href="' + fe.dianUrl + '" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i><span>DIAN</span></a>'
-        : '<span class="btn-action btn-dian disabled"><i class="fas fa-external-link-alt"></i><span>DIAN</span></span>';
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
-      const qrBtn = fe.qrUrl
-        ? '<a class="btn-action btn-qr" href="' + fe.qrUrl + '" target="_blank" rel="noopener"><i class="fas fa-qrcode"></i><span>QR</span></a>'
-        : '';
+        function safeUrl(value) {
+            if (!value) return '';
+            try {
+                const url = new URL(String(value), window.location.href);
+                return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+            } catch (error) {
+                return '';
+            }
+        }
 
-      const cufeShort = fe.cufe ? fe.cufe.substring(0,12) + '…' : '–';
-      const cufeEsc   = fe.cufe ? fe.cufe.replace(/'/g, "\\'") : '';
-      const copyBtn   = fe.cufe
-        ? '<button class="btn-action btn-copy" onclick="copyCufe(\'' + cufeEsc + '\')"><i class="fas fa-copy"></i><span>CUFE</span></button>'
-        : '';
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = message;
+            toast.classList.add('show');
+            clearTimeout(showToast.timer);
+            showToast.timer = setTimeout(function () {
+                toast.classList.remove('show');
+            }, 2800);
+        }
 
-      const nitHtml   = f.clienteCcNit  ? '<div class="cliente-nit"><i class="fas fa-id-card" style="font-size:10px;margin-right:4px"></i>' + f.clienteCcNit + '</div>' : '';
-      const emailHtml = f.clienteEmail  ? '<div class="cliente-email"><i class="fas fa-envelope" style="font-size:10px;margin-right:4px"></i>' + f.clienteEmail + '</div>' : '';
+        function fmt(value) {
+            return '$' + Number(value || 0).toLocaleString('es-CO');
+        }
 
-      return '<tr>'
-        + '<td><div class="num-badge"><i class="fas fa-hashtag"></i>' + (fe.numero || 'Sin número') + '</div></td>'
-        + '<td><div class="cliente-name">' + (f.clienteNombre || 'Sin nombre') + '</div>' + nitHtml + emailHtml + '</td>'
-        + '<td><span class="monto">' + fmt(f.total) + '</span></td>'
-        + '<td><span class="estado-badge ' + estClass + '"><i class="fas ' + estIcon + '"></i>' + est + '</span></td>'
-        + '<td title="' + (fe.cufe||'') + '">' + cufeShort + '</td>'
-        + '<td><div class="fecha-text">' + fd.fecha + '</div><div class="fecha-hora">' + fd.hora + '</div></td>'
-        + '<td><div class="actions-cell">' + dianBtn + qrBtn + copyBtn + '</div></td>'
-        + '</tr>';
-    }).join('');
+        function fmtDate(value) {
+            if (!value) return { fecha: '–', hora: '' };
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return { fecha: '–', hora: '' };
+            return {
+                fecha: date.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }),
+                hora: date.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+            };
+        }
 
-    wrap.innerHTML = '<table>'
-      + '<thead><tr>'
-      + '<th>Número</th><th>Cliente</th><th>Monto</th><th>Estado</th><th>CUFE</th><th>Fecha emisión</th><th>Acciones</th>'
-      + '</tr></thead><tbody>' + rows + '</tbody></table>';
-  }
+        function monthKey(value) {
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return '';
+            return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+        }
 
-  function copyCufe(cufe) {
-    navigator.clipboard.writeText(cufe).then(function(){ showToast('CUFE copiado al portapapeles'); });
-  }
+        function sortDate(factura) {
+            const value = factura.facturaElectronica.fechaEmision || factura.createdAt;
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+        }
 
-  document.addEventListener('DOMContentLoaded', function() {
-    if (!getToken()) { window.location.href = 'index.html'; return; }
-    loadFacturas();
-  });
-</script>
+        function normalizeFactura(order) {
+            const fe = order.facturaElectronica || {};
+            return {
+                id: order._id,
+                mesa: order.mesa || '',
+                total: Number(order.total || 0),
+                clienteNombre: order.clienteNombre || 'Sin nombre',
+                clienteCcNit: order.clienteCcNit || '',
+                clienteEmail: order.clienteEmail || '',
+                metodoPago: order.metodoPago || '',
+                createdAt: order.createdAt,
+                facturaElectronica: {
+                    numero: fe.numero || 'Sin número',
+                    estado: String(fe.estado || 'PENDIENTE').toUpperCase(),
+                    fechaEmision: fe.fechaEmision || order.createdAt,
+                    cufe: fe.cufe || '',
+                    dianUrl: fe.dianUrl || '',
+                    qrUrl: fe.qrUrl || ''
+                }
+            };
+        }
+
+        async function loadFacturas() {
+            const wrap = document.getElementById('tableWrap');
+            wrap.innerHTML = '<div class="loading-state"><div class="spinner"></div><p>Cargando facturas…</p></div>';
+
+            try {
+                const token = getToken();
+                if (!token) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                const res = await fetch(API_URL + '/orders?limit=5000', { headers: authHeaders() });
+                if (res.status === 401) {
+                    localStorage.removeItem('token');
+                    sessionStorage.removeItem('token');
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'No fue posible cargar el historial de facturas');
+                }
+
+                const orders = Array.isArray(data.data) ? data.data : [];
+                allFacturas = orders
+                    .filter(function (order) { return order && order.facturaElectronica; })
+                    .map(normalizeFactura)
+                    .sort(function (a, b) { return sortDate(b) - sortDate(a); });
+
+                buildMonthFilter();
+                applyFilters();
+            } catch (error) {
+                wrap.innerHTML = '<div class="empty-state">' + icon('error') + '<p>Error al cargar: ' + escapeHtml(error.message) + '</p></div>';
+            }
+        }
+
+        function buildMonthFilter() {
+            const select = document.getElementById('filterMes');
+            const meses = new Set();
+
+            allFacturas.forEach(function (factura) {
+                const key = monthKey(factura.facturaElectronica.fechaEmision);
+                if (key) meses.add(key);
+            });
+
+            select.innerHTML = '<option value="">Todos los meses</option>';
+            Array.from(meses).sort().reverse().forEach(function (key) {
+                const parts = key.split('-');
+                const label = new Date(Number(parts[0]), Number(parts[1]) - 1)
+                    .toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+                select.appendChild(option);
+            });
+        }
+
+        function updateStats(lista) {
+            document.getElementById('statTotal').textContent = lista.length;
+            document.getElementById('statProcesadas').textContent = lista.filter(function (factura) {
+                return factura.facturaElectronica.estado === 'PROCESADA';
+            }).length;
+            document.getElementById('statMonto').textContent = fmt(lista.reduce(function (sum, factura) {
+                return sum + factura.total;
+            }, 0));
+            document.getElementById('statEmail').textContent = lista.filter(function (factura) {
+                return Boolean(factura.clienteEmail);
+            }).length;
+        }
+
+        function applyFilters() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const estado = document.getElementById('filterEstado').value;
+            const mes = document.getElementById('filterMes').value;
+
+            const filtered = allFacturas.filter(function (factura) {
+                const fe = factura.facturaElectronica;
+                const text = [
+                    factura.clienteNombre,
+                    factura.clienteCcNit,
+                    factura.clienteEmail,
+                    factura.mesa,
+                    factura.metodoPago,
+                    fe.numero,
+                    fe.cufe
+                ].join(' ').toLowerCase();
+
+                if (query && text.indexOf(query) === -1) return false;
+                if (estado && fe.estado !== estado) return false;
+                if (mes && monthKey(fe.fechaEmision) !== mes) return false;
+                return true;
+            });
+
+            updateStats(filtered);
+            renderTable(filtered);
+        }
+
+        function statusMarkup(estado) {
+            const label = estado === 'PROCESADA' ? 'Procesada' : estado === 'ERROR' ? 'Error' : 'Pendiente';
+            const className = estado === 'PROCESADA' ? 'procesada' : estado === 'ERROR' ? 'error' : 'pendiente';
+            const iconName = estado === 'PROCESADA' ? 'visto' : estado === 'ERROR' ? 'error' : 'reloj';
+            return '<span class="invoice-status ' + className + '">' + icon(iconName) + '<span>' + label + '</span></span>';
+        }
+
+        function renderTable(lista) {
+            const wrap = document.getElementById('tableWrap');
+
+            if (!lista.length) {
+                wrap.innerHTML = '<div class="empty-state">' + icon('facturas') + '<p>No se encontraron facturas</p></div>';
+                return;
+            }
+
+            const rows = lista.map(function (factura) {
+                const fe = factura.facturaElectronica;
+                const date = fmtDate(fe.fechaEmision);
+                const dianUrl = safeUrl(fe.dianUrl);
+                const qrUrl = safeUrl(fe.qrUrl);
+                const cufe = String(fe.cufe || '');
+                const shortCufe = cufe ? cufe.substring(0, 12) + '…' : '–';
+
+                const dianAction = dianUrl
+                    ? '<a class="table-action dian" href="' + escapeHtml(dianUrl) + '" target="_blank" rel="noopener">' + icon('externo') + '<span>DIAN</span></a>'
+                    : '<span class="table-action dian disabled">' + icon('externo') + '<span>DIAN</span></span>';
+
+                const qrAction = qrUrl
+                    ? '<a class="table-action qr" href="' + escapeHtml(qrUrl) + '" target="_blank" rel="noopener">' + icon('qr') + '<span>QR</span></a>'
+                    : '';
+
+                const cufeAction = cufe
+                    ? '<button type="button" class="table-action cufe" data-cufe="' + escapeHtml(cufe) + '">' + icon('copiar') + '<span>CUFE</span></button>'
+                    : '';
+
+                const nit = factura.clienteCcNit
+                    ? '<div class="client-meta">' + escapeHtml(factura.clienteCcNit) + '</div>'
+                    : '';
+                const email = factura.clienteEmail
+                    ? '<div class="client-meta email">' + escapeHtml(factura.clienteEmail) + '</div>'
+                    : '';
+
+                return '<tr>'
+                    + '<td><span class="invoice-number">' + icon('facturas') + escapeHtml(fe.numero) + '</span></td>'
+                    + '<td><div class="client-name">' + escapeHtml(factura.clienteNombre) + '</div>' + nit + email + '</td>'
+                    + '<td><span class="amount">' + fmt(factura.total) + '</span></td>'
+                    + '<td>' + statusMarkup(fe.estado) + '</td>'
+                    + '<td><span class="cufe-text" title="' + escapeHtml(cufe) + '">' + escapeHtml(shortCufe) + '</span></td>'
+                    + '<td><div class="date-text">' + escapeHtml(date.fecha) + '</div><div class="time-text">' + escapeHtml(date.hora) + '</div></td>'
+                    + '<td><div class="actions-cell">' + dianAction + qrAction + cufeAction + '</div></td>'
+                    + '</tr>';
+            }).join('');
+
+            wrap.innerHTML = '<table class="data-table">'
+                + '<thead><tr>'
+                + '<th>Número</th><th>Cliente</th><th>Monto</th><th>Estado</th><th>CUFE</th><th>Fecha emisión</th><th>Acciones</th>'
+                + '</tr></thead><tbody>' + rows + '</tbody></table>';
+        }
+
+        async function copyCufe(cufe) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(cufe);
+                } else {
+                    const input = document.createElement('textarea');
+                    input.value = cufe;
+                    input.style.position = 'fixed';
+                    input.style.opacity = '0';
+                    document.body.appendChild(input);
+                    input.select();
+                    document.execCommand('copy');
+                    input.remove();
+                }
+                showToast('CUFE copiado al portapapeles');
+            } catch (error) {
+                showToast('No se pudo copiar el CUFE');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            hydrateIcons();
+            populateSidebar();
+
+            if (!getToken()) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('searchInput').addEventListener('input', applyFilters);
+            document.getElementById('filterEstado').addEventListener('change', applyFilters);
+            document.getElementById('filterMes').addEventListener('change', applyFilters);
+            document.getElementById('tableWrap').addEventListener('click', function (event) {
+                const button = event.target.closest('[data-cufe]');
+                if (button) copyCufe(button.getAttribute('data-cufe'));
+            });
+
+            loadFacturas();
+        });
+    </script>
     <script src="/floating-actions.js" defer></script>
 </body>
 </html>
