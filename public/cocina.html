@@ -2957,6 +2957,9 @@
                 });
                 const data = await res.json();
                 feActiva = !!(data.success && data.data && data.data.facturacionElectronicaActiva);
+                if (data.success && data.data && data.data.emisor) {
+                    window._jcFacturacionEmisor = data.data.emisor;
+                }
             } catch (e) {
                 console.error('Error consultando estado de facturación:', e);
             }
@@ -2973,67 +2976,23 @@
         }
 
         async function emitirFactura(tipo) {
-            // 1. Pedir datos al usuario
-            const title = tipo === 'electronica' ? 'Factura Electrónica - Datos' : 'Factura POS - Datos';
-            const placeholders = tipo === 'electronica'
-                ? { cc: 'Cédula / NIT', extra: 'Correo electrónico', extraType: 'email' }
-                : { cc: 'Cédula / NIT', extra: 'Nombre del cliente', extraType: 'text' };
-            const confirmText = tipo === 'electronica' ? 'Emitir' : 'Generar POS';
-            const initialCc = (typeof clienteCcNitSeleccionado === 'string' ? clienteCcNitSeleccionado : '') || '';
-            const initialExtra = tipo === 'electronica'
-                ? ((typeof clienteEmailSeleccionado === 'string' ? clienteEmailSeleccionado : '') || '')
-                : ((typeof clienteNombreSeleccionado === 'string' ? clienteNombreSeleccionado : '') || '');
-
-            const { value: formValues } = await Swal.fire({
-                title,
-                html: `
-                    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px; text-align: left;">
-                        <input id="cc" type="text" class="swal2-input" style="width: 100%; margin: 0; box-sizing: border-box;" placeholder="${placeholders.cc}" value="${initialCc.replace(/"/g, '&quot;')}" required>
-                        <input id="extra" type="${placeholders.extraType}" class="swal2-input" style="width: 100%; margin: 0; box-sizing: border-box;" placeholder="${placeholders.extra}" value="${initialExtra.replace(/"/g, '&quot;')}" required>
-                    </div>
-                `,
-                focusConfirm: false,
-                showCancelButton: true,
-                cancelButtonColor: '#C0392B',
-                confirmButtonColor: '#183A37',
-                confirmButtonText: confirmText,
-                cancelButtonText: 'Cancelar',
-                padding: '1.75rem 1.5rem',
-                background: '#FFFFFF',
-                color: '#2B2118',
-                backdrop: 'rgba(15, 23, 42, 0.6)',
-                didOpen: () => {
-                    const container = Swal.getContainer();
-                    if (container) container.style.zIndex = '10020';
-                    const popup = Swal.getPopup ? Swal.getPopup() : document.querySelector('.swal2-popup');
-                    if (popup) popup.style.zIndex = '10021';
-                },
-                preConfirm: () => {
-                    const cc = (document.getElementById('cc')?.value || '').trim();
-                    const extra = (document.getElementById('extra')?.value || '').trim();
-                    if (!cc || !extra) {
-                        Swal.showValidationMessage('Por favor complete todos los campos');
-                        return false;
-                    }
-                    return { cc, extra };
-                }
+            // 1. Pedir datos al usuario (Electrónica solicita Nombre + Cédula/NIT + Correo)
+            const formValues = await window.jcFacturaUI.promptDatosFactura(tipo, {
+                nombre: typeof clienteNombreSeleccionado === 'string' ? clienteNombreSeleccionado : '',
+                cc: typeof clienteCcNitSeleccionado === 'string' ? clienteCcNitSeleccionado : '',
+                email: typeof clienteEmailSeleccionado === 'string' ? clienteEmailSeleccionado : ''
             });
 
             if (!formValues) return; // user cancelled
 
             // 2. Asignar variables globales
-            clienteCcNitSeleccionado = formValues.cc;
-            if (tipo === 'electronica') {
-                clienteEmailSeleccionado = formValues.extra;
-                clienteNombreSeleccionado = '';
-            } else {
-                clienteNombreSeleccionado = formValues.extra;
-                clienteEmailSeleccionado = '';
-            }
+            clienteCcNitSeleccionado = formValues.cc || '';
+            clienteNombreSeleccionado = formValues.nombre || '';
+            clienteEmailSeleccionado = tipo === 'electronica' ? (formValues.email || '') : '';
 
             if (pedidoParaImprimir) {
                 pedidoParaImprimir.clienteCcNit = clienteCcNitSeleccionado;
-                if (clienteNombreSeleccionado) pedidoParaImprimir.clienteNombre = clienteNombreSeleccionado;
+                pedidoParaImprimir.clienteNombre = clienteNombreSeleccionado;
                 if (clienteEmailSeleccionado) pedidoParaImprimir.clienteEmail = clienteEmailSeleccionado;
             }
 
@@ -3062,6 +3021,11 @@
         }
 
         async function enviarFacturaElectronica(orderId) {
+            const orderSnapshot = pedidoParaImprimir ? JSON.parse(JSON.stringify(pedidoParaImprimir)) : null;
+            const nombreSnapshot = clienteNombreSeleccionado;
+            const ccSnapshot = clienteCcNitSeleccionado;
+            const emailSnapshot = clienteEmailSeleccionado;
+
             try {
                 mostrarEstadoImpresion('imprimiendo'); // Muestra el modal
                 document.getElementById('impresionTitulo').textContent = 'Emitiendo Factura Electrónica...';
@@ -3081,44 +3045,33 @@
                     body: JSON.stringify({
                         orderId: orderId,
                         tipo: 'electronica',
-                        clienteNombre: clienteNombreSeleccionado,
-                        clienteCcNit: clienteCcNitSeleccionado,
-                        clienteEmail: clienteEmailSeleccionado
+                        clienteNombre: nombreSnapshot,
+                        clienteCcNit: ccSnapshot,
+                        clienteEmail: emailSnapshot
                     })
                 });
 
                 const data = await response.json();
                 if (data.success) {
-                    document.getElementById('impresionSpinner').textContent = '✅';
-                    document.getElementById('impresionTitulo').textContent = data.alreadyEmitted ? 'Factura Ya Emitida' : '¡Factura Electrónica Emitida!';
-
-                    let msg = data.alreadyEmitted
-                        ? `Esta orden ya contaba con la factura <strong>${data.numero || ''}</strong> validada.`
-                        : `Factura <strong>${data.numero || ''}</strong> emitida y validada con éxito.`;
-
-                    if (data.clienteEmail) {
-                        msg += `<br><span style="color: #2b6cb0; font-weight: 600; font-size: 13px; display: inline-block; margin-top: 6px;">✉️ Enviada al correo: ${data.clienteEmail}</span>`;
+                    document.getElementById('modalEstadoImpresion').style.display = 'none';
+                    if (data.emisor) {
+                        window._jcFacturacionEmisor = data.emisor;
                     }
-                    document.getElementById('impresionMensaje').innerHTML = msg;
-
-                    if (data.dianUrl && acciones) {
-                        const btnDian = document.getElementById('btnVerDian');
-                        if (btnDian) {
-                            btnDian.href = data.dianUrl;
-                            btnDian.style.display = 'inline-block';
-                        }
-                        acciones.style.display = 'flex';
-                        // Cerrar automáticamente tras 8 segundos
-                        setTimeout(() => {
-                            if (document.getElementById('modalEstadoImpresion').style.display === 'flex') {
-                                document.getElementById('modalEstadoImpresion').style.display = 'none';
-                            }
-                        }, 8000);
-                    } else {
-                        setTimeout(() => {
-                            document.getElementById('modalEstadoImpresion').style.display = 'none';
-                        }, 3000);
-                    }
+                    window.jcFacturaUI.openInvoiceModal({
+                        numero: data.numero,
+                        cufe: data.cufe,
+                        dianUrl: data.dianUrl,
+                        qrUrl: data.qrUrl,
+                        fechaEmision: data.fechaEmision,
+                        estado: 'PROCESADA',
+                        alreadyEmitted: data.alreadyEmitted,
+                        justEmitted: true,
+                        clienteNombre: data.clienteNombre || nombreSnapshot,
+                        clienteCcNit: data.clienteCcNit || ccSnapshot,
+                        clienteEmail: data.clienteEmail || emailSnapshot,
+                        emisor: data.emisor || window._jcFacturacionEmisor || {},
+                        order: data.order || orderSnapshot
+                    });
                 } else {
                     throw new Error(data.message || 'Error al emitir');
                 }
@@ -4696,23 +4649,23 @@
 
     <!-- Modal para confirmar generación de factura -->
     <div id="modalConfirmarImpresion"
-        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10001; align-items: center; justify-content: center;">
+        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(43,33,24,0.62); backdrop-filter: blur(4px); z-index: 10001; align-items: center; justify-content: center;">
         <div
-            style="background: white; border-radius: 16px; padding: 2rem; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
-            <h3 style="font-size: 20px; font-weight: 700; color: #1a202c; margin-bottom: 1rem; text-align: center;">🧾
+            style="background: #FFFFFF; border: 1px solid #D8CDB3; border-radius: 20px; padding: 2rem; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(43,33,24,0.25); font-family: 'Montserrat', sans-serif;">
+            <h3 style="font-size: 20px; font-weight: 800; color: #2B2118; margin-bottom: 0.75rem; text-align: center;">🧾
                 Factura</h3>
-            <p style="font-size: 14px; color: #718096; text-align: center; margin-bottom: 1.5rem;">¿Desea generar
+            <p style="font-size: 14px; color: #6B614F; text-align: center; margin-bottom: 1.5rem;">¿Desea generar
                 factura?</p>
 
-            <div style="display: grid; gap: 1rem;">
+            <div style="display: grid; gap: 0.85rem;">
                 <button onclick="confirmarImpresion(true)"
-                    style="padding: 1rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                    <span style="font-size: 24px;">📝</span>
+                    style="padding: 1rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: #F5EFE1; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px rgba(24,58,55,0.3);">
+                    <span style="font-size: 20px;">📝</span>
                     <span>Sí</span>
                 </button>
 
                 <button onclick="confirmarImpresion(false)"
-                    style="padding: 1rem; background: #e2e8f0; color: #2d3748; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                    style="padding: 0.9rem; background: #EDE3CD; color: #2B2118; border: 1px solid #D8CDB3; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s;">
                     No
                 </button>
             </div>
@@ -4721,26 +4674,26 @@
 
     <!-- Modal para seleccionar tipo de factura -->
     <div id="modalTipoFactura"
-        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10001; align-items: center; justify-content: center;">
+        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(43,33,24,0.62); backdrop-filter: blur(4px); z-index: 10001; align-items: center; justify-content: center;">
         <div
-            style="background: white; border-radius: 16px; padding: 2rem; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
-            <h3 style="font-size: 20px; font-weight: 700; color: #1a202c; margin-bottom: 1rem; text-align: center;">📄
+            style="background: #FFFFFF; border: 1px solid #D8CDB3; border-radius: 20px; padding: 2rem; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(43,33,24,0.25); font-family: 'Montserrat', sans-serif;">
+            <h3 style="font-size: 20px; font-weight: 800; color: #2B2118; margin-bottom: 0.75rem; text-align: center;">📄
                 Tipo de Factura</h3>
-            <p style="font-size: 14px; color: #718096; text-align: center; margin-bottom: 1.5rem;">¿Qué tipo de factura deseas emitir?</p>
+            <p style="font-size: 14px; color: #6B614F; text-align: center; margin-bottom: 1.5rem;">¿Qué tipo de factura deseas emitir?</p>
 
-            <div style="display: grid; gap: 1rem;">
+            <div style="display: grid; gap: 0.85rem;">
                 <button onclick="emitirFactura('pos')"
-                    style="padding: 1rem; background: #183A37; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    style="padding: 1rem; background: linear-gradient(135deg, #183A37 0%, #24524C 100%); color: #F5EFE1; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px rgba(24,58,55,0.28);">
                     <span style="font-size: 20px;">🖨️</span>
                     <span>Factura POS</span>
                 </button>
                 <button id="btnFacturaElectronica" onclick="emitirFactura('electronica')"
-                    style="padding: 1rem; background: #2B2118; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    style="padding: 1rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: #F5EFE1; border: 1px solid rgba(201,162,39,0.5); border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px rgba(43,33,24,0.28);">
                     <span style="font-size: 20px;">📧</span>
                     <span>Factura Electrónica</span>
                 </button>
                 <button onclick="document.getElementById('modalTipoFactura').style.display = 'none'; document.getElementById('modalConfirmarImpresion').style.display = 'flex';"
-                    style="padding: 0.5rem; background: #e2e8f0; color: #2d3748; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px;">
+                    style="padding: 0.75rem; background: #EDE3CD; color: #2B2118; border: 1px solid #D8CDB3; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px;">
                     Volver
                 </button>
             </div>
@@ -4749,20 +4702,20 @@
 
     <!-- Modal de estado de impresión -->
     <div id="modalEstadoImpresion"
-        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 10002; align-items: center; justify-content: center;">
+        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(43,33,24,0.68); backdrop-filter: blur(4px); z-index: 10002; align-items: center; justify-content: center;">
         <div
-            style="background: white; border-radius: 16px; padding: 2rem; max-width: 420px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: center;">
+            style="background: #FFFFFF; border: 1px solid #D8CDB3; border-radius: 20px; padding: 2rem; max-width: 420px; width: 90%; box-shadow: 0 20px 60px rgba(43,33,24,0.28); text-align: center; font-family: 'Montserrat', sans-serif;">
             <div id="impresionSpinner" style="font-size: 48px; margin-bottom: 1rem;">⏳</div>
-            <h3 id="impresionTitulo" style="font-size: 18px; font-weight: 700; color: #1a202c; margin-bottom: 0.5rem;">
+            <h3 id="impresionTitulo" style="font-size: 18px; font-weight: 800; color: #2B2118; margin-bottom: 0.5rem;">
                 Imprimiendo factura...</h3>
-            <p id="impresionMensaje" style="font-size: 14px; color: #718096; line-height: 1.5; margin-bottom: 1rem;">Por favor, espere</p>
+            <p id="impresionMensaje" style="font-size: 14px; color: #6B614F; line-height: 1.5; margin-bottom: 1rem;">Por favor, espere</p>
             <div id="impresionAcciones" style="display: none; flex-direction: column; gap: 10px; margin-top: 1.2rem;">
                 <a id="btnVerDian" href="#" target="_blank"
-                    style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; background: linear-gradient(135deg, #3182ce 0%, #2b6cb0 100%); color: white; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; box-shadow: 0 4px 12px rgba(49, 130, 206, 0.3);">
+                    style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: #F5EFE1; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; box-shadow: 0 4px 12px rgba(24, 58, 55, 0.3);">
                     🌐 Ver / Verificar en la DIAN
                 </a>
                 <button onclick="document.getElementById('modalEstadoImpresion').style.display = 'none'"
-                    style="padding: 10px 16px; background: #edf2f7; color: #4a5568; border: none; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s;">
+                    style="padding: 10px 16px; background: #EDE3CD; color: #2B2118; border: 1px solid #D8CDB3; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; transition: all 0.2s;">
                     Cerrar
                 </button>
             </div>
@@ -5676,6 +5629,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.showSharedPrinterToastCocina = showSharedPrinterToastCocina;
     })();
     </script>
+    <script src="scripts/factura-electronica-ui.js"></script>
     <script src="/floating-actions.js" defer></script>
 </body>
 </html>

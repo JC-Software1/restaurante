@@ -7,6 +7,44 @@ const User = require('../models/User');
 const { emitirFactura, emitirPos } = require('../services/matiasApi');
 const axios = require('axios'); // For downloading files
 
+const EMISOR_SELECT = 'nombreRestaurante nitRestaurante matiasConfig.activo matiasConfig.nombreEmpresa matiasConfig.nit matiasConfig.dv matiasConfig.direccion matiasConfig.telefono matiasConfig.email matiasConfig.resolutionNumber matiasConfig.prefix matiasConfig.logoUrl';
+
+function buildEmisorInfo(admin) {
+    if (!admin) return {};
+    const mc = admin.matiasConfig || {};
+    return {
+        nombreEmpresa: mc.nombreEmpresa || admin.nombreRestaurante || 'RESTAURANTE',
+        nombreRestaurante: admin.nombreRestaurante || mc.nombreEmpresa || 'RESTAURANTE',
+        nit: mc.nit || admin.nitRestaurante || '',
+        dv: mc.dv || '',
+        direccion: mc.direccion || '',
+        telefono: mc.telefono || '',
+        email: mc.email || '',
+        resolutionNumber: mc.resolutionNumber || '',
+        prefix: mc.prefix || '',
+        logoUrl: mc.logoUrl || ''
+    };
+}
+
+function buildOrderSnapshot(order) {
+    return {
+        _id: order._id,
+        mesa: order.mesa || '',
+        total: Number(order.total || 0),
+        metodoPago: order.metodoPago || '',
+        createdAt: order.createdAt,
+        clienteNombre: order.clienteNombre || '',
+        clienteCcNit: order.clienteCcNit || '',
+        clienteEmail: order.clienteEmail || '',
+        items: Array.isArray(order.items) ? order.items.map(item => ({
+            nombreProducto: (item.producto && item.producto.nombre) || item.nombreProducto || 'Producto',
+            cantidad: Number(item.cantidad || 1),
+            precio: Number(item.precio || 0)
+        })) : [],
+        facturaElectronica: order.facturaElectronica || null
+    };
+}
+
 // 1. Emitir factura (Electrónica o POS)
 router.post('/emitir', protect, async (req, res) => {
     try {
@@ -24,6 +62,10 @@ router.post('/emitir', protect, async (req, res) => {
             return res.status(404).json({ success: false, message: 'Pedido no encontrado' });
         }
 
+        const adminId = req.mainAdminId || req.user._id;
+        const admin = await User.findById(adminId).select(EMISOR_SELECT).lean();
+        const emisor = buildEmisorInfo(admin);
+
         // ── GUARDIA DE IDEMPOTENCIA ──────────────────────────────────────
         // Si la factura ya fue procesada, devolver la data guardada sin
         // volver a llamar a la API (evita error "ya se encuentra validado")
@@ -38,7 +80,12 @@ router.post('/emitir', protect, async (req, res) => {
                 cufe: fe.cufe,
                 dianUrl: fe.dianUrl,
                 qrUrl: fe.qrUrl,
-                clienteEmail: order.clienteEmail || null
+                fechaEmision: fe.fechaEmision,
+                clienteNombre: order.clienteNombre || null,
+                clienteCcNit: order.clienteCcNit || null,
+                clienteEmail: order.clienteEmail || null,
+                emisor,
+                order: buildOrderSnapshot(order)
             });
         }
         // ────────────────────────────────────────────────────────────────
@@ -49,7 +96,6 @@ router.post('/emitir', protect, async (req, res) => {
         if (clienteEmail) order.clienteEmail = clienteEmail.trim();
         await order.save();
 
-        const adminId = req.mainAdminId || req.user._id;
         let result;
         if (tipo === 'electronica') {
             result = await emitirFactura(order, adminId);
@@ -74,12 +120,13 @@ router.post('/emitir', protect, async (req, res) => {
                 qrDian = `https://catalogo-vpfe.dian.gov.co/document/searchqr?documentkey=${cufe}`;
             }
 
+            const fechaEmision = new Date();
             order.facturaElectronica = {
                 uuid: docData.uuid || docData.id || null, 
                 cufe: cufe,
                 numero: result.numero,
                 estado: 'PROCESADA',
-                fechaEmision: new Date(),
+                fechaEmision,
                 qrUrl: qrObj.url || null,
                 dianUrl: qrDian || null
             };
@@ -92,7 +139,12 @@ router.post('/emitir', protect, async (req, res) => {
                 cufe: cufe,
                 dianUrl: qrDian || null,
                 qrUrl: qrObj.url || null,
+                fechaEmision,
+                clienteNombre: order.clienteNombre || null,
+                clienteCcNit: order.clienteCcNit || null,
                 clienteEmail: order.clienteEmail || null,
+                emisor,
+                order: buildOrderSnapshot(order),
                 data: result.data
             });
         }
@@ -109,13 +161,19 @@ router.post('/emitir', protect, async (req, res) => {
 router.get('/status', protect, async (req, res) => {
     try {
         const adminId = req.mainAdminId || req.user._id;
-        const admin = await User.findById(adminId).select('matiasConfig.activo');
+        const admin = await User.findById(adminId).select(EMISOR_SELECT).lean();
         const activo = !!(admin && admin.matiasConfig && admin.matiasConfig.activo);
-        res.json({ success: true, data: { facturacionElectronicaActiva: activo } });
+        res.json({
+            success: true,
+            data: {
+                facturacionElectronicaActiva: activo,
+                emisor: buildEmisorInfo(admin)
+            }
+        });
     } catch (error) {
         console.error('Error al obtener estado de facturación:', error);
         // Ante error, asumimos desactivada (solo se muestra POS)
-        res.json({ success: true, data: { facturacionElectronicaActiva: false } });
+        res.json({ success: true, data: { facturacionElectronicaActiva: false, emisor: {} } });
     }
 });
 
