@@ -690,6 +690,18 @@ router.get('/me', async (req, res) => {
 
     await asegurarCodigoReferido(usuario);
 
+    let logoUrl = (usuario.matiasConfig && usuario.matiasConfig.logoUrl) ? usuario.matiasConfig.logoUrl : '';
+    if (!logoUrl && usuario.rol !== 'admin' && usuario.nombreRestaurante) {
+      const adminRest = await User.findOne({
+        nombreRestaurante: usuario.nombreRestaurante,
+        rol: 'admin',
+        'matiasConfig.logoUrl': { $exists: true, $ne: '' }
+      }).select('matiasConfig.logoUrl');
+      if (adminRest && adminRest.matiasConfig && adminRest.matiasConfig.logoUrl) {
+        logoUrl = adminRest.matiasConfig.logoUrl;
+      }
+    }
+
     res.json({
       success: true,
       data: {
@@ -705,7 +717,8 @@ router.get('/me', async (req, res) => {
         codigoReferido: usuario.esDemo ? null : (usuario.codigoReferido || null),
         whatsapp: usuario.whatsapp || '',
         descuentoPrimerMesPorcentaje: usuario.descuentoPrimerMesPorcentaje || 0,
-        esDemo: !!usuario.esDemo
+        esDemo: !!usuario.esDemo,
+        logoUrl
       }
     });
 

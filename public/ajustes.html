@@ -1659,10 +1659,14 @@
             hydrateIcons();
 
             const user = JSON.parse(localStorage.getItem('usuario') || sessionStorage.getItem('usuario') || '{}');
-            const logoUrl = user.matiasConfig?.logoUrl || '';
+            const scopeKey = String(user._id || user.id || user.nitRestaurante || user.nombreRestaurante || 'default');
+            const logoUrl = (user.matiasConfig && user.matiasConfig.logoUrl) || user.logoUrl || localStorage.getItem('jc_restaurant_logo_' + scopeKey) || '';
             const preview = document.getElementById('logoPreview');
             if (preview) {
                 preview.src = logoUrl || '/logo.svg';
+            }
+            if (logoUrl && window.jcSyncBrandLogo) {
+                window.jcSyncBrandLogo(logoUrl);
             }
 
             const autoPrint = localStorage.getItem('autoPrintComanda') === 'true';
@@ -1744,9 +1748,17 @@
                     preview.src = data.logoUrl;
                     const user = JSON.parse(localStorage.getItem('usuario') || '{}');
                     if (user) {
+                        user.logoUrl = data.logoUrl;
                         user.matiasConfig = user.matiasConfig || {};
                         user.matiasConfig.logoUrl = data.logoUrl;
                         localStorage.setItem('usuario', JSON.stringify(user));
+                    }
+                    if (typeof window.jcSyncBrandLogo === 'function') {
+                        window.jcSyncBrandLogo(data.logoUrl);
+                    } else {
+                        document.querySelectorAll('.sidebar-brand .brand-logo, img.brand-logo').forEach(img => {
+                            img.src = data.logoUrl || '/logo.svg';
+                        });
                     }
                     Swal.fire({ icon: 'success', title: 'Guardado', text: 'Logo actualizado exitosamente', confirmButtonColor: '#183A37' });
                 } else {
@@ -1867,6 +1879,13 @@
                     document.getElementById('matiasFrom').value = config.from || '1';
                     document.getElementById('matiasTo').value = config.to || '1000';
                     document.getElementById('matiasCurrentNumber').value = config.currentNumber !== undefined ? config.currentNumber : '1';
+                    if (config.logoUrl) {
+                        const preview = document.getElementById('logoPreview');
+                        if (preview) preview.src = config.logoUrl;
+                        if (typeof window.jcSyncBrandLogo === 'function') {
+                            window.jcSyncBrandLogo(config.logoUrl);
+                        }
+                    }
                     updateStatusBadges();
                 }
             } catch (e) {

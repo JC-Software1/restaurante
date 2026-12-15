@@ -1804,7 +1804,7 @@
         </div>
     </aside>
 
-    <div class="content-wrapper">
+    <div class="content-wrapper" id="contentWrapper">
         <div class="container">
             <div class="page-header">
                 <div class="page-title-container">
@@ -2973,75 +2973,93 @@
         }
 
         async function emitirFactura(tipo) {
-    // 1. Pedir datos al usuario
-    const title = tipo === 'electronica' ? 'Factura Electrónica - Datos' : 'Factura POS - Datos';
-    const placeholders = tipo === 'electronica'
-        ? { cc: 'Cédula/NIT', email: 'Correo electrónico' }
-        : { cc: 'Cédula/NIT', nombre: 'Nombre del cliente' };
-    const confirmText = tipo === 'electronica' ? 'Emitir' : 'Generar POS';
+            // 1. Pedir datos al usuario
+            const title = tipo === 'electronica' ? 'Factura Electrónica - Datos' : 'Factura POS - Datos';
+            const placeholders = tipo === 'electronica'
+                ? { cc: 'Cédula / NIT', extra: 'Correo electrónico', extraType: 'email' }
+                : { cc: 'Cédula / NIT', extra: 'Nombre del cliente', extraType: 'text' };
+            const confirmText = tipo === 'electronica' ? 'Emitir' : 'Generar POS';
+            const initialCc = (typeof clienteCcNitSeleccionado === 'string' ? clienteCcNitSeleccionado : '') || '';
+            const initialExtra = tipo === 'electronica'
+                ? ((typeof clienteEmailSeleccionado === 'string' ? clienteEmailSeleccionado : '') || '')
+                : ((typeof clienteNombreSeleccionado === 'string' ? clienteNombreSeleccionado : '') || '');
 
-    const { value: formValues } = await Swal.fire({
-        title,
-        html: `
-            <input id="cc" class="swal2-input" placeholder="${placeholders.cc}" required>
-            <input id="extra" class="swal2-input" placeholder="${placeholders.extra}" required>
-        `,
-        focusConfirm: false,
-        showCancelButton: true,
-        cancelButtonColor: '#e53e3e',
-        confirmButtonColor: '#183A37',
-        confirmButtonText: confirmText,
-        cancelButtonText: 'Cancelar',
-        padding: '2rem 1.5rem',
-        background: rgba(0,0,0,0.7),
-        didOpen: () => {
-            const popup = document.querySelector('.swal2-popup');
-            if (popup) popup.style.zIndex = 10000;
-        },
-        preConfirm: () => {
-            const cc = document.getElementById('cc').value;
-            const extra = document.getElementById('extra').value;
-            if (!cc || !extra) {
-                Swal.showValidationMessage('Por favor complete todos los campos');
+            const { value: formValues } = await Swal.fire({
+                title,
+                html: `
+                    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px; text-align: left;">
+                        <input id="cc" type="text" class="swal2-input" style="width: 100%; margin: 0; box-sizing: border-box;" placeholder="${placeholders.cc}" value="${initialCc.replace(/"/g, '&quot;')}" required>
+                        <input id="extra" type="${placeholders.extraType}" class="swal2-input" style="width: 100%; margin: 0; box-sizing: border-box;" placeholder="${placeholders.extra}" value="${initialExtra.replace(/"/g, '&quot;')}" required>
+                    </div>
+                `,
+                focusConfirm: false,
+                showCancelButton: true,
+                cancelButtonColor: '#C0392B',
+                confirmButtonColor: '#183A37',
+                confirmButtonText: confirmText,
+                cancelButtonText: 'Cancelar',
+                padding: '1.75rem 1.5rem',
+                background: '#FFFFFF',
+                color: '#2B2118',
+                backdrop: 'rgba(15, 23, 42, 0.6)',
+                didOpen: () => {
+                    const container = Swal.getContainer();
+                    if (container) container.style.zIndex = '10020';
+                    const popup = Swal.getPopup ? Swal.getPopup() : document.querySelector('.swal2-popup');
+                    if (popup) popup.style.zIndex = '10021';
+                },
+                preConfirm: () => {
+                    const cc = (document.getElementById('cc')?.value || '').trim();
+                    const extra = (document.getElementById('extra')?.value || '').trim();
+                    if (!cc || !extra) {
+                        Swal.showValidationMessage('Por favor complete todos los campos');
+                        return false;
+                    }
+                    return { cc, extra };
+                }
+            });
+
+            if (!formValues) return; // user cancelled
+
+            // 2. Asignar variables globales
+            clienteCcNitSeleccionado = formValues.cc;
+            if (tipo === 'electronica') {
+                clienteEmailSeleccionado = formValues.extra;
+                clienteNombreSeleccionado = '';
+            } else {
+                clienteNombreSeleccionado = formValues.extra;
+                clienteEmailSeleccionado = '';
             }
-            return { cc, extra };
+
+            if (pedidoParaImprimir) {
+                pedidoParaImprimir.clienteCcNit = clienteCcNitSeleccionado;
+                if (clienteNombreSeleccionado) pedidoParaImprimir.clienteNombre = clienteNombreSeleccionado;
+                if (clienteEmailSeleccionado) pedidoParaImprimir.clienteEmail = clienteEmailSeleccionado;
+            }
+
+            // 3. Ocultar modal de tipo (si aún está visible)
+            const modalTipo = document.getElementById('modalTipoFactura');
+            if (modalTipo) modalTipo.style.display = 'none';
+
+            // 4. Resto de la lógica original
+            if (tipo === 'pos') {
+                try {
+                    await imprimirFacturaPOS();
+                } catch (error) {
+                    console.error('Error al imprimir POS:', error);
+                }
+            }
+
+            if (tipo === 'electronica') {
+                try {
+                    await enviarFacturaElectronica(pedidoParaImprimir._id);
+                } catch (error) {
+                    console.error('Error enviando factura electrónica:', error);
+                }
+            }
+
+            procesarPostImpresion();
         }
-    });
-
-    if (!formValues) return; // user cancelled
-
-    // 2. Asignar variables globales
-    clienteCcNitSeleccionado = formValues.cc;
-    if (tipo === 'electronica') {
-        clienteEmailSeleccionado = formValues.extra;
-        clienteNombreSeleccionado = '';
-    } else {
-        clienteNombreSeleccionado = formValues.extra;
-        clienteEmailSeleccionado = '';
-    }
-
-    // 3. Ocultar modal de tipo (si aún está visible)
-    document.getElementById('modalTipoFactura').style.display = 'none';
-
-    // 4. Resto de la lógica original
-    if (tipo === 'pos') {
-        try {
-            await imprimirFacturaPOS();
-        } catch (error) {
-            console.error('Error al imprimir POS:', error);
-        }
-    }
-
-    if (tipo === 'electronica') {
-        try {
-            await enviarFacturaElectronica(pedidoParaImprimir._id);
-        } catch (error) {
-            console.error('Error enviando factura electrónica:', error);
-        }
-    }
-
-    procesarPostImpresion();
-}
 
         async function enviarFacturaElectronica(orderId) {
             try {
@@ -5262,10 +5280,10 @@
             const overlay = document.getElementById('sidebarOverlay');
             const contentWrapper = document.getElementById('contentWrapper');
 
-            sidebar.classList.toggle('active');
-            overlay.classList.toggle('active');
+            if (sidebar) sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
 
-            if (window.innerWidth > 1024) {
+            if (window.innerWidth > 1024 && sidebar && contentWrapper) {
                 sidebar.classList.toggle('collapsed');
                 contentWrapper.classList.toggle('expanded');
             }

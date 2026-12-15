@@ -133,6 +133,14 @@ body {
     box-shadow: 0 8px 24px rgba(24, 58, 55, 0.55);
 }
 
+body.jc-sidebar-open .menu-toggle,
+body:has(.sidebar.active) .menu-toggle {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: scale(0.85) !important;
+}
+
 /* --- Texto de página --- */
 .page-title {
     color: var(--text);

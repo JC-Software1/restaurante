@@ -246,7 +246,8 @@ userSchema.methods.obtenerDatosPublicos = function () {
     bloqueado: this.bloqueado,
     motivoBloqueo: this.motivoBloqueo,
     fechaPago: this.fechaPago,
-    fechaUltimoPago: this.fechaUltimoPago
+    fechaUltimoPago: this.fechaUltimoPago,
+    logoUrl: (this.matiasConfig && this.matiasConfig.logoUrl) ? this.matiasConfig.logoUrl : ''
   };
 };
 

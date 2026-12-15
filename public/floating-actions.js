@@ -2,14 +2,172 @@
   const WA_NUMBER = '573016726199';
   const WA_TEXT = encodeURIComponent('Hola CAJOMA, necesito ayuda.');
   const WA_LINK = `https://wa.me/${WA_NUMBER}?text=${WA_TEXT}`;
+  const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
 
   function getUser() {
-    try { return JSON.parse(localStorage.getItem('usuario') || 'null'); } catch (e) { return null; }
+    try {
+      return JSON.parse(localStorage.getItem('usuario') || sessionStorage.getItem('usuario') || 'null');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function getToken() {
+    return localStorage.getItem('token') || sessionStorage.getItem('token') || '';
   }
 
   function isDemoUser() {
     const u = getUser();
     return !!(u && (u.esDemo === true || u.email === 'demo@jcrt.demo'));
+  }
+
+  function getLogoScopeKey(user) {
+    if (!user) return 'default';
+    return String(user._id || user.id || user.nitRestaurante || user.nombreRestaurante || 'default');
+  }
+
+  function getSavedLogoUrl() {
+    const user = getUser();
+    const fromUser = (user && ((user.matiasConfig && user.matiasConfig.logoUrl) || user.logoUrl)) || '';
+    if (fromUser) return fromUser;
+    try {
+      const key = 'jc_restaurant_logo_' + getLogoScopeKey(user);
+      return localStorage.getItem(key) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function applyBrandLogo(logoUrl) {
+    const targetSrc = (logoUrl && typeof logoUrl === 'string' && logoUrl.trim()) ? logoUrl.trim() : '/logo.svg';
+    document.querySelectorAll('.sidebar-brand img.brand-logo, img.brand-logo').forEach((img) => {
+      if (targetSrc === '/logo.svg') {
+        img.removeAttribute('data-fallback-applied');
+        if (img.getAttribute('src') !== '/logo.svg') {
+          img.setAttribute('src', '/logo.svg');
+        }
+        return;
+      }
+      img.removeAttribute('data-fallback-applied');
+      if (!img.dataset.jcLogoErrorBound) {
+        img.dataset.jcLogoErrorBound = '1';
+        img.addEventListener('error', () => {
+          if (!img.dataset.fallbackApplied) {
+            img.dataset.fallbackApplied = '1';
+            img.setAttribute('src', '/logo.svg');
+          }
+        });
+      }
+      if (img.getAttribute('src') !== targetSrc) {
+        img.setAttribute('src', targetSrc);
+      }
+    });
+  }
+
+  function syncBrandLogo(logoUrl) {
+    const user = getUser();
+    const scopeKey = getLogoScopeKey(user);
+    const cleanUrl = (logoUrl && typeof logoUrl === 'string') ? logoUrl.trim() : '';
+    try {
+      if (cleanUrl) {
+        localStorage.setItem('jc_restaurant_logo_' + scopeKey, cleanUrl);
+      } else {
+        localStorage.removeItem('jc_restaurant_logo_' + scopeKey);
+      }
+      if (user) {
+        user.logoUrl = cleanUrl;
+        user.matiasConfig = user.matiasConfig || {};
+        user.matiasConfig.logoUrl = cleanUrl;
+        localStorage.setItem('usuario', JSON.stringify(user));
+      }
+    } catch (e) {}
+    applyBrandLogo(cleanUrl);
+  }
+
+  window.jcSyncBrandLogo = syncBrandLogo;
+
+  async function initBrandLogoSync() {
+    const saved = getSavedLogoUrl();
+    applyBrandLogo(saved);
+
+    const user = getUser();
+    const token = getToken();
+    const scopeKey = getLogoScopeKey(user);
+    if (!saved && token && user && user.rol === 'admin') {
+      try {
+        const checkedKey = 'jc_logo_checked_' + scopeKey;
+        if (!sessionStorage.getItem(checkedKey)) {
+          sessionStorage.setItem(checkedKey, '1');
+          const res = await fetch(`${API_URL}/auth/matias-config`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const remoteLogo = data && data.success && data.data && data.data.logoUrl ? data.data.logoUrl : '';
+            if (remoteLogo) {
+              syncBrandLogo(remoteLogo);
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key && (e.key.startsWith('jc_restaurant_logo_') || e.key === 'usuario')) {
+        applyBrandLogo(getSavedLogoUrl());
+      }
+    });
+  }
+
+  function initSidebarEnhancements() {
+    const sidebar = document.getElementById('sidebar') || document.querySelector('.sidebar');
+    if (!sidebar) return;
+
+    let overlay = document.getElementById('sidebarOverlay') || document.querySelector('.sidebar-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'sidebarOverlay';
+      overlay.className = 'sidebar-overlay';
+      document.body.insertBefore(overlay, sidebar);
+    }
+
+    function syncSidebarState() {
+      const isOpen = sidebar.classList.contains('active');
+      document.body.classList.toggle('jc-sidebar-open', isOpen);
+      if (overlay) {
+        overlay.classList.toggle('active', isOpen);
+      }
+    }
+
+    function closeSidebar() {
+      if (!sidebar.classList.contains('active')) return;
+      sidebar.classList.remove('active');
+      sidebar.classList.remove('collapsed');
+      if (overlay) overlay.classList.remove('active');
+      const cw = document.getElementById('contentWrapper');
+      if (cw) cw.classList.remove('expanded');
+      document.body.classList.remove('jc-sidebar-open');
+    }
+
+    const observer = new MutationObserver(() => {
+      syncSidebarState();
+    });
+    observer.observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+
+    document.addEventListener('click', (e) => {
+      if (!sidebar.classList.contains('active')) return;
+      if (sidebar.contains(e.target)) return;
+      if (e.target.closest('.menu-toggle')) return;
+      closeSidebar();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sidebar.classList.contains('active')) {
+        closeSidebar();
+      }
+    });
+
+    syncSidebarState();
   }
 
   function ensureStyles() {
@@ -27,6 +185,7 @@
       .jc-float-icon svg{width:20px;height:20px;display:block}
       .jc-demo-badge{position:fixed;left:18px;bottom:18px;z-index:9998;background:rgba(43,33,24,.9);color:#F5EFE1;padding:10px 14px;border-radius:12px;font-size:12px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.18);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:min(320px,calc(100vw - 36px));line-height:1.5}
       .jc-demo-badge strong{color:#E2C45A}
+      body.jc-sidebar-open .menu-toggle,body:has(.sidebar.active) .menu-toggle{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:scale(.85)!important}
       @media (max-width: 768px){.jc-float-wrap{right:14px;bottom:14px}.jc-float-btn{padding:12px 14px;font-size:13px}.jc-demo-badge{left:14px;right:14px;bottom:84px;max-width:none}}
       @media (prefers-reduced-motion: reduce){.jc-float-btn{transition:none!important}}
     `;
@@ -38,7 +197,6 @@
     document.querySelectorAll('a[href="referidos.html"], a[href*="referidos.html"]').forEach((el) => {
       el.style.display = 'none';
     });
-    // Si la página actual es referidos, redirigir fuera
     const page = (location.pathname.split('/').pop() || '').toLowerCase();
     if (page === 'referidos.html') {
       window.location.replace('administrador.html');
@@ -46,9 +204,12 @@
   }
 
   function render() {
-    if (document.getElementById('jcFloatingActions')) return;
     ensureStyles();
     removeDemoReferralUI();
+    initSidebarEnhancements();
+    initBrandLogoSync();
+
+    if (document.getElementById('jcFloatingActions')) return;
 
     const wrap = document.createElement('div');
     wrap.id = 'jcFloatingActions';
