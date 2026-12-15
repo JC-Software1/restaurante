@@ -14,6 +14,7 @@ const mongoose = require('mongoose');
 const { loginToMandao } = require('../services/mandaoIntegration');
 const { startSession, endSession, updateActivity } = require('../services/keepAlive');
 const { logoUpload } = require('../config/cloudinary');
+const { protect } = require('../middleware/auth');
 
 // Generar JWT Token
 const generarToken = (userId) => {
