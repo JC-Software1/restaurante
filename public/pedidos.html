@@ -4264,9 +4264,17 @@
             <input id="extra" class="swal2-input" placeholder="${placeholders.extra}" required>
         `,
         focusConfirm: false,
-        cancelButton: true,
-        confirmButtonText: confirmText,
+        showCancelButton: true,
+        cancelButtonColor: '#e53e3e',
+        confirmButtonColor: '#183A37',
+        confirmButtonText,
         cancelButtonText: 'Cancelar',
+        padding: '2rem 1.5rem',
+        background: rgba(0,0,0,0.7),
+        didOpen: () => {
+            const popup = document.querySelector('.swal2-popup');
+            if (popup) popup.style.zIndex = 10000;
+        },
         preConfirm: () => {
             const cc = document.getElementById('cc').value;
             const extra = document.getElementById('extra').value;
