@@ -47,6 +47,10 @@ const productSchema = new mongoose.Schema({
     default: 0,
     min: [0, 'El stock no puede ser negativo']
   },
+  orden: {
+    type: Number,
+    default: 0
+  },
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

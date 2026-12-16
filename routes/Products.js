@@ -280,4 +280,21 @@ router.post('/upload', protect, upload.single('imagen'), (req, res) => {
   }
 });
 
+// Reordenar productos
+router.post('/reorder', protect, async (req, res) => {
+  try {
+    const { order } = req.body; // array de IDs en el nuevo orden
+    if (!Array.isArray(order)) {
+      return res.status(400).json({ success: false, message: 'El cuerpo debe ser un array de IDs' });
+    }
+    await Promise.all(order.map((id, index) =>
+      Product.findByIdAndUpdate(id, { orden: index + 1 }, { new: true })
+    ));
+    res.json({ success: true, message: 'Orden actualizado correctamente' });
+  } catch (error) {
+    console.error('Error al reordenar productos:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 module.exports = router;
