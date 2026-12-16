@@ -374,6 +374,78 @@
             margin-bottom: 2rem;
         }
 
+        .header-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .header-buttons .btn-add-main {
+            margin-bottom: 0;
+        }
+
+        .btn-ordenar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            background: var(--card, #FFFFFF);
+            color: var(--primary, #183A37);
+            border: 1.5px solid var(--border, #D8CDB3);
+            border-radius: var(--radius-sm, 12px);
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm, 0 1px 3px rgba(43, 33, 24, 0.08));
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-ordenar:hover {
+            background: var(--bg-soft, #EDE3CD);
+            border-color: var(--accent, #C9A227);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md, 0 4px 16px rgba(43, 33, 24, 0.10));
+        }
+
+        .btn-ordenar:active {
+            transform: translateY(0);
+        }
+
+        .btn-ordenar.active {
+            background: linear-gradient(135deg, var(--jc-gold, #C9A227) 0%, var(--jc-gold-2, #A9881D) 100%);
+            color: #2B2118;
+            border-color: transparent;
+            box-shadow: 0 4px 14px rgba(201, 162, 39, 0.35);
+        }
+
+        .btn-ordenar.active:hover {
+            background: linear-gradient(135deg, #D4AE31 0%, var(--jc-gold-2, #A9881D) 100%);
+            box-shadow: 0 8px 20px rgba(201, 162, 39, 0.42);
+        }
+
+        .btn-ordenar-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .products-grid.reorder-active .product-card {
+            cursor: grab;
+            border: 2px dashed var(--accent, #C9A227);
+        }
+
+        .products-grid.reorder-active .product-card:active {
+            cursor: grabbing;
+        }
+
+        .products-grid.reorder-active .product-card.dragging {
+            opacity: 0.55;
+            transform: scale(0.98);
+        }
+
         .card {
             background: white;
             border-radius: 12px;
@@ -717,13 +789,17 @@
                         <h1 class="page-title">📦 Gestión de Productos</h1>
                         <p class="page-subtitle">Administra tu catálogo de productos</p>
                     </div>
-                    <button class="btn-add-main" id="btnToggleForm" onclick="toggleProductForm()">
-                        <span>✨</span> Nuevo Plato
-                    </button>
+                    <div class="header-buttons">
+                        <button type="button" id="btnOrdenar" class="btn-ordenar">
+                            <span class="btn-ordenar-icon" id="btnOrdenarIcon"></span>
+                            <span id="btnOrdenarText">Ordenar</span>
+                        </button>
+                        <button class="btn-add-main" id="btnToggleForm" onclick="toggleProductForm()">
+                            <span>✨</span> Nuevo Plato
+                        </button>
+                    </div>
                 </div>
             </div>
-
-            <button id="btnOrdenar" class="btn-save" style="margin-left: 1rem;">Ordenar</button>
 
             <div class="layout">
                 <!-- Formulario de productos (Ahora expansible) -->
@@ -914,7 +990,7 @@
 
         function renderProductCard(product) {
             return `
-        <div class="product-card" data-id="${product._id}">
+        <div class="product-card" data-id="${product._id}"${ordenando ? ' draggable="true"' : ''}>
             ${product.imagen ?
                     `<img src="${product.imagen}" alt="${product.nombre}" class="product-image">` :
                     `<div class="product-image">🍽️</div>`
@@ -1294,88 +1370,141 @@
         // ---- Ordenar productos ----
         let ordenando = false;
         const btnOrdenar = document.getElementById('btnOrdenar');
+        const btnOrdenarIcon = document.getElementById('btnOrdenarIcon');
+        const btnOrdenarText = document.getElementById('btnOrdenarText');
         const productGrid = document.getElementById('productsGrid');
 
-        btnOrdenar.addEventListener('click', () => {
-            if (!ordenando) {
-                // Activar modo edición
-                btnOrdenar.textContent = 'Guardar orden';
-                btnOrdenar.style.background = '#d1fae5';
-                btnOrdenar.style.color = '#065f46';
-                ordenando = true;
-
-                const cards = document.querySelectorAll('.product-card');
-                cards.forEach(card => {
-                    card.draggable = true;
-                    card.addEventListener('dragstart', (e) => {
-                        e.dataTransfer.setData('text/plain', card.dataset.id);
-                        card.classList.add('dragging');
-                    });
-                    card.addEventListener('dragend', () => {
-                        card.classList.remove('dragging');
-                    });
-                });
-
-                if (productGrid) {
-                    productGrid.addEventListener('dragover', (e) => e.preventDefault());
-                    productGrid.addEventListener('drop', (e) => {
-                        e.preventDefault();
-                        const draggedId = e.dataTransfer.getData('text/plain');
-                        const underCard = document.elementFromPoint(e.clientX, e.clientY);
-                        if (underCard && underCard.classList.contains('product-card') && underCard.dataset.id !== draggedId) {
-                            const underId = underCard.dataset.id;
-                            // Swap DOM positions
-                            const grid = productGrid;
-                            const dragged = grid.querySelector('.product-card.dragging');
-                            const under = underCard;
-                            if (dragged && under) {
-                                const draggedNext = dragged.nextElementSibling;
-                                const underNext = under.nextElementSibling;
-                                // Simple insertion before under card
-                                grid.insertBefore(dragged, under);
-                            }
-                        }
-                        // Guardar orden después de soltar
-                        guardarOrden();
-                    });
-                }
-            } else {
-                // Desactivar y guardar
-                btnOrdenar.textContent = 'Ordenar';
-                btnOrdenar.style.background = '';
-                btnOrdenar.style.color = '';
-                ordenando = false;
-                const cards = document.querySelectorAll('.product-card');
-                cards.forEach(card => {
-                    card.draggable = false;
-                    card.classList.remove('dragging');
-                });
+        function syncOrdenarButtonUI() {
+            if (!btnOrdenar) return;
+            const iconName = ordenando ? 'visto' : 'organizar';
+            if (btnOrdenarIcon) {
+                btnOrdenarIcon.innerHTML = window.jcIcon && typeof window.jcIcon.get === 'function'
+                    ? window.jcIcon.get(iconName)
+                    : '';
             }
-        });
+            if (btnOrdenarText) {
+                btnOrdenarText.textContent = ordenando ? 'Guardar orden' : 'Ordenar';
+            }
+            btnOrdenar.classList.toggle('active', ordenando);
+        }
 
-        function guardarOrden() {
-            const ids = Array.from(document.querySelectorAll('.product-card'))
+        function syncCardsDraggableState() {
+            document.querySelectorAll('#productsGrid .product-card').forEach(card => {
+                card.draggable = ordenando;
+                if (!ordenando) card.classList.remove('dragging');
+            });
+            if (productGrid) {
+                productGrid.classList.toggle('reorder-active', ordenando);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', syncOrdenarButtonUI);
+
+        if (productGrid) {
+            productGrid.addEventListener('dragstart', (e) => {
+                if (!ordenando) return;
+                const card = e.target.closest('.product-card');
+                if (!card) return;
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', card.dataset.id || '');
+                card.classList.add('dragging');
+            });
+
+            productGrid.addEventListener('dragend', (e) => {
+                const card = e.target.closest('.product-card');
+                if (card) card.classList.remove('dragging');
+                productGrid.querySelectorAll('.product-card.dragging').forEach(c => c.classList.remove('dragging'));
+            });
+
+            productGrid.addEventListener('dragover', (e) => {
+                if (!ordenando) return;
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            });
+
+            productGrid.addEventListener('drop', (e) => {
+                if (!ordenando) return;
+                e.preventDefault();
+                const draggedId = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+                const dragged = productGrid.querySelector('.product-card.dragging') ||
+                    (draggedId ? productGrid.querySelector(`.product-card[data-id="${draggedId}"]`) : null);
+                const underCard = e.target.closest('.product-card');
+
+                if (dragged && underCard && dragged !== underCard) {
+                    const isDraggedBefore = Boolean(dragged.compareDocumentPosition(underCard) & Node.DOCUMENT_POSITION_FOLLOWING);
+                    if (isDraggedBefore) {
+                        productGrid.insertBefore(dragged, underCard.nextSibling);
+                    } else {
+                        productGrid.insertBefore(dragged, underCard);
+                    }
+                    dragged.classList.remove('dragging');
+                    guardarOrden();
+                }
+            });
+        }
+
+        if (btnOrdenar) {
+            btnOrdenar.addEventListener('click', () => {
+                ordenando = !ordenando;
+                if (ordenando && productGrid && productosRenderCount < productosFiltrados.length) {
+                    const rest = productosFiltrados.slice(productosRenderCount);
+                    productGrid.insertAdjacentHTML('beforeend', rest.map(renderProductCard).join(''));
+                    productosRenderCount = productosFiltrados.length;
+                    const info = document.getElementById('productsCountInfo');
+                    if (info) info.textContent = `Mostrando ${productosRenderCount} de ${productosFiltrados.length} platos`;
+                }
+                syncOrdenarButtonUI();
+                syncCardsDraggableState();
+                if (!ordenando) {
+                    guardarOrden(true);
+                }
+            });
+        }
+
+        async function guardarOrden(showAlert = false) {
+            const domIds = Array.from(document.querySelectorAll('#productsGrid .product-card'))
                 .map(c => c.dataset.id)
                 .filter(id => id);
-            fetch('/api/products/reorder', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                },
-                body: JSON.stringify({ order: ids })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    Swal.fire('Guardado', 'El orden de los platos se ha actualizado', 'success');
+            if (domIds.length === 0) return;
+
+            const domSet = new Set(domIds);
+            const restIds = allProducts
+                .filter(p => p && p._id && !domSet.has(p._id))
+                .map(p => p._id);
+            const ids = domIds.concat(restIds);
+
+            // Sincronizar orden en memoria para filtros/búsquedas
+            const orderMap = new Map(ids.map((id, idx) => [id, idx + 1]));
+            allProducts.sort((a, b) => (orderMap.get(a._id) || 999999) - (orderMap.get(b._id) || 999999));
+
+            try {
+                const res = await fetch(`${API_URL}/products/reorder`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ order: ids })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    if (showAlert) {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Orden de los platos actualizado',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+                    }
                 } else {
-                    Swal.fire('Error', data.message, 'error');
+                    Swal.fire('Error', data.message || 'No se pudo actualizar el orden', 'error');
                 }
-            })
-            .catch(err => {
-                Swal.fire('Error', 'Error de red', 'error');
-            });
+            } catch (err) {
+                console.error('Error al reordenar productos:', err);
+                Swal.fire('Error', 'Error de red al guardar el orden', 'error');
+            }
         }
     </script>
     <script src="scripts/restaurant-switcher.js"></script>

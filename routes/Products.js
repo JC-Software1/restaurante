@@ -57,7 +57,7 @@ router.get('/public/restaurante', async (req, res) => {
     // ✅ CAMBIO 3: Buscar productos de TODOS esos usuarios
     const products = await Product.find({
       userId: { $in: userIds }
-    }).sort({ nombre: 1 });
+    }).sort({ orden: 1, nombre: 1 });
 
     console.log('✅ Productos encontrados:', products.length);
 
@@ -99,7 +99,7 @@ router.get('/', protect, checkPermission('verProductos'), async (req, res) => {
     }
 
     const [products, total] = await Promise.all([
-      Product.find(query).sort({ nombre: 1 }).skip(skip).limit(limitNum).lean(),
+      Product.find(query).sort({ orden: 1, nombre: 1 }).skip(skip).limit(limitNum).lean(),
       Product.countDocuments(query)
     ]);
 
@@ -146,9 +146,16 @@ router.get('/:id', protect, async (req, res) => {
 // Crear un nuevo producto
 router.post('/', protect, checkPermission('crearProductos'), async (req, res) => {
   try {
+    let orden = req.body.orden;
+    if (orden === undefined || orden === null) {
+      const last = await Product.findOne({ userId: req.user._id }).sort({ orden: -1 }).select('orden').lean();
+      orden = (last && typeof last.orden === 'number' ? last.orden : 0) + 1;
+    }
+
     // Asignar el userId del usuario actual
     const productData = {
       ...req.body,
+      orden,
       userId: req.user._id
     };
 
@@ -287,9 +294,22 @@ router.post('/reorder', protect, async (req, res) => {
     if (!Array.isArray(order)) {
       return res.status(400).json({ success: false, message: 'El cuerpo debe ser un array de IDs' });
     }
-    await Promise.all(order.map((id, index) =>
-      Product.findByIdAndUpdate(id, { orden: index + 1 }, { new: true })
-    ));
+    const validIds = order.filter(Boolean);
+    if (validIds.length === 0) {
+      return res.json({ success: true, message: 'Orden actualizado correctamente' });
+    }
+    const ownerFilter = (req.userIdsRestaurante && req.userIdsRestaurante.length > 0)
+      ? { userId: { $in: req.userIdsRestaurante } }
+      : { userId: req.user._id };
+
+    const ops = validIds.map((id, index) => ({
+      updateOne: {
+        filter: { _id: id, ...ownerFilter },
+        update: { $set: { orden: index + 1 } }
+      }
+    }));
+
+    await Product.bulkWrite(ops);
     res.json({ success: true, message: 'Orden actualizado correctamente' });
   } catch (error) {
     console.error('Error al reordenar productos:', error);
