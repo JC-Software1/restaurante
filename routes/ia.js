@@ -62,22 +62,38 @@ router.post('/leer-carta', protect, checkPermission('crearProductos'), async (re
       ? 'image/webp'
       : 'image/jpeg';
 
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+  const enviar = (evento, datos) => {
+    if (res.writableEnded) return;
+    res.write(`event: ${evento}\ndata: ${JSON.stringify(datos)}\n\n`);
+  };
+
   try {
-    const resultado = await leerCarta(imagenBase64, mimeType);
-    res.json({
+    const resultado = await leerCarta(imagenBase64, mimeType, progreso => enviar('progreso', progreso));
+    enviar('resultado', {
       success: true,
       count: resultado.platos.length,
+      parcial: resultado.parcial,
       claveUsada: resultado.claveUsada,
+      clavesUsadas: resultado.clavesUsadas,
       totalClaves: resultado.totalClaves,
+      modelo: resultado.modelo,
       data: resultado.platos
     });
   } catch (error) {
     console.error('❌ Error al leer carta con IA:', error.message);
-    res.status(error.status || 500).json({
+    enviar('resultado', {
       success: false,
       message: error.message || 'No se pudo leer la carta con IA'
     });
   }
+
+  res.end();
 });
 
 router.post('/guardar-productos', protect, checkPermission('crearProductos'), async (req, res) => {

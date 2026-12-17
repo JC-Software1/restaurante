@@ -1762,6 +1762,25 @@
         }
 
         let iaPlatos = [];
+        let iaTemporizador = null;
+        let iaUltimoProgreso = 0;
+
+        function detenerProgresoIA() {
+            if (iaTemporizador) {
+                clearInterval(iaTemporizador);
+                iaTemporizador = null;
+            }
+        }
+
+        function iniciarProgresoIA() {
+            detenerProgresoIA();
+            const inicio = Date.now();
+            iaTemporizador = setInterval(() => {
+                if (Date.now() - iaUltimoProgreso < 2500) return;
+                const segundos = Math.floor((Date.now() - inicio) / 1000);
+                estadoIA(`Analizando la carta... ${segundos}s. Si una clave se acaba, seguimos con la siguiente sin perder avance.`);
+            }, 1000);
+        }
 
         function abrirModalIA() {
             iaPlatos = [];
@@ -1777,6 +1796,7 @@
         }
 
         function cerrarModalIA() {
+            detenerProgresoIA();
             document.getElementById('iaModal').classList.remove('abierto');
             document.getElementById('iaModal').setAttribute('aria-hidden', 'true');
         }
@@ -1913,6 +1933,53 @@
             });
         }
 
+        async function leerEventosIA(respuesta) {
+            const lector = respuesta.body.getReader();
+            const decodificador = new TextDecoder();
+            let buffer = '';
+            let resultado = null;
+
+            while (true) {
+                const { done, value } = await lector.read();
+                if (done) break;
+                buffer += decodificador.decode(value, { stream: true });
+
+                let indice;
+                while ((indice = buffer.indexOf('\n\n')) >= 0) {
+                    const bloque = buffer.slice(0, indice).replace(/\r/g, '');
+                    buffer = buffer.slice(indice + 2);
+
+                    let evento = 'message';
+                    let datos = '';
+                    for (const linea of bloque.split('\n')) {
+                        if (linea.startsWith('event:')) evento = linea.slice(6).trim();
+                        if (linea.startsWith('data:')) datos += linea.slice(5).trim();
+                    }
+                    if (!datos) continue;
+
+                    let objeto;
+                    try {
+                        objeto = JSON.parse(datos);
+                    } catch (error) {
+                        continue;
+                    }
+
+                    if (evento === 'progreso') {
+                        iaUltimoProgreso = Date.now();
+                        const cantidad = objeto.platos || 0;
+                        const clave = objeto.clave || 1;
+                        const total = objeto.total || 1;
+                        const cambio = objeto.mensaje === 'cambiando' ? ' · cambiando de clave sin perder avance' : '';
+                        estadoIA(`Leyendo carta... ${cantidad} plato${cantidad === 1 ? '' : 's'} detectado${cantidad === 1 ? '' : 's'} · clave ${clave}/${total}${cambio}`);
+                    }
+                    if (evento === 'resultado') {
+                        resultado = objeto;
+                    }
+                }
+            }
+            return resultado;
+        }
+
         async function procesarImagenIA(archivo) {
             if (!archivo) return;
             if (!archivo.type || !archivo.type.startsWith('image/')) {
@@ -1921,15 +1988,17 @@
             }
 
             iaPlatos = [];
+            iaUltimoProgreso = 0;
             actualizarBotonGuardarIA();
             document.getElementById('iaResultados').innerHTML = '<div class="ia-vacio">Leyendo la carta...</div>';
             estadoIA('Preparando imagen...');
 
             try {
-                const imagen = await comprimirImagenIA(archivo, 1600, 0.78);
+                const imagen = await comprimirImagenIA(archivo, 1200, 0.7);
                 document.getElementById('iaPreview').src = imagen;
                 document.getElementById('iaPreviewCont').style.display = 'block';
-                estadoIA('Analizando la carta con IA... Esto puede tardar unos segundos.');
+                estadoIA('Analizando la carta con IA...');
+                iniciarProgresoIA();
 
                 const respuesta = await fetch(`${API_URL}/ia/leer-carta`, {
                     method: 'POST',
@@ -1939,9 +2008,27 @@
                     },
                     body: JSON.stringify({ imagen })
                 });
-                const datos = await respuesta.json();
-                if (!respuesta.ok || !datos.success) {
-                    throw new Error(datos.message || 'No se pudo leer la carta');
+
+                if (!respuesta.ok) {
+                    let datosError = null;
+                    try {
+                        datosError = await respuesta.json();
+                    } catch (error) {
+                        datosError = null;
+                    }
+                    if (respuesta.status === 404) {
+                        throw new Error('El servidor aún no tiene activa esta función. Vuelve a desplegar el backend.');
+                    }
+                    throw new Error((datosError && datosError.message) || `Error ${respuesta.status} del servidor`);
+                }
+
+                const tipoContenido = respuesta.headers.get('content-type') || '';
+                const datos = tipoContenido.includes('text/event-stream')
+                    ? await leerEventosIA(respuesta)
+                    : await respuesta.json();
+
+                if (!datos || !datos.success) {
+                    throw new Error((datos && datos.message) || 'No se pudo leer la carta');
                 }
 
                 iaPlatos = (datos.data || []).map(plato => {
@@ -1960,16 +2047,20 @@
 
                 const pendientes = iaPlatos.filter(pendienteIA).length;
                 const duplicados = iaPlatos.filter(plato => plato.duplicado).length;
+                const avisoParcial = datos.parcial ? ' · ⚠️ lectura parcial: revisa si falta algún plato' : '';
                 estadoIA(`${iaPlatos.length} platos detectados` +
+                    avisoParcial +
                     (duplicados ? ` · ${duplicados} ya existen y se omitirán` : '') +
                     (pendientes ? ` · ${pendientes} con campos pendientes` : '') +
                     '. Revisa la tabla y guarda cuando esté listo.');
             } catch (error) {
-                console.error('Error al importar carta con IA:', error);
+                console.warn('No se pudo importar la carta:', error.message);
                 iaPlatos = [];
                 actualizarBotonGuardarIA();
                 document.getElementById('iaResultados').innerHTML = '<div class="ia-vacio">No se pudo leer la carta.</div>';
-                estadoIA(`Error: ${error.message}`, true);
+                estadoIA(error.message, true);
+            } finally {
+                detenerProgresoIA();
             }
         }
 
