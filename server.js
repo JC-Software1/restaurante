@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -13,8 +15,8 @@ const productsRoutes = require('./routes/Products');
 const mandaoRoutes = require('./routes/mandao'); // ✅ Integración Mandao
 const pushRoutes = require('./routes/push'); // ✅ Push notifications
 const facturacionRoutes = require('./routes/facturacion'); // ✅ Facturación Electrónica
+const iaRoutes = require('./routes/ia'); // ✅ Importación de carta con IA
 const { protect } = require('./middleware/auth');
-require('dotenv').config();
 
 // ✅ Inicializar Firebase Admin
 const { initializeFirebase } = require('./services/pushNotification');
@@ -108,6 +110,7 @@ app.use('/api/admin-meseros', protect, adminMeserosRoutes);
 app.use('/api/alimentos', alimentosRoutes);
 app.use('/api/mesas', protect, mesasRoutes);
 app.use('/api/facturacion', facturacionRoutes);
+app.use('/api/ia', iaRoutes); // ✅ Lectura de cartas con IA
 
 // Ruta principal (sirve index.html desde public)
 app.get('/', (req, res) => {
