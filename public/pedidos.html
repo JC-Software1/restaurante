@@ -694,6 +694,13 @@
             gap: 5px;
         }
 
+        .mesero-badge.para-llevar {
+            background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%);
+            color: #2B2118;
+            border-color: #183A37;
+            box-shadow: 0 4px 10px rgba(201, 162, 39, 0.38);
+        }
+
         .order-card:hover {
             border-color: #cbd5e0;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -3873,7 +3880,10 @@
         function buildOrderCardHTML(order) {
             const isMandao = order.source === 'mandao';
             const isActivo = order.estado !== 'entregado' && order.estado !== 'cancelado';
+            const isParaLlevar = order.tipoEntrega === 'domicilio' || String(order.mesero || '').trim().toLowerCase() === 'para llevar';
             const mesero = order.mesero || 'Mesero';
+            const direccionLimpia = order.direccion ? String(order.direccion).trim()
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
 
             // Items HTML inline
             let itemsHTML = '';
@@ -3938,7 +3948,7 @@
             const metodoLabel = order.metodoPago === 'transferencia' ? 'Transferencia' : order.metodoPago === 'mixto' ? 'Mixto' : 'Efectivo';
 
             return `<div class="order-card${isMandao ? ' mandao-order' : ''}${order._isUnified ? ' unified-order' : ''}" id="order-card-${order._id}" data-id="${order._id}" data-metodo="${order.metodoPago || ''}" data-recibo="${order.reciboDia || false}"${order._subOrderIds ? ` data-sub-ids='${JSON.stringify(order._subOrderIds)}'` : ''}${order._isUnified ? ' data-unified="true"' : ''}>
-                <div class="mesero-badge">👤 ${mesero}</div>
+                ${isParaLlevar ? '<div class="mesero-badge para-llevar">🛵 Para llevar</div>' : `<div class="mesero-badge">👤 ${mesero}</div>`}
                 <div class="undo-indicator">↩️ DESHACER</div>
                 <div class="payment-method-indicator" id="payment-indicator-${order._id}">💳 CAMBIAR</div>
                 <div class="order-header">
@@ -3948,7 +3958,7 @@
                             ${order._isUnified ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;background:#183A37;color:white">🏪 ${order._subOrderCount} Locales</span>` : ''}
                             <h3>Mesa ${order.mesa}</h3>
                         </div>
-                        <div class="order-meta">${new Date(order.createdAt).toLocaleString('es-CO')}${order.metodoPago ? `<br><strong style="color:${metodoColor}">💳 ${metodoLabel}</strong>` : ''}</div>
+                        <div class="order-meta">${new Date(order.createdAt).toLocaleString('es-CO')}${order.metodoPago ? `<br><strong style="color:${metodoColor}">💳 ${metodoLabel}</strong>` : ''}${isParaLlevar && direccionLimpia ? `<div style="margin-top:4px;padding:5px 8px;background:rgba(201,162,39,0.14);border:1px solid rgba(201,162,39,0.35);border-radius:6px;color:#2B2118;font-size:11px;word-break:break-word;">📍 <strong style="color:#183A37;">Dirección domicilio:</strong> ${direccionLimpia}</div>` : ''}</div>
                     </div>
                     <div style="display:flex;gap:6px;align-items:center">
                         <span class="status-badge status-${order.estado}">${order.estado === 'entregado' ? 'pagado' : order.estado}</span>

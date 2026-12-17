@@ -483,6 +483,8 @@ router.get('/', protect, checkPermission('verPedidos'), async (req, res) => {
       createdAt: 1,
       userId: 1,
       notas: 1,
+      tipoEntrega: 1,
+      direccion: 1,
       source: 1,
       metodoPago: 1,
       pagos: 1,
@@ -1186,7 +1188,8 @@ router.post('/public', async (req, res) => {
       estado: 'pendiente',
       origenPedido: 'cliente',
       tipoEntrega: tipoEntregaPedido,
-      direccion: direccionEntrega
+      direccion: direccionEntrega,
+      ...(tipoEntregaPedido === 'domicilio' ? { mesero: 'Para llevar' } : {})
     };
 
     const order = await Order.create(orderData);
@@ -1766,7 +1769,7 @@ router.put('/:id', protect, checkPermission('editarPedidos'), async (req, res) =
 
     // Si el nombre del mesero es genérico, intentar actualizarlo con el usuario actual
     const esGenerico = !order.mesero || order.mesero === 'Usuario' || order.mesero === 'Mesero' || order.mesero === 'Desconocido';
-    if (esGenerico && req.user.nombre) {
+    if (order.tipoEntrega !== 'domicilio' && esGenerico && req.user.nombre) {
       order.mesero = req.user.nombre;
     }
 
@@ -1935,6 +1938,8 @@ router.post('/sync-meseros', protect, async (req, res) => {
     let actualizados = 0;
 
     for (const order of orders) {
+      if (order.tipoEntrega === 'domicilio') continue;
+
       // Prioridad: meseroHubId (quien creó el pedido) -> userId
       const creatorId = order.meseroHubId || order.userId;
       const nombreUsuario = userMap[creatorId?.toString()];

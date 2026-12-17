@@ -632,6 +632,12 @@
             border-bottom: 1px solid #e2e8f0;
         }
 
+        .order-info {
+            min-width: 0;
+            flex: 1;
+            padding-right: 10px;
+        }
+
         .order-info h3 {
             font-size: 18px;
             font-weight: 700;
@@ -651,6 +657,22 @@
             display: flex;
             align-items: center;
             gap: 6px;
+        }
+
+        .meta-row.meta-direccion {
+            align-items: flex-start;
+            margin-top: 4px;
+            padding: 6px 8px;
+            background: rgba(201, 162, 39, 0.14);
+            border: 1px solid rgba(201, 162, 39, 0.35);
+            border-radius: 8px;
+            color: #2B2118;
+            line-height: 1.35;
+            word-break: break-word;
+        }
+
+        .meta-row.meta-direccion strong {
+            color: #183A37;
         }
 
         .meta-icon {
@@ -1123,6 +1145,13 @@
             display: flex;
             align-items: center;
             gap: 5px;
+        }
+
+        .mesero-badge.para-llevar {
+            background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%);
+            color: #2B2118;
+            border-color: #183A37;
+            box-shadow: 0 4px 10px rgba(201, 162, 39, 0.38);
         }
 
         .order-card.ready-to-change-payment .payment-method-indicator {
@@ -2517,8 +2546,22 @@
                 return;
             }
 
+            function escapeHtmlCocina(value) {
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
             const html = (reset ? orderedOrders : ordersToRender).map(order => {
                 const isMandao = order.source === 'mandao';
+                const isParaLlevar = order.tipoEntrega === 'domicilio' || String(order.mesero || '').trim().toLowerCase() === 'para llevar';
+                const badgeHTML = isParaLlevar
+                    ? '<div class="mesero-badge para-llevar">🛵 Para llevar</div>'
+                    : `<div class="mesero-badge">👤 ${escapeHtmlCocina(order.mesero || 'Mesero')}</div>`;
+                const direccionLimpia = order.direccion ? String(order.direccion).trim() : '';
                 const fecha = new Date(order.createdAt);
                 const fechaStr = fecha.toLocaleDateString('es-CO', {
                     day: '2-digit',
@@ -2532,7 +2575,7 @@
 
                 return `
             <div class="order-card ${isMandao ? 'mandao-order' : ''} ${order._isUnified ? 'unified-order' : ''}" id="order-${order._id}" data-id="${order._id}" data-metodo="${order.metodoPago || ''}" data-recibo="${order.reciboDia || false}" ${order._subOrderIds ? `data-sub-ids='${JSON.stringify(order._subOrderIds)}'` : ''} ${order._isUnified ? 'data-unified="true"' : ''}>
-                <div class="mesero-badge">👤 ${order.mesero || 'Mesero'}</div>
+                ${badgeHTML}
                 <div class="undo-indicator">↩️ DESHACER</div>
                 <div class="payment-method-indicator" id="payment-indicator-${order._id}">💳 CAMBIAR</div>
                 <div class="order-header">
@@ -2559,6 +2602,12 @@
                             <div class="meta-row">
                                 <span class="meta-icon">💳</span>
                                 <span style="font-weight: 600; color: ${order.metodoPago === 'transferencia' ? '#183A37' : order.metodoPago === 'mixto' ? '#A9881D' : '#48bb78'};">${order.metodoPago === 'transferencia' ? 'Transferencia' : order.metodoPago === 'mixto' ? 'Mixto' : 'Efectivo'}</span>
+                            </div>
+                            ` : ''}
+                            ${isParaLlevar && direccionLimpia ? `
+                            <div class="meta-row meta-direccion">
+                                <span class="meta-icon">📍</span>
+                                <span><strong>Dirección domicilio:</strong> ${escapeHtmlCocina(direccionLimpia)}</span>
                             </div>
                             ` : ''}
                         </div>
@@ -3434,7 +3483,7 @@
             <span style="font-size: 32px; animation: bounce 0.6s ease-in-out infinite;">🔔</span>
             <div>
                 <div style="font-weight: 700; font-size: 18px; color: #1a202c;">¡Nuevo Pedido JC!</div>
-                <div style="font-size: 14px; opacity: 0.9;">Mesa ${nuevoPedido.mesa} - ${nuevoPedido.items.length} producto(s)</div>
+                <div style="font-size: 14px; opacity: 0.9;">Mesa ${nuevoPedido.mesa}${nuevoPedido.tipoEntrega === 'domicilio' ? ' · 🛵 Para llevar' : ''} - ${nuevoPedido.items.length} producto(s)</div>
             </div>
         </div>
     `;
@@ -4958,6 +5007,10 @@
                 hour: '2-digit', minute: '2-digit'
             });
 
+            const esParaLlevar = pedido.tipoEntrega === 'domicilio' || String(pedido.mesero || '').trim().toLowerCase() === 'para llevar';
+            const dirPedido = pedido.direccion ? String(pedido.direccion).trim() : '';
+            const dirEscapada = dirPedido.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
             return `
             <div class="mesa-pedido-card" data-id="${pedido._id}" data-estado="${pedido.estado}" data-metodo="${pedido.metodoPago || ''}"
                  style="position: relative; overflow: hidden; margin-bottom: 1rem; transition: transform 0.2s; touch-action: pan-y; user-select: none; -webkit-user-select: none; ${!isActive ? 'opacity: 0.8;' : ''}">
@@ -4971,8 +5024,11 @@
                 <div style="background: ${estadoColors[pedido.estado]}15; border: 1px solid ${estadoColors[pedido.estado]}40; border-radius: 10px; padding: 12px; margin-bottom: 0.75rem; text-align: center;">
                     <span style="font-size: 20px;">${estadoEmojis[pedido.estado] || ''}</span>
                     <span style="font-size: 14px; font-weight: 700; color: ${estadoColors[pedido.estado]}; text-transform: uppercase;"> ${pedido.estado}</span>
+                    ${esParaLlevar ? '<div style="margin-top: 6px;"><span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, #C9A227, #A9881D); color: #2B2118; font-size: 11px; font-weight: 800; text-transform: uppercase;">🛵 Para llevar</span></div>' : ''}
                     <div style="font-size: 11px; color: #718096; margin-top: 4px;">${fecha}</div>
                 </div>
+
+                ${esParaLlevar && dirEscapada ? `<div style="padding: 8px 10px; background: rgba(201, 162, 39, 0.14); border: 1px solid rgba(201, 162, 39, 0.35); border-radius: 8px; margin-bottom: 0.75rem; font-size: 12px; color: #2B2118;">📍 <strong style="color: #183A37;">Dirección domicilio:</strong> ${dirEscapada}</div>` : ''}
 
                 <div style="margin-bottom: 0.75rem;">
                     ${pedido.items.map(item => `
