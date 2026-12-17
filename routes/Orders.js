@@ -1119,7 +1119,7 @@ router.post('/', protect, checkPermission('crearPedidos'), async (req, res) => {
 // RUTA PÚBLICA PARA CREAR PEDIDOS DESDE EL CLIENTE
 router.post('/public', async (req, res) => {
   try {
-    const { mesa, items, notas, userId } = req.body;
+    const { mesa, items, notas, userId, tipoEntrega, direccion } = req.body;
 
     if (!userId) {
       return res.status(400).json({
@@ -1158,6 +1158,18 @@ router.post('/public', async (req, res) => {
       return sum + (item.precio * item.cantidad);
     }, 0);
 
+    const tipoEntregaPedido = tipoEntrega === 'domicilio' ? 'domicilio' : 'local';
+    const direccionEntrega = tipoEntregaPedido === 'domicilio'
+      ? String(direccion || '').replace(/\s+/g, ' ').trim().slice(0, 300)
+      : '';
+
+    if (tipoEntregaPedido === 'domicilio' && !direccionEntrega) {
+      return res.status(400).json({
+        success: false,
+        message: 'Escribe la dirección de entrega para un pedido de domicilio'
+      });
+    }
+
     // ✅ DESCONTAR STOCK DE ALIMENTOS (pedidos de clientes también)
     try {
       await descontarStockAlimentos(items, userId, true); // ignorarStock=true para no bloquear al cliente
@@ -1172,7 +1184,9 @@ router.post('/public', async (req, res) => {
       notas,
       userId: userId,
       estado: 'pendiente',
-      origenPedido: 'cliente'
+      origenPedido: 'cliente',
+      tipoEntrega: tipoEntregaPedido,
+      direccion: direccionEntrega
     };
 
     const order = await Order.create(orderData);

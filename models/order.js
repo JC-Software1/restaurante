@@ -136,6 +136,17 @@ const orderSchema = new mongoose.Schema({
     trim: true,
     maxlength: [500, 'Las notas no pueden exceder 500 caracteres']
   },
+  tipoEntrega: {
+    type: String,
+    enum: ['local', 'domicilio'],
+    default: 'local'
+  },
+  direccion: {
+    type: String,
+    trim: true,
+    maxlength: [300, 'La dirección no puede exceder 300 caracteres'],
+    default: ''
+  },
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

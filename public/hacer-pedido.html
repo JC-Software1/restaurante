@@ -876,6 +876,89 @@
             border-color: var(--gold);
         }
 
+        .order-mode {
+            margin-bottom: 1.25rem;
+        }
+
+        .order-mode-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: var(--silver);
+            margin-bottom: 0.6rem;
+        }
+
+        .order-mode-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+        }
+
+        .order-mode-btn {
+            padding: 0.8rem 0.5rem;
+            border: 1px solid var(--charcoal-lighter);
+            background: var(--charcoal-light);
+            color: var(--silver);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .order-mode-btn:hover {
+            border-color: var(--gold);
+        }
+
+        .order-mode-btn.activo {
+            border-color: var(--gold);
+            background: rgba(212, 165, 116, 0.14);
+            color: var(--gold);
+            box-shadow: 0 0 0 1px rgba(212, 165, 116, 0.25);
+        }
+
+        .direccion-wrap {
+            display: none;
+            margin-top: 0.8rem;
+        }
+
+        .direccion-wrap.visible {
+            display: block;
+        }
+
+        .direccion-wrap label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--silver);
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+        }
+
+        .direccion-wrap textarea {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--charcoal);
+            border: 1px solid var(--charcoal-lighter);
+            border-radius: 12px;
+            color: var(--white);
+            font-family: inherit;
+            font-size: 0.9rem;
+            resize: vertical;
+            min-height: 64px;
+            max-height: 120px;
+        }
+
+        .direccion-wrap textarea::placeholder {
+            color: var(--smoke);
+        }
+
+        .direccion-wrap textarea:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
         .cart-footer {
             padding: 1.25rem 1.5rem 2rem;
             border-top: 1px solid var(--charcoal-lighter);
@@ -1336,6 +1419,17 @@
             </div>
             <div class="cart-body" id="cartBody"></div>
             <div class="cart-footer">
+                <div class="order-mode">
+                    <div class="order-mode-title">ⓘ ¿Es para comer en el restaurante o para llevar?</div>
+                    <div class="order-mode-options">
+                        <button type="button" class="order-mode-btn activo" id="btnComerAqui" onclick="elegirTipoPedido('local')">🍽️ Comer aquí</button>
+                        <button type="button" class="order-mode-btn" id="btnParaLlevar" onclick="elegirTipoPedido('domicilio')">🛵 Para llevar</button>
+                    </div>
+                    <div class="direccion-wrap" id="direccionWrap">
+                        <label for="inputDireccion">📍 Dirección de entrega</label>
+                        <textarea id="inputDireccion" maxlength="300" placeholder="Ej. Calle 12 # 34-56, apto 2, Barrio Centro"></textarea>
+                    </div>
+                </div>
                 <div class="cart-total">
                     <span class="cart-total-label">Total</span>
                     <span class="cart-total-amount" id="cartTotal">$0</span>
@@ -1360,6 +1454,7 @@
         let cart = [];
         let currentUser = null;
         let currentFilter = 'todos';
+        let tipoPedido = 'local';
 
         // Emoji categories map
         const categoryEmojis = {
@@ -1729,20 +1824,35 @@
             document.body.style.overflow = '';
         }
 
+        function elegirTipoPedido(tipo) {
+            tipoPedido = tipo === 'domicilio' ? 'domicilio' : 'local';
+            const comerAqui = document.getElementById('btnComerAqui');
+            const paraLlevar = document.getElementById('btnParaLlevar');
+            const direccionWrap = document.getElementById('direccionWrap');
+            if (comerAqui) comerAqui.classList.toggle('activo', tipoPedido === 'local');
+            if (paraLlevar) paraLlevar.classList.toggle('activo', tipoPedido === 'domicilio');
+            if (direccionWrap) direccionWrap.classList.toggle('visible', tipoPedido === 'domicilio');
+        }
+
         async function sendOrder() {
             if (cart.length === 0) {
-                Swal.fire({ icon: (('El carrito está vacío').toLowerCase().includes("error") || ('El carrito está vacío').toLowerCase().includes("falla") || ('El carrito está vacío').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'El carrito está vacío', timer: 3000, showConfirmButton: false });
+                Swal.fire({ icon: 'error', text: 'El carrito está vacío', timer: 3000, showConfirmButton: false });
                 return;
             }
 
             if (!mesa) {
                 const nombreMesa = prompt("Por favor, ingresa tu nombre o número de mesa:");
                 if (!nombreMesa || !nombreMesa.trim()) {
-                    Swal.fire({ icon: (('Es necesario un nombre o número de mesa para realizar el pedido').toLowerCase().includes("error") || ('Es necesario un nombre o número de mesa para realizar el pedido').toLowerCase().includes("falla") || ('Es necesario un nombre o número de mesa para realizar el pedido').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Es necesario un nombre o número de mesa para realizar el pedido', timer: 3000, showConfirmButton: false });
+                    Swal.fire({ icon: 'error', text: 'Es necesario un nombre o número de mesa para realizar el pedido', timer: 3000, showConfirmButton: false });
                     return;
                 }
                 mesa = nombreMesa.trim();
                 document.getElementById('headerMesa').textContent = `Mesa ${mesa}${sede ? ` · ${sede}` : ''}`;
+            }
+
+            if (esDemoIA()) {
+                avisarDemoIA();
+                return;
             }
 
             const btnSend = document.getElementById('btnSendOrder');
@@ -1750,8 +1860,21 @@
             btnSend.innerHTML = '<div class="loading-spinner" style="width: 20px; height: 20px; margin: 0; border-width: 2px;"></div> Enviando...';
 
             try {
+                const inputDir = document.getElementById('inputDireccion');
+                const direccionEntrega = (inputDir && inputDir.value) ? String(inputDir.value).trim() : '';
+
+                if (tipoPedido === 'domicilio' && !direccionEntrega) {
+                    Swal.fire({ icon: 'warning', title: 'Falta la dirección', text: 'Escribe la dirección de entrega antes de enviar el pedido.', confirmButtonColor: '#d4a574' });
+                    document.getElementById('inputDireccion').focus();
+                    btnSend.disabled = false;
+                    btnSend.innerHTML = '<span>📤</span> Enviar a Cocina';
+                    return;
+                }
+
                 const orderData = {
                     mesa: mesa,
+                    tipoEntrega: tipoPedido,
+                    direccion: tipoPedido === 'domicilio' ? direccionEntrega : '',
                     items: cart.map(item => ({
                         producto: item.producto._id,
                         cantidad: item.cantidad,
@@ -1781,15 +1904,18 @@
                     cart = [];
                     updateCart();
                     closeCart();
+                    tipoPedido = 'local';
+                    elegirTipoPedido('local');
+                    if (inputDir) inputDir.value = '';
                     showSuccessModal();
                 } else {
-                    Swal.fire({ icon: (('Error al enviar el pedido: ' + (data.message || 'Error desconocido')).toLowerCase().includes("error") || ('Error al enviar el pedido: ' + (data.message || 'Error desconocido')).toLowerCase().includes("falla") || ('Error al enviar el pedido: ' + (data.message || 'Error desconocido')).toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Error al enviar el pedido: ' + (data.message || 'Error desconocido'), timer: 3000, showConfirmButton: false });
+                    Swal.fire({ icon: 'error', text: 'Error al enviar el pedido: ' + (data.message || 'Error desconocido'), timer: 3000, showConfirmButton: false });
                     btnSend.disabled = false;
                     btnSend.innerHTML = '<span>📤</span> Enviar a Cocina';
                 }
             } catch (error) {
                 console.error('Error:', error);
-                Swal.fire({ icon: (('Error de conexión. Por favor, intente nuevamente.').toLowerCase().includes("error") || ('Error de conexión. Por favor, intente nuevamente.').toLowerCase().includes("falla") || ('Error de conexión. Por favor, intente nuevamente.').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Error de conexión. Por favor, intente nuevamente.', timer: 3000, showConfirmButton: false });
+                Swal.fire({ icon: 'error', text: 'Error de conexión. Por favor, intente nuevamente.', timer: 3000, showConfirmButton: false });
                 btnSend.disabled = false;
                 btnSend.innerHTML = '<span>📤</span> Enviar a Cocina';
             }
