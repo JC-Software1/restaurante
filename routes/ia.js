@@ -86,10 +86,11 @@ router.post('/leer-carta', protect, checkPermission('crearProductos'), async (re
       data: resultado.platos
     });
   } catch (error) {
-    console.error('❌ Error al leer carta con IA:', error.message);
+    console.error('❌ Error al leer carta con IA:', error.message, '| status:', error.status, '| detalle:', error.detalle);
     enviar('resultado', {
       success: false,
-      message: error.message || 'No se pudo leer la carta con IA'
+      message: error.message || 'No se pudo leer la carta con IA',
+      detalle: error.detalle ? String(error.detalle).slice(0, 300) : null
     });
   }
 

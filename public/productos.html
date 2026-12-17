@@ -1973,6 +1973,9 @@
                         estadoIA(`Leyendo carta... ${cantidad} plato${cantidad === 1 ? '' : 's'} detectado${cantidad === 1 ? '' : 's'} · clave ${clave}/${total}${cambio}`);
                     }
                     if (evento === 'resultado') {
+                        if (!objeto.success && objeto.detalle) {
+                            console.warn('Detalle del servidor de IA:', objeto.detalle);
+                        }
                         resultado = objeto;
                     }
                 }

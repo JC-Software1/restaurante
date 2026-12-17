@@ -161,14 +161,6 @@ function esErrorDeModelo(detalle) {
   return /no longer available|not found|does not exist|unsupported model|model.*unavailable/i.test(String(detalle || ''));
 }
 
-function esErrorReintentable(error) {
-  const detalle = String(error.detalle || '').toLowerCase();
-  if (error.status === 429 || error.status === 503 || error.status === 500 || error.status === 502 || error.status === 504) return true;
-  if ((error.status === 401 || error.status === 403 || error.status === 400) &&
-    /(quota|rate limit|resource_exhausted|api key not valid|api_key_invalid|exhausted|permission|limited)/.test(detalle)) return true;
-  return !error.status;
-}
-
 function pausa(milisegundos) {
   return new Promise(resolver => setTimeout(resolver, milisegundos));
 }
@@ -187,7 +179,6 @@ async function llamarGeminiStream(clave, imagenBase64, mimeType, modelo, yaLeido
           ]
         }],
         generationConfig: {
-          thinkingConfig: { thinkingLevel: 'MINIMAL' },
           maxOutputTokens: 2048
         }
       },
@@ -332,23 +323,20 @@ async function leerCarta(imagenBase64, mimeType, alProgresar = () => {}) {
         colector.finalizar();
 
         if (esErrorDeModelo(error.detalle)) {
-          modeloPreferido = modelosEnOrden()[1] || modeloActual;
-          console.warn(`⚠️ Modelo ${modeloActual} no disponible, usando ${modeloPreferido}...`);
+          modeloPreferido = modelosEnOrden().find(modelo => modelo !== modeloActual) || modeloActual;
+          console.warn(`⚠️ Modelo ${modeloActual} no disponible (${error.detalle}), usando ${modeloPreferido}...`);
           continue;
         }
-        if (esErrorReintentable(error)) {
-          clavesAgotadas.set(clave, Date.now() + TIEMPO_ESPERA_CLAVE);
-          if (!clavesUsadas.includes(indice + 1)) clavesUsadas.push(indice + 1);
-          alProgresar({
-            platos: platos.length,
-            clave: indice + 1,
-            total: claves.length,
-            mensaje: 'cambiando'
-          });
-          console.warn(`⚠️ Clave de IA #${indice + 1} sin capacidad, siguiendo con la siguiente...`);
-          break;
-        }
-        throw error;
+        clavesAgotadas.set(clave, Date.now() + TIEMPO_ESPERA_CLAVE);
+        if (!clavesUsadas.includes(indice + 1)) clavesUsadas.push(indice + 1);
+        alProgresar({
+          platos: platos.length,
+          clave: indice + 1,
+          total: claves.length,
+          mensaje: 'cambiando'
+        });
+        console.warn(`⚠️ Clave de IA #${indice + 1} falló (${error.status || 'red'}: ${error.detalle}). Siguiendo con la siguiente...`);
+        break;
       }
     }
   }
@@ -364,7 +352,9 @@ async function leerCarta(imagenBase64, mimeType, alProgresar = () => {}) {
     };
   }
 
-  const porCapacidad = !ultimoError || esErrorReintentable(ultimoError);
+  const detalleFinal = String((ultimoError && ultimoError.detalle) || '').toLowerCase();
+  const porCapacidad = !ultimoError ||
+    /(quota|rate limit|resource_exhausted|exhausted|limited|capacity|timeout|abort|econn|network|socket|overloaded)/.test(detalleFinal);
   throw new ErrorIA(
     porCapacidad
       ? 'Todas las claves de IA están temporalmente sin capacidad. Intenta de nuevo en unos segundos.'
