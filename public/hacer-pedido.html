@@ -1429,6 +1429,7 @@
                         <label for="inputDireccion">📍 Dirección de entrega</label>
                         <textarea id="inputDireccion" maxlength="300" placeholder="Ej. Calle 12 # 34-56, apto 2, Barrio Centro"></textarea>
                     </div>
+                    <div class="order-mode-summary" id="orderModeSummary"></div>
                 </div>
                 <div class="cart-total">
                     <span class="cart-total-label">Total</span>
@@ -1455,6 +1456,21 @@
         let currentUser = null;
         let currentFilter = 'todos';
         let tipoPedido = 'local';
+
+        function esDemoIA() {
+            let usuario = currentUser;
+            if (!usuario) {
+                try {
+                    usuario = JSON.parse(localStorage.getItem('usuario') || 'null');
+                } catch (error) {
+                    usuario = null;
+                }
+            }
+            return Boolean(
+                (usuario && (usuario.esDemo === true || usuario.email === 'demo@jcrt.demo')) ||
+                localStorage.getItem('esDemo') === 'true'
+            );
+        }
 
         // Emoji categories map
         const categoryEmojis = {
@@ -1829,9 +1845,15 @@
             const comerAqui = document.getElementById('btnComerAqui');
             const paraLlevar = document.getElementById('btnParaLlevar');
             const direccionWrap = document.getElementById('direccionWrap');
+            const modeSummary = document.getElementById('orderModeSummary');
             if (comerAqui) comerAqui.classList.toggle('activo', tipoPedido === 'local');
             if (paraLlevar) paraLlevar.classList.toggle('activo', tipoPedido === 'domicilio');
             if (direccionWrap) direccionWrap.classList.toggle('visible', tipoPedido === 'domicilio');
+            if (modeSummary) {
+                modeSummary.innerHTML = tipoPedido === 'domicilio'
+                    ? '<span class="tag-dom">🛵 Para llevar</span>'
+                    : '<span class="tag-com">🍽️ Comer aquí</span>';
+            }
         }
 
         async function sendOrder() {
