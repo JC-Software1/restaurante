@@ -149,12 +149,27 @@ function normalizarPlatos(respuesta) {
   return platos.slice(0, 200);
 }
 
-function construirPrompt(yaLeidos) {
-  if (!yaLeidos.length) return INSTRUCCIONES;
+function construirPrompt(yaLeidos, cantidadImagenes) {
+  const contexto = cantidadImagenes > 1
+    ? `\n\nLas ${cantidadImagenes} imágenes son fragmentos de LA MISMA carta. Léelas en orden y no repitas platos que aparezcan en más de una imagen.`
+    : '';
+  if (!yaLeidos.length) return INSTRUCCIONES + contexto;
   const resumen = yaLeidos
     .slice(-60)
     .map(plato => ({ nombre: plato.nombre, categoria: plato.categoria, precio: plato.precio }));
-  return `${INSTRUCCIONES}\n\nYa se leyeron estos platos de la misma carta: ${JSON.stringify(resumen)}.\nNO los repitas. Continúa exactamente en el siguiente plato de la imagen después del último de la lista.`;
+  return `${INSTRUCCIONES}${contexto}\n\nYa se leyeron estos platos de la misma carta: ${JSON.stringify(resumen)}.\nNO los repitas. Continúa exactamente en el siguiente plato de las imágenes después del último de la lista.`;
+}
+
+function normalizarImagenes(imagenes, mimeType) {
+  if (Array.isArray(imagenes)) {
+    return imagenes
+      .map(imagen => typeof imagen === 'string'
+        ? { data: imagen, mimeType }
+        : { data: imagen && (imagen.data || imagen.base64), mimeType: imagen && imagen.mimeType || mimeType })
+      .filter(imagen => imagen.data);
+  }
+  if (typeof imagenes === 'string') return [{ data: imagenes, mimeType }];
+  return [];
 }
 
 function esErrorDeModelo(detalle) {
@@ -165,7 +180,7 @@ function pausa(milisegundos) {
   return new Promise(resolver => setTimeout(resolver, milisegundos));
 }
 
-async function llamarGeminiStream(clave, imagenBase64, mimeType, modelo, yaLeidos, alRecibirFragmento) {
+async function llamarGeminiStream(clave, imagenes, modelo, yaLeidos, alRecibirFragmento) {
   let respuesta;
   const señal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined;
   try {
@@ -174,8 +189,8 @@ async function llamarGeminiStream(clave, imagenBase64, mimeType, modelo, yaLeido
       {
         contents: [{
           parts: [
-            { text: construirPrompt(yaLeidos) },
-            { inlineData: { mimeType, data: imagenBase64 } }
+            { text: construirPrompt(yaLeidos, imagenes.length) },
+            ...imagenes.map(imagen => ({ inlineData: { mimeType: imagen.mimeType, data: imagen.data } }))
           ]
         }],
         generationConfig: {
@@ -253,7 +268,19 @@ async function llamarGeminiStream(clave, imagenBase64, mimeType, modelo, yaLeido
   });
 }
 
-async function leerCarta(imagenBase64, mimeType, alProgresar = () => {}) {
+async function leerCarta(imagenesValor, mimeType, alProgresar = () => {}) {
+  if (typeof mimeType === 'function') {
+    alProgresar = mimeType;
+    mimeType = undefined;
+  }
+  const imagenes = normalizarImagenes(imagenesValor, mimeType);
+  if (imagenes.length === 0) {
+    throw new ErrorIA('No se recibió ninguna imagen de la carta', 400);
+  }
+  if (imagenes.length > 5) {
+    throw new ErrorIA('Máximo 5 fotos por importación', 400);
+  }
+
   const claves = obtenerClaves();
   if (claves.length === 0) {
     throw new ErrorIA('No hay claves de IA configuradas. Agrega IA=clave1,clave2 al archivo .env', 503);
@@ -274,18 +301,18 @@ async function leerCarta(imagenBase64, mimeType, alProgresar = () => {}) {
     const colector = crearColector(platos, cantidad => alProgresar({
       platos: cantidad,
       clave: indice + 1,
-      total: claves.length
+      total: claves.length,
+      fotos: imagenes.length
     }));
 
-    alProgresar({ platos: platos.length, clave: indice + 1, total: claves.length });
+    alProgresar({ platos: platos.length, clave: indice + 1, total: claves.length, fotos: imagenes.length });
 
     for (const modeloActual of modelosEnOrden()) {
       modelo = modeloActual;
       try {
         const resultado = await llamarGeminiStream(
           clave,
-          imagenBase64,
-          mimeType,
+          imagenes,
           modeloActual,
           platos,
           fragmento => colector.agregar(fragmento)
@@ -307,6 +334,7 @@ async function leerCarta(imagenBase64, mimeType, alProgresar = () => {}) {
             claveUsada: indice + 1,
             clavesUsadas,
             totalClaves: claves.length,
+            fotos: imagenes.length,
             modelo
           };
         }
@@ -315,6 +343,7 @@ async function leerCarta(imagenBase64, mimeType, alProgresar = () => {}) {
           platos: platos.length,
           clave: indice + 1,
           total: claves.length,
+          fotos: imagenes.length,
           mensaje: 'cambiando'
         });
         break;
@@ -333,6 +362,7 @@ async function leerCarta(imagenBase64, mimeType, alProgresar = () => {}) {
           platos: platos.length,
           clave: indice + 1,
           total: claves.length,
+          fotos: imagenes.length,
           mensaje: 'cambiando'
         });
         console.warn(`⚠️ Clave de IA #${indice + 1} falló (${error.status || 'red'}: ${error.detalle}). Siguiendo con la siguiente...`);
@@ -348,6 +378,7 @@ async function leerCarta(imagenBase64, mimeType, alProgresar = () => {}) {
       claveUsada: clavesUsadas[clavesUsadas.length - 1] || 1,
       clavesUsadas,
       totalClaves: claves.length,
+      fotos: imagenes.length,
       modelo
     };
   }

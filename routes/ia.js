@@ -7,7 +7,27 @@ const { leerCarta } = require('../services/iaMenu');
 
 const DATA_URL_IMAGEN = /^data:image\/(?:jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i;
 const LIMITE_IMAGEN = 6 * 1024 * 1024;
+const MAXIMO_FOTOS = 5;
 const MAXIMO_PLATOS = 200;
+const MENSAJE_DEMO = 'Esta función solo está disponible adquiriendo CAJOMA - RESTOBAR.';
+
+function esUsuarioDemo(usuario) {
+  return !!(usuario && (usuario.esDemo === true || usuario.email === 'demo@jcrt.demo'));
+}
+
+function bloquearDemo(req, res, next) {
+  if (esUsuarioDemo(req.user)) {
+    return res.status(403).json({ success: false, message: MENSAJE_DEMO });
+  }
+  return next();
+}
+
+function mimeTypeDeImagen(dataUrl) {
+  const tipo = dataUrl.slice(5, dataUrl.indexOf(';')).toLowerCase();
+  if (tipo === 'image/png') return 'image/png';
+  if (tipo === 'image/webp') return 'image/webp';
+  return 'image/jpeg';
+}
 
 function claveNombre(nombre) {
   return String(nombre || '')
@@ -39,28 +59,36 @@ function sanitizarProducto(plato) {
   };
 }
 
-router.post('/leer-carta', protect, checkPermission('crearProductos'), async (req, res) => {
-  const imagen = req.body && req.body.imagen;
+router.post('/leer-carta', protect, bloquearDemo, checkPermission('crearProductos'), async (req, res) => {
+  const cuerpo = req.body || {};
+  const imagenesRecibidas = Array.isArray(cuerpo.imagenes)
+    ? cuerpo.imagenes
+    : cuerpo.imagen ? [cuerpo.imagen] : [];
 
-  if (typeof imagen !== 'string') {
-    return res.status(400).json({ success: false, message: 'Debes enviar la imagen de la carta' });
+  if (imagenesRecibidas.length === 0) {
+    return res.status(400).json({ success: false, message: 'Debes enviar al menos una imagen de la carta' });
+  }
+  if (imagenesRecibidas.length > MAXIMO_FOTOS) {
+    return res.status(400).json({ success: false, message: 'Máximo 5 fotos por importación' });
   }
 
-  const coincidencia = imagen.match(DATA_URL_IMAGEN);
-  if (!coincidencia) {
-    return res.status(400).json({ success: false, message: 'Formato de imagen no válido (usa JPG, PNG o WebP)' });
+  const imagenes = [];
+  let tamañoTotal = 0;
+  for (const imagen of imagenesRecibidas) {
+    if (typeof imagen !== 'string') {
+      return res.status(400).json({ success: false, message: 'Formato de imagen no válido' });
+    }
+    const coincidencia = imagen.match(DATA_URL_IMAGEN);
+    if (!coincidencia) {
+      return res.status(400).json({ success: false, message: 'Formato de imagen no válido (usa JPG, PNG o WebP)' });
+    }
+    const data = coincidencia[1].replace(/\s/g, '');
+    tamañoTotal += Buffer.byteLength(data, 'utf8');
+    if (!data || tamañoTotal > LIMITE_IMAGEN * 1.4) {
+      return res.status(400).json({ success: false, message: 'Las fotos son demasiado grandes. Usa hasta 5 fotos de 6 MB' });
+    }
+    imagenes.push({ data, mimeType: mimeTypeDeImagen(imagen) });
   }
-
-  const imagenBase64 = coincidencia[1].replace(/\s/g, '');
-  if (!imagenBase64 || Buffer.byteLength(imagenBase64, 'utf8') > LIMITE_IMAGEN * 1.4) {
-    return res.status(400).json({ success: false, message: 'La imagen es demasiado grande. Usa una foto de hasta 6 MB' });
-  }
-
-  const mimeType = imagen.slice(5, imagen.indexOf(';')).toLowerCase() === 'image/png'
-    ? 'image/png'
-    : imagen.slice(5, imagen.indexOf(';')).toLowerCase() === 'image/webp'
-      ? 'image/webp'
-      : 'image/jpeg';
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -74,7 +102,7 @@ router.post('/leer-carta', protect, checkPermission('crearProductos'), async (re
   };
 
   try {
-    const resultado = await leerCarta(imagenBase64, mimeType, progreso => enviar('progreso', progreso));
+    const resultado = await leerCarta(imagenes, progreso => enviar('progreso', progreso));
     enviar('resultado', {
       success: true,
       count: resultado.platos.length,
@@ -82,6 +110,7 @@ router.post('/leer-carta', protect, checkPermission('crearProductos'), async (re
       claveUsada: resultado.claveUsada,
       clavesUsadas: resultado.clavesUsadas,
       totalClaves: resultado.totalClaves,
+      fotos: resultado.fotos,
       modelo: resultado.modelo,
       data: resultado.platos
     });
@@ -97,7 +126,7 @@ router.post('/leer-carta', protect, checkPermission('crearProductos'), async (re
   res.end();
 });
 
-router.post('/guardar-productos', protect, checkPermission('crearProductos'), async (req, res) => {
+router.post('/guardar-productos', protect, bloquearDemo, checkPermission('crearProductos'), async (req, res) => {
   const productos = req.body && req.body.productos;
 
   if (!Array.isArray(productos) || productos.length === 0) {

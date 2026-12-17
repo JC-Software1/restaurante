@@ -562,6 +562,50 @@
             display: none;
         }
 
+        .ia-btn-archivo:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .ia-miniaturas {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .ia-miniatura {
+            position: relative;
+            width: 86px;
+            height: 86px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .ia-miniatura img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .ia-miniatura button {
+            position: absolute;
+            top: -7px;
+            right: -7px;
+            width: 22px;
+            height: 22px;
+            border: 0;
+            border-radius: 50%;
+            background: #b91c1c;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+        }
+
         .ia-estado {
             margin-top: 12px;
             font-size: 13px;
@@ -1761,7 +1805,11 @@
             }
         }
 
+        const MENSAJE_DEMO_IA = 'Esta función solo está disponible adquiriendo CAJOMA - RESTOBAR.';
+        const MAXIMO_FOTOS_IA = 5;
         let iaPlatos = [];
+        let iaFotos = [];
+        let iaLeyendo = false;
         let iaTemporizador = null;
         let iaUltimoProgreso = 0;
 
@@ -1778,18 +1826,114 @@
             iaTemporizador = setInterval(() => {
                 if (Date.now() - iaUltimoProgreso < 2500) return;
                 const segundos = Math.floor((Date.now() - inicio) / 1000);
-                estadoIA(`Analizando la carta... ${segundos}s. Si una clave se acaba, seguimos con la siguiente sin perder avance.`);
+                estadoIA(`Analizando ${iaFotos.length} foto${iaFotos.length === 1 ? '' : 's'}... ${segundos}s. Si una clave se acaba, seguimos con la siguiente sin perder avance.`);
             }, 1000);
         }
 
+        function esDemoIA() {
+            let usuario = currentUser;
+            if (!usuario) {
+                try {
+                    usuario = JSON.parse(localStorage.getItem('usuario') || 'null');
+                } catch (error) {
+                    usuario = null;
+                }
+            }
+            return Boolean(
+                (usuario && (usuario.esDemo === true || usuario.email === 'demo@jcrt.demo')) ||
+                localStorage.getItem('esDemo') === 'true'
+            );
+        }
+
+        function avisarDemoIA() {
+            Swal.fire({
+                icon: 'info',
+                title: 'Función premium',
+                text: MENSAJE_DEMO_IA,
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#16a34a'
+            });
+        }
+
+        function renderMiniaturasIA() {
+            const contenedor = document.getElementById('iaMiniaturas');
+            if (!contenedor) return;
+            contenedor.innerHTML = iaFotos.map((foto, indice) => `
+                <div class="ia-miniatura">
+                    <img src="${foto.data}" alt="Foto ${indice + 1} de la carta">
+                    <button type="button" onclick="quitarFotoIA(${indice})" aria-label="Quitar foto ${indice + 1}">×</button>
+                </div>`).join('');
+
+            const botonLeer = document.getElementById('iaBtnLeer');
+            if (botonLeer) {
+                botonLeer.disabled = iaFotos.length === 0 || iaLeyendo;
+                botonLeer.textContent = iaFotos.length
+                    ? `Leer carta (${iaFotos.length} foto${iaFotos.length === 1 ? '' : 's'})`
+                    : 'Leer carta';
+            }
+        }
+
+        function quitarFotoIA(indice) {
+            if (!Number.isInteger(indice) || !iaFotos[indice] || iaLeyendo) return;
+            iaFotos.splice(indice, 1);
+            renderMiniaturasIA();
+            estadoIA(iaFotos.length
+                ? `${iaFotos.length}/${MAXIMO_FOTOS_IA} fotos listas. Presiona "Leer carta" cuando termines.`
+                : 'Agrega una foto de tu carta para comenzar.');
+        }
+
+        async function agregarFotosIA(archivos) {
+            if (esDemoIA()) {
+                avisarDemoIA();
+                return;
+            }
+            if (iaLeyendo) {
+                estadoIA('Espera a que termine la lectura antes de agregar más fotos.', true);
+                return;
+            }
+            const lista = Array.from(archivos || []);
+            if (!lista.length) return;
+
+            const cupo = MAXIMO_FOTOS_IA - iaFotos.length;
+            if (cupo <= 0) {
+                estadoIA(`Máximo ${MAXIMO_FOTOS_IA} fotos. Quita una para agregar otra.`, true);
+                return;
+            }
+
+            const validas = lista.filter(archivo => archivo && archivo.type && archivo.type.startsWith('image/'));
+            if (!validas.length) {
+                estadoIA('Selecciona archivos JPG, PNG o WebP.', true);
+                return;
+            }
+
+            estadoIA(`Preparando ${validas.length} foto${validas.length === 1 ? '' : 's'}...`);
+            try {
+                for (const archivo of validas.slice(0, cupo)) {
+                    iaFotos.push({ data: await comprimirImagenIA(archivo, 1000, 0.65) });
+                }
+                renderMiniaturasIA();
+                const excedentes = validas.length - cupo;
+                estadoIA(`${iaFotos.length}/${MAXIMO_FOTOS_IA} fotos listas.` +
+                    (excedentes > 0 ? ` Solo se agregaron ${cupo} por el límite.` : '') +
+                    ' Presiona "Leer carta" cuando termines.');
+            } catch (error) {
+                estadoIA(error.message || 'No se pudieron preparar las fotos.', true);
+            }
+        }
+
         function abrirModalIA() {
+            if (esDemoIA()) {
+                avisarDemoIA();
+                return;
+            }
             iaPlatos = [];
+            iaFotos = [];
+            iaLeyendo = false;
             document.getElementById('iaFotoInput').value = '';
             document.getElementById('iaArchivoInput').value = '';
-            document.getElementById('iaPreview').removeAttribute('src');
-            document.getElementById('iaPreviewCont').style.display = 'none';
+            renderMiniaturasIA();
             document.getElementById('iaResultados').innerHTML = '<div class="ia-vacio">Aún no hay platos detectados.</div>';
-            estadoIA('Selecciona una imagen de tu carta para comenzar.');
+            estadoIA(`Toma o sube hasta ${MAXIMO_FOTOS_IA} fotos de tu carta y luego presiona "Leer carta".`);
             document.getElementById('iaModal').classList.add('abierto');
             document.getElementById('iaModal').setAttribute('aria-hidden', 'false');
             actualizarBotonGuardarIA();
@@ -1970,7 +2114,8 @@
                         const clave = objeto.clave || 1;
                         const total = objeto.total || 1;
                         const cambio = objeto.mensaje === 'cambiando' ? ' · cambiando de clave sin perder avance' : '';
-                        estadoIA(`Leyendo carta... ${cantidad} plato${cantidad === 1 ? '' : 's'} detectado${cantidad === 1 ? '' : 's'} · clave ${clave}/${total}${cambio}`);
+                        const fotos = objeto.fotos > 1 ? ` · ${objeto.fotos} fotos` : '';
+                        estadoIA(`Leyendo carta... ${cantidad} plato${cantidad === 1 ? '' : 's'} detectado${cantidad === 1 ? '' : 's'} · clave ${clave}/${total}${fotos}${cambio}`);
                     }
                     if (evento === 'resultado') {
                         if (!objeto.success && objeto.detalle) {
@@ -1983,24 +2128,22 @@
             return resultado;
         }
 
-        async function procesarImagenIA(archivo) {
-            if (!archivo) return;
-            if (!archivo.type || !archivo.type.startsWith('image/')) {
-                estadoIA('Selecciona un archivo de imagen (JPG, PNG o WebP).', true);
+        async function leerCartaIA() {
+            if (esDemoIA()) {
+                avisarDemoIA();
                 return;
             }
+            if (!iaFotos.length || iaLeyendo) return;
 
+            iaLeyendo = true;
             iaPlatos = [];
             iaUltimoProgreso = 0;
             actualizarBotonGuardarIA();
+            renderMiniaturasIA();
             document.getElementById('iaResultados').innerHTML = '<div class="ia-vacio">Leyendo la carta...</div>';
-            estadoIA('Preparando imagen...');
+            estadoIA(`Analizando ${iaFotos.length} foto${iaFotos.length === 1 ? '' : 's'} con IA...`);
 
             try {
-                const imagen = await comprimirImagenIA(archivo, 1200, 0.7);
-                document.getElementById('iaPreview').src = imagen;
-                document.getElementById('iaPreviewCont').style.display = 'block';
-                estadoIA('Analizando la carta con IA...');
                 iniciarProgresoIA();
 
                 const respuesta = await fetch(`${API_URL}/ia/leer-carta`, {
@@ -2009,7 +2152,7 @@
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${localStorage.getItem('token')}`
                     },
-                    body: JSON.stringify({ imagen })
+                    body: JSON.stringify({ imagenes: iaFotos.map(foto => foto.data) })
                 });
 
                 if (!respuesta.ok) {
@@ -2050,8 +2193,9 @@
 
                 const pendientes = iaPlatos.filter(pendienteIA).length;
                 const duplicados = iaPlatos.filter(plato => plato.duplicado).length;
+                const avisoFotos = datos.fotos > 1 ? ` en ${datos.fotos} fotos` : '';
                 const avisoParcial = datos.parcial ? ' · ⚠️ lectura parcial: revisa si falta algún plato' : '';
-                estadoIA(`${iaPlatos.length} platos detectados` +
+                estadoIA(`${iaPlatos.length} platos detectados${avisoFotos}` +
                     avisoParcial +
                     (duplicados ? ` · ${duplicados} ya existen y se omitirán` : '') +
                     (pendientes ? ` · ${pendientes} con campos pendientes` : '') +
@@ -2063,11 +2207,17 @@
                 document.getElementById('iaResultados').innerHTML = '<div class="ia-vacio">No se pudo leer la carta.</div>';
                 estadoIA(error.message, true);
             } finally {
+                iaLeyendo = false;
                 detenerProgresoIA();
+                renderMiniaturasIA();
             }
         }
 
         async function guardarPlatosIA() {
+            if (esDemoIA()) {
+                avisarDemoIA();
+                return;
+            }
             const seleccionados = platosIAValidos().map(plato => ({
                 nombre: String(plato.nombre).trim(),
                 categoria: String(plato.categoria).trim(),
@@ -2120,10 +2270,19 @@
             if (botonImportar) botonImportar.addEventListener('click', abrirModalIA);
 
             const fotoInput = document.getElementById('iaFotoInput');
-            if (fotoInput) fotoInput.addEventListener('change', evento => procesarImagenIA(evento.target.files && evento.target.files[0]));
+            if (fotoInput) fotoInput.addEventListener('change', evento => {
+                agregarFotosIA(evento.target.files);
+                evento.target.value = '';
+            });
 
             const archivoInput = document.getElementById('iaArchivoInput');
-            if (archivoInput) archivoInput.addEventListener('change', evento => procesarImagenIA(evento.target.files && evento.target.files[0]));
+            if (archivoInput) archivoInput.addEventListener('change', evento => {
+                agregarFotosIA(evento.target.files);
+                evento.target.value = '';
+            });
+
+            const botonLeer = document.getElementById('iaBtnLeer');
+            if (botonLeer) botonLeer.addEventListener('click', leerCartaIA);
 
             const resultados = document.getElementById('iaResultados');
             if (resultados) resultados.addEventListener('input', manejarCambioIA);
@@ -2144,7 +2303,7 @@
             <div class="ia-modal-header">
                 <div>
                     <h2 id="iaModalTitle">✨ Importar carta con IA</h2>
-                    <p>Toma una foto o sube la carta. La IA leerá nombre, categoría, precio y descripción de cada plato.</p>
+                    <p>Toma o sube hasta 5 fotos de la carta. La IA leerá nombre, categoría, precio y descripción de cada plato en una sola pasada.</p>
                 </div>
                 <button type="button" class="ia-btn-cerrar" onclick="cerrarModalIA()" aria-label="Cerrar">✕</button>
             </div>
@@ -2153,14 +2312,13 @@
                     <label class="ia-btn-archivo">📷 Tomar foto
                         <input type="file" id="iaFotoInput" accept="image/*" capture="environment">
                     </label>
-                    <label class="ia-btn-archivo secundario">📁 Subir archivo
-                        <input type="file" id="iaArchivoInput" accept="image/*">
+                    <label class="ia-btn-archivo secundario">📁 Subir archivos
+                        <input type="file" id="iaArchivoInput" accept="image/*" multiple>
                     </label>
+                    <button type="button" class="ia-btn-archivo" id="iaBtnLeer" disabled>Leer carta</button>
                 </div>
-                <p class="ia-estado" id="iaEstado">Selecciona una imagen de tu carta para comenzar.</p>
-                <div id="iaPreviewCont" style="display: none;">
-                    <img id="iaPreview" class="ia-preview" alt="Vista previa de la carta">
-                </div>
+                <div class="ia-miniaturas" id="iaMiniaturas"></div>
+                <p class="ia-estado" id="iaEstado">Agrega una foto de tu carta para comenzar.</p>
                 <div id="iaResultados"></div>
             </div>
             <div class="ia-modal-footer">
