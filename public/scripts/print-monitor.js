@@ -31,6 +31,61 @@
     styleSheet.innerText = indicatorStyles;
     document.head.appendChild(styleSheet);
 
+    async function detectLocalBridgeUrl() {
+        const candidates = ['http://127.0.0.1:3001', 'http://localhost:3001'];
+        for (const baseUrl of candidates) {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), 1400) : null;
+            try {
+                const res = await fetch(`${baseUrl}/printers`, {
+                    method: 'GET',
+                    signal: controller ? controller.signal : undefined
+                });
+                if (timer) clearTimeout(timer);
+                if (res.ok) return baseUrl;
+            } catch (e) {
+                if (timer) clearTimeout(timer);
+            }
+        }
+        return null;
+    }
+
+    async function openBridgeFromIndicator() {
+        const activeUrl = await detectLocalBridgeUrl();
+        if (activeUrl) {
+            const win = window.open(activeUrl, '_blank', 'noopener');
+            if (!win && typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Bridge Local activo',
+                    html: `<a href="${activeUrl}" target="_blank" rel="noopener" style="display:inline-flex;padding:10px 18px;border-radius:10px;background:#183A37;color:#F5EFE1;font-weight:700;text-decoration:none;">Abrir Bridge Local</a>`,
+                    showConfirmButton: false,
+                    showCancelButton: true,
+                    cancelButtonText: 'Cerrar'
+                });
+            }
+            return;
+        }
+
+        if (typeof Swal !== 'undefined') {
+            const res = await Swal.fire({
+                icon: 'info',
+                title: 'Bridge Local no detectado',
+                html: '<p style="font-size:14px;color:#6B614F;line-height:1.5;">El conector local no está respondiendo en <strong>127.0.0.1:3001</strong>. ¿Deseas abrir el <strong>Bridge Web</strong>?</p>',
+                showCancelButton: true,
+                confirmButtonText: 'Abrir Bridge Web',
+                cancelButtonText: 'Cerrar',
+                confirmButtonColor: '#183A37',
+                cancelButtonColor: '#6B614F'
+            });
+            if (res.isConfirmed) {
+                window.open('bridge-android.html', '_blank', 'noopener');
+            }
+        } else if (confirm('El Bridge Local (127.0.0.1:3001) no está activo. ¿Deseas abrir el Bridge Web?')) {
+            window.open('bridge-android.html', '_blank', 'noopener');
+        }
+    }
+
     function createIndicator() {
         // Remove existing indicator if any
         const existing = document.getElementById('print-monitor-indicator');
@@ -51,7 +106,7 @@
             indicator.id = 'print-monitor-indicator';
             indicator.innerHTML = '<div class="status-dot-pro"></div> Estación de Impresión PRO Activa';
             indicator.title = "La impresión es automática desde el Bridge local.";
-            indicator.onclick = () => window.open('http://127.0.0.1:3001', '_blank');
+            indicator.onclick = openBridgeFromIndicator;
             document.body.appendChild(indicator);
         }
     }

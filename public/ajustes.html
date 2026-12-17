@@ -1326,7 +1326,7 @@
                                             <span class="btn-icon-slot" data-icon="copiar"></span>
                                             <span>Copiar Código</span>
                                         </button>
-                                        <a href="http://127.0.0.1:3001" target="_blank" rel="noopener" class="btn-primary">
+                                        <a href="http://127.0.0.1:3001" target="_blank" rel="noopener" class="btn-primary" onclick="abrirBridgeLocal(event)">
                                             <span class="btn-icon-slot" data-icon="externo"></span>
                                             <span>Abrir Bridge Local</span>
                                         </a>
@@ -1391,7 +1391,7 @@
                                                 <span>MacOS</span>
                                             </a>
                                         </div>
-                                        <a href="http://127.0.0.1:3001" target="_blank" rel="noopener" class="btn-primary">
+                                        <a href="http://127.0.0.1:3001" target="_blank" rel="noopener" class="btn-primary" onclick="abrirBridgeLocal(event)">
                                             <span class="btn-icon-slot" data-icon="actualizar"></span>
                                             <span>Abrir Bridge Local (127.0.0.1)</span>
                                         </a>
@@ -1767,6 +1767,70 @@
             } catch (e) {
                 console.error(e);
                 Swal.fire({ icon: 'error', title: 'Error', text: 'Error de conexión', confirmButtonColor: '#183A37' });
+            }
+        }
+
+        async function detectarBridgeLocalUrl() {
+            const candidatos = ['http://127.0.0.1:3001', 'http://localhost:3001'];
+            for (const baseUrl of candidatos) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 1400);
+                try {
+                    const res = await fetch(`${baseUrl}/printers`, {
+                        method: 'GET',
+                        signal: controller.signal
+                    });
+                    clearTimeout(timer);
+                    if (res.ok) return baseUrl;
+                } catch (e) {
+                    clearTimeout(timer);
+                }
+            }
+            return null;
+        }
+
+        async function abrirBridgeLocal(event) {
+            if (event) event.preventDefault();
+
+            Swal.fire({
+                title: 'Verificando Bridge local...',
+                text: 'Comprobando si el conector está activo en este equipo.',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const activeUrl = await detectarBridgeLocalUrl();
+            Swal.close();
+
+            if (activeUrl) {
+                const win = window.open(activeUrl, '_blank', 'noopener');
+                if (!win) {
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Bridge Local activo',
+                        html: `<p style="font-size:14px;color:#6B614F;margin-bottom:14px;">El conector local está funcionando en <strong>${activeUrl}</strong>.</p>
+                               <a href="${activeUrl}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;padding:11px 20px;border-radius:12px;background:linear-gradient(135deg,#183A37,#2B2118);color:#F5EFE1;font-weight:700;text-decoration:none;">Abrir Bridge Local</a>`,
+                        showConfirmButton: false,
+                        showCancelButton: true,
+                        cancelButtonText: 'Cerrar'
+                    });
+                }
+                return;
+            }
+
+            const result = await Swal.fire({
+                icon: 'info',
+                title: 'Bridge Local no detectado',
+                html: `<p style="font-size:14px;color:#6B614F;line-height:1.5;">No se detectó el conector ejecutándose en <strong>127.0.0.1:3001</strong>.<br><br>Si estás usando la versión web o una tablet, puedes abrir el <strong>Bridge Web</strong> directamente.</p>`,
+                showCancelButton: true,
+                confirmButtonText: 'Abrir Bridge Web',
+                cancelButtonText: 'Cerrar',
+                confirmButtonColor: '#183A37',
+                cancelButtonColor: '#6B614F'
+            });
+
+            if (result.isConfirmed) {
+                window.open('bridge-android.html', '_blank', 'noopener');
             }
         }
 
