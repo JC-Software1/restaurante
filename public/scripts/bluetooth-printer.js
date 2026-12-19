@@ -286,7 +286,10 @@
         addRaw(ESC_CENTER);
         addRaw(ESC_BOLD_ON);
         addRaw(ESC_DOUBLE_ON);
-        add('CAJOMA RESTAURANTE');
+        const nombreRestaurante = order.restauranteNombre
+            || (typeof currentUser !== 'undefined' && currentUser && (currentUser.nombreRestaurante || (currentUser.matiasConfig && currentUser.matiasConfig.nombreEmpresa)))
+            || 'RESTAURANTE';
+        add(String(nombreRestaurante).toUpperCase());
         nl();
         addRaw(ESC_DOUBLE_OFF);
         addRaw(ESC_BOLD_OFF);

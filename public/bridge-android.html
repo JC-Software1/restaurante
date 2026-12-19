@@ -870,7 +870,8 @@
             addRaw(ESC_CENTER);
             addRaw(ESC_BOLD_ON);
             addRaw(ESC_DOUBLE_ON);
-            add(isClon ? '-- COCINA --' : 'CAJOMA RESTAURANTE');
+            const nombreRestaurante = order.restauranteNombre || 'RESTAURANTE';
+            add(isClon ? `-- COCINA ${String(nombreRestaurante).toUpperCase()} --` : String(nombreRestaurante).toUpperCase());
             nl();
             addRaw(ESC_DOUBLE_OFF);
             addRaw(ESC_BOLD_OFF);

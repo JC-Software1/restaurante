@@ -135,11 +135,12 @@ async function startPolling() {
 
 async function imprimirPedido(order, isClon = false) {
     const printer = initPrinter(config.printer);
+    const nombreRestaurante = order.restauranteNombre || (config.restauranteNombre ? config.restauranteNombre : null) || 'RESTAURANTE';
     try {
         printer.alignCenter();
         printer.bold(true);
         printer.setTextSize(1, 1);
-        printer.println(isClon ? "--- CLON (COCINA) ---" : "JC-RT RESTAURANTE");
+        printer.println(isClon ? `--- COCINA ${String(nombreRestaurante).toUpperCase()} ---` : String(nombreRestaurante).toUpperCase());
         printer.setTextSize(0, 0);
         printer.println("--------------------------------");
         printer.bold(true);

@@ -7012,8 +7012,13 @@
     <script>
 
 // ==================== LÓGICA DE IMPRESIÓN DE COMANDA ====================
+        function nombreRestauranteImpresion() {
+            return (currentUser && (currentUser.nombreRestaurante || (currentUser.matiasConfig && currentUser.matiasConfig.nombreEmpresa))) || 'RESTAURANTE';
+        }
+
         async function imprimirComanda(orderData) {
             const orderId = orderData._id || orderData.id || orderData.pedidoId;
+            orderData = { ...orderData, restauranteNombre: orderData.restauranteNombre || nombreRestauranteImpresion() };
 
             // Evitar duplicados: si ya imprimimos este pedido localmente, no imprimir de nuevo
             if (orderId && printedOrderIds.has(orderId)) {
