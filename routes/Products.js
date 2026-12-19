@@ -4,6 +4,9 @@ const Product = require('../models/Product');
 const { protect } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/permissions');
 const { upload } = require('../config/cloudinary');
+const { middlewareDemo } = require('../middleware/demoLimit');
+
+const bloquearDemo = middlewareDemo();
 
 router.get('/public/restaurante', async (req, res) => {
   try {
@@ -144,7 +147,7 @@ router.get('/:id', protect, async (req, res) => {
 });
 
 // Crear un nuevo producto
-router.post('/', protect, checkPermission('crearProductos'), async (req, res) => {
+router.post('/', protect, bloquearDemo, checkPermission('crearProductos'), async (req, res) => {
   try {
     let orden = req.body.orden;
     if (orden === undefined || orden === null) {

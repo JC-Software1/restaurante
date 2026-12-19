@@ -17,6 +17,7 @@ const pushRoutes = require('./routes/push'); // ✅ Push notifications
 const facturacionRoutes = require('./routes/facturacion'); // ✅ Facturación Electrónica
 const iaRoutes = require('./routes/ia'); // ✅ Importación de carta con IA
 const { protect } = require('./middleware/auth');
+const { middlewareRutasDemo } = require('./middleware/demoLimit');
 
 // ✅ Inicializar Firebase Admin
 const { initializeFirebase } = require('./services/pushNotification');
@@ -82,6 +83,9 @@ app.use(express.static(path.join(__dirname, 'public'), {
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('✅ Conectado a MongoDB Atlas'))
   .catch((err) => console.error('❌ Error de conexión a MongoDB:', err.message));
+
+// ⭐ LÍMITE GLOBAL DE 3 ACCIONES PARA CUENTA DEMO
+app.use('/api', middlewareRutasDemo);
 
 // ⭐ RUTAS PÚBLICAS PRIMERO (SIN protect)
 app.use('/api/auth', require('./routes/auth'));

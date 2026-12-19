@@ -1457,21 +1457,6 @@
         let currentFilter = 'todos';
         let tipoPedido = 'local';
 
-        function esDemoIA() {
-            let usuario = currentUser;
-            if (!usuario) {
-                try {
-                    usuario = JSON.parse(localStorage.getItem('usuario') || 'null');
-                } catch (error) {
-                    usuario = null;
-                }
-            }
-            return Boolean(
-                (usuario && (usuario.esDemo === true || usuario.email === 'demo@jcrt.demo')) ||
-                localStorage.getItem('esDemo') === 'true'
-            );
-        }
-
         // Emoji categories map
         const categoryEmojis = {
             'Hamburguesas': '🍔',
@@ -1870,11 +1855,6 @@
                 }
                 mesa = nombreMesa.trim();
                 document.getElementById('headerMesa').textContent = `Mesa ${mesa}${sede ? ` · ${sede}` : ''}`;
-            }
-
-            if (esDemoIA()) {
-                avisarDemoIA();
-                return;
             }
 
             const btnSend = document.getElementById('btnSendOrder');

@@ -4,6 +4,73 @@
   const WA_LINK = `https://wa.me/${WA_NUMBER}?text=${WA_TEXT}`;
   const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
 
+  let demoLimitModalAbierto = false;
+
+  function mostrarModalMembresiaDemo() {
+    if (demoLimitModalAbierto || document.getElementById('demoMembresiaModal')) return;
+    demoLimitModalAbierto = true;
+
+    if (window.Swal && typeof Swal.close === 'function') Swal.close();
+    const swalFireOriginal = window.Swal && typeof Swal.fire === 'function' ? Swal.fire.bind(Swal) : null;
+    if (swalFireOriginal) {
+      Swal.fire = function () {
+        return Promise.resolve({ dismissed: true });
+      };
+    }
+
+    const overlay = document.createElement('div');
+    overlay.id = 'demoMembresiaModal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:rgba(0,0,0,0.82);backdrop-filter:blur(8px);font-family:Inter,system-ui,sans-serif;';
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:420px;background:linear-gradient(145deg,#1f1f1f,#121212);border:1px solid rgba(212,165,116,0.35);border-radius:24px;padding:2rem 1.5rem;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,0.6);">
+        <div style="width:64px;height:64px;margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(212,165,116,0.14);border:1px solid rgba(212,165,116,0.3);font-size:2rem;">🔒</div>
+        <h2 style="margin:0 0 0.75rem;font-family:Georgia,serif;font-size:1.6rem;color:#d4a574;">CAJOMA - RESTOBAR</h2>
+        <p style="margin:0 0 1.5rem;font-size:1rem;line-height:1.6;color:#e7ded2;">Para seguir utilizando CAJOMA - RESTOBAR debes adquirir la membresía.</p>
+        <a href="/register.html" style="display:block;width:100%;padding:0.95rem 1rem;border-radius:14px;background:linear-gradient(135deg,#d4a574,#b8956a);color:#1a1a1a;font-weight:700;text-decoration:none;font-size:1rem;">Crear cuenta</a>
+        <button type="button" id="demoMembresiaCerrar" style="margin-top:0.85rem;width:100%;padding:0.7rem;border-radius:12px;background:transparent;color:#d4a574;border:1px solid rgba(212,165,116,0.3);font-weight:600;cursor:pointer;font-size:0.95rem;">Ahora no</button>
+      </div>`;
+
+    const cerrar = () => {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      demoLimitModalAbierto = false;
+      if (swalFireOriginal) Swal.fire = swalFireOriginal;
+    };
+
+    overlay.querySelector('#demoMembresiaCerrar').addEventListener('click', cerrar);
+    overlay.addEventListener('click', evento => {
+      if (evento.target === overlay) cerrar();
+    });
+    document.addEventListener('keydown', evento => {
+      if (evento.key === 'Escape' && demoLimitModalAbierto) cerrar();
+    }, { once: true });
+
+    document.body.appendChild(overlay);
+  }
+
+  function instalarInterceptorDemoLimit() {
+    if (window.__demoLimitInterceptor) return;
+    window.__demoLimitInterceptor = true;
+
+    const fetchOriginal = window.fetch.bind(window);
+    window.fetch = async function (...args) {
+      const respuesta = await fetchOriginal(...args);
+
+      if (respuesta.status === 403) {
+        try {
+          const clon = respuesta.clone();
+          const datos = await clon.json();
+          if (datos && datos.code === 'DEMO_LIMIT') {
+            mostrarModalMembresiaDemo();
+          }
+        } catch (error) {}
+      }
+
+      return respuesta;
+    };
+  }
+
   function getUser() {
     try {
       return JSON.parse(localStorage.getItem('usuario') || sessionStorage.getItem('usuario') || 'null');
@@ -243,6 +310,8 @@
 
     document.body.appendChild(wrap);
   }
+
+  instalarInterceptorDemoLimit();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', render);

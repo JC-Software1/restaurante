@@ -10,6 +10,10 @@ const { notifyOrderStatusChange } = require('../services/pushNotification'); // 
 const { notifyMandaoStatusChange } = require('../services/mandaoIntegration'); // ✅ Integración Mandao
 const Mesa = require('../models/Mesa'); // ✅ Auto-crear mesas
 const { computeReportStats, ventanaAnterior } = require('../services/reportStats');
+const { middlewareDemo } = require('../middleware/demoLimit');
+
+const bloquearDemo = middlewareDemo();
+const bloquearDemoPublico = middlewareDemo({ usarCuerpo: true });
 
 // ✅ FUNCIÓN PARA DESCONTAR STOCK DE ALIMENTOS
 async function descontarStockAlimentos(items, userId, ignorarStock = false) {
@@ -963,7 +967,7 @@ router.get('/:id', protect, async (req, res) => {
   }
 });
 
-router.post('/', protect, checkPermission('crearPedidos'), async (req, res) => {
+router.post('/', protect, bloquearDemo, checkPermission('crearPedidos'), async (req, res) => {
   try {
     const { mesa, items, notas, ignorarStockAlimentos } = req.body;
 
@@ -1118,13 +1122,8 @@ router.post('/', protect, checkPermission('crearPedidos'), async (req, res) => {
   }
 });
 
-// Contador en memoria por dirección IP (se reinicia al reiniciar el servidor)
-let demoUsage = {};
-
-const OBtenerIP = () => req.ip || req.socket.remoteAddress;
-
 // RUTA PÚBLICA PARA CREAR PEDIDOS DESDE EL CLIENTE
-router.post('/public', async (req, res) => {
+router.post('/public', bloquearDemoPublico, async (req, res) => {
   try {
     const { mesa, items, notas, userId, tipoEntrega, direccion } = req.body;
 
@@ -1175,18 +1174,6 @@ router.post('/public', async (req, res) => {
         success: false,
         message: 'Escribe la dirección de entrega para un pedido de domicilio'
       });
-    }
-
-    // Limitar a 3 solicitudes por cuenta demo y dirección IP
-    if (req.user && req.user.esDemo) {
-      const ip = OBtenerIP();
-      if (demoUsage[ip] >= 3) {
-        return res.status(403).json({
-          success: false,
-          message: 'Máximo 3 solicitudes. Adquiere la membresía CAJOMA - RESTOBAR.'
-        });
-      }
-      demoUsage[ip] = (demoUsage[ip] || 0) + 1;
     }
 
     // ✅ DESCONTAR STOCK DE ALIMENTOS (pedidos de clientes también)
