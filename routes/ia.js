@@ -11,15 +11,23 @@ const MAXIMO_FOTOS = 5;
 const MAXIMO_PLATOS = 200;
 const MENSAJE_DEMO = 'Esta función solo está disponible adquiriendo CAJOMA - RESTOBAR.';
 
+const OBtenerIP = () => req.ip || req.socket.remoteAddress;
+
 function esUsuarioDemo(usuario) {
   return !!(usuario && (usuario.esDemo === true || usuario.email === 'demo@jcrt.demo'));
 }
 
 function bloquearDemo(req, res, next) {
-  if (esUsuarioDemo(req.user)) {
-    return res.status(403).json({ success: false, message: MENSAJE_DEMO });
+  if (req.user && req.user.esDemo) {
+    const ip = OBtenerIP();
+    if (demoUsage[ip] >= 3) {
+      return res.status(403).json({ success: false, message: MENSAJE_DEMO });
+    }
+    demoUsage[ip] = (demoUsage[ip] || 0) + 1;
+    req.user.save().then(() => next()).catch(() => next());
+  } else {
+    return next();
   }
-  return next();
 }
 
 function mimeTypeDeImagen(dataUrl) {

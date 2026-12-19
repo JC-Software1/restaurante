@@ -1118,6 +1118,11 @@ router.post('/', protect, checkPermission('crearPedidos'), async (req, res) => {
   }
 });
 
+// Contador en memoria por dirección IP (se reinicia al reiniciar el servidor)
+let demoUsage = {};
+
+const OBtenerIP = () => req.ip || req.socket.remoteAddress;
+
 // RUTA PÚBLICA PARA CREAR PEDIDOS DESDE EL CLIENTE
 router.post('/public', async (req, res) => {
   try {
@@ -1170,6 +1175,18 @@ router.post('/public', async (req, res) => {
         success: false,
         message: 'Escribe la dirección de entrega para un pedido de domicilio'
       });
+    }
+
+    // Limitar a 3 solicitudes por cuenta demo y dirección IP
+    if (req.user && req.user.esDemo) {
+      const ip = OBtenerIP();
+      if (demoUsage[ip] >= 3) {
+        return res.status(403).json({
+          success: false,
+          message: 'Máximo 3 solicitudes. Adquiere la membresía CAJOMA - RESTOBAR.'
+        });
+      }
+      demoUsage[ip] = (demoUsage[ip] || 0) + 1;
     }
 
     // ✅ DESCONTAR STOCK DE ALIMENTOS (pedidos de clientes también)
