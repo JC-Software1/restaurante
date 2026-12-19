@@ -3920,7 +3920,8 @@
 
             // Actions inline
             let actionsHTML = '';
-            if (isActivo) {
+            const esMesero = currentUser && currentUser.rol === 'mesero';
+            if (isActivo && !esMesero) {
                 actionsHTML = '<div class="order-actions">';
                 if (order.estado === 'pendiente') {
                     actionsHTML += isMandao
