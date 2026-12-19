@@ -229,13 +229,7 @@
       });
       wrap.appendChild(reg);
 
-      if (!document.getElementById('jcDemoBadge')) {
-        const badge = document.createElement('div');
-        badge.id = 'jcDemoBadge';
-        badge.className = 'jc-demo-badge';
-        badge.innerHTML = '<strong>Modo demo CAJOMA.</strong> Puedes probar todo. Los datos de esta demo se reinician automáticamente cada semana.';
-        document.body.appendChild(badge);
-      }
+
     }
 
     const wa = document.createElement('a');
