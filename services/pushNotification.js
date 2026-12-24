@@ -75,12 +75,26 @@ async function sendPushNotification(token, titulo, mensaje, data = {}) {
         return { success: false, error: 'No token provided' };
     }
 
+    if (!firebaseInitialized) {
+        initializeFirebase();
+    }
+    if (!firebaseInitialized) {
+        console.warn('⚠️ Firebase Admin no configurado; no se envía push');
+        return { success: false, error: 'Firebase Admin no configurado' };
+    }
+
+    const clickAction = data.click_action || '/seguimiento.html';
+    const ttlSegundos = Math.max(1, Math.min(3600, Math.round((data.ttl || 60000) / 1000)));
+    const datosLimpios = {};
+    Object.entries(data).forEach(([clave, valor]) => {
+        if (valor !== undefined && valor !== null) datosLimpios[clave] = String(valor);
+    });
+
     // ✅ DATA-ONLY MESSAGE - El service worker siempre lo maneja
-    // Esto permite control total sobre la notificación y funciona mejor para heads-up
     const message = {
         token: token,
-        // ✅ NO usamos 'notification' - usamos solo 'data'
         data: {
+            ...datosLimpios,
             title: titulo,
             body: mensaje,
             emoji: data.emoji || '📋',
@@ -88,21 +102,19 @@ async function sendPushNotification(token, titulo, mensaje, data = {}) {
             mesa: data.mesa || '',
             restaurante: data.restaurante || '',
             timestamp: Date.now().toString(),
-            click_action: '/seguimiento.html'
+            click_action: clickAction
         },
-        // Android: Máxima prioridad para heads-up
         android: {
             priority: 'high',
-            ttl: 60 * 1000, // 1 minuto TTL
+            ttl: ttlSegundos * 1000
         },
-        // Web Push: Configuración de urgencia
         webpush: {
             headers: {
                 'Urgency': 'high',
-                'TTL': '60'
+                'TTL': String(ttlSegundos)
             },
             fcmOptions: {
-                link: '/seguimiento.html'
+                link: clickAction
             }
         }
     };
@@ -186,8 +198,104 @@ async function notifyOrderStatusChange(mesa, restaurante, estado) {
     return { success: true, sent, total: tokens.length };
 }
 
+/**
+ * Envía notificación de solicitud de mesa al personal (mesero, cajero, cocina)
+ * @param {object} solicitud - Objeto con tipo, mesa, restaurante, sede, etc.
+ */
+async function notificarSolicitudMesa(solicitud) {
+    if (!solicitud || !solicitud.restaurante || !solicitud.mesa || !solicitud.tipo) {
+        console.error('❌ Parámetros inválidos para notificarSolicitudMesa');
+        return { success: false, error: 'Parámetros inválidos' };
+    }
+
+    const User = require('../models/User');
+    const restauranteNormalizado = String(solicitud.restaurante).trim().toLowerCase();
+
+    // Buscar usuarios del restaurante con roles de personal
+    const filter = { nombreRestaurante: restauranteNormalizado };
+    if (solicitud.sede) filter.sede = solicitud.sede;
+
+    const usuariosPersonal = await User.find({
+        ...filter,
+        rol: { $in: ['mesero', 'cajero', 'cocina'] }
+    }).select('_id rol nombre');
+
+    if (!usuariosPersonal || usuariosPersonal.length === 0) {
+        console.log('⚠️ No se encontraron usuarios de personal para restaurante:', restauranteNormalizado);
+        return { success: false, error: 'No hay usuarios de personal registrados' };
+    }
+
+    // Buscar tokens activos de personal
+    const PushToken = require('../models/PushToken');
+    const usuarioIds = usuariosPersonal.map(u => u._id);
+    const tokens = await PushToken.find({
+        userId: { $in: usuarioIds },
+        active: true,
+        pagina: { $in: ['pedidos.html', 'cocina.html', 'menu-cliente.html'] }
+    });
+
+    if (!tokens || tokens.length === 0) {
+        console.log('⚠️ No hay tokens de push activos para personal');
+        return { success: false, error: 'No hay tokens de push activos' };
+    }
+
+    // Construir payload de notificación según tipo
+    const tipo = solicitud.tipo;
+    let emoji, titulo, cuerpo, clickAccion;
+
+    if (tipo === 'llamar_mesero') {
+        emoji = '🔔';
+        titulo = `Nueva solicitud: ${solicitud.mesa}`;
+        cuerpo = `La mesa ${solicitud.mesa} necesita atención`;
+        clickAccion = '/pedidos.html';
+    } else if (tipo === 'pedir_cuenta') {
+        emoji = '🧾';
+        titulo = `Solicitud de cuenta: ${solicitud.mesa}`;
+        cuerpo = `La mesa ${solicitud.mesa} está pidiendo la cuenta`;
+        clickAccion = '/pedidos.html';
+    } else {
+        console.error('❌ Tipo de solicitud no soportado:', tipo);
+        return { success: false, error: 'Tipo de solicitud no soportado' };
+    }
+
+    // Enviar a todos los tokens encontrados
+    let sent = 0;
+    for (const tokenDoc of tokens) {
+        const mensaje = {
+            title: titulo,
+            body: cuerpo,
+            emoji: emoji,
+            estado: 'solicitud_mesa',
+            mesa: solicitud.mesa,
+            restaurante: solicitud.restaurante,
+            sede: solicitud.sede || '',
+            click_action: clickAccion,
+            tipo_solicitud: tipo,
+            mesa_solicitada: solicitud.mesa,
+            restaurante_solicitado: solicitud.restaurante,
+            ...solicitud
+        };
+
+        const result = await sendPushNotification(tokenDoc.token, titulo, cuerpo, {
+            ...solicitud,
+            click_action: clickAccion
+        });
+
+        if (result.success) sent++;
+        // Marcar token como usado
+        if (tokenDoc.token) {
+            tokenDoc.lastUsed = new Date();
+            await tokenDoc.save();
+        }
+    }
+
+    console.log(`✅ Notificaciones de solicitud de mesa enviadas: ${sent}/${tokens.length} para mesa ${solicitud.mesa} (${tipo})`);
+    return { success: true, sent, total: tokens.length };
+}
+
 module.exports = {
     initializeFirebase,
     sendPushNotification,
-    notifyOrderStatusChange
+    notifyOrderStatusChange,
+    notificarSolicitudMesa
 };

@@ -7,10 +7,24 @@ const pushTokenSchema = new mongoose.Schema({
         required: true,
         unique: true
     },
-    // Mesa asociada (normalizada para búsqueda)
+    // Mesa asociada (normalizada para búsqueda). Vacía en tokens de personal.
     mesa: {
         type: String,
-        required: true
+        default: ''
+    },
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null
+    },
+    rol: {
+        type: String,
+        enum: ['cliente', 'mesero', 'cajero', 'cocina', 'admin'],
+        default: 'cliente'
+    },
+    pagina: {
+        type: String,
+        default: 'seguimiento.html'
     },
     mesaNormalizada: {
         type: String,
@@ -43,6 +57,7 @@ const pushTokenSchema = new mongoose.Schema({
 
 // Índices para búsqueda rápida
 pushTokenSchema.index({ mesaNormalizada: 1, restaurante: 1 });
+pushTokenSchema.index({ userId: 1, active: 1 });
 pushTokenSchema.index({ token: 1 });
 pushTokenSchema.index({ lastUsed: 1 });
 
