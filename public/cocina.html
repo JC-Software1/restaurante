@@ -3574,7 +3574,15 @@
                     // Actualizar lista si hay cambios
                     if (JSON.stringify(allOrders) !== JSON.stringify(newOrders)) {
                         allOrders = newOrders;
+                        const incomingIds = new Set(newOrders.map(o => o._id));
+                        allLoadedOrders = [
+                            ...newOrders,
+                            ...(allLoadedOrders || []).filter(o => !incomingIds.has(o._id))
+                        ];
                         applyFilters(true); // ✅ FIX: reset=true para re-renderizar en orden correcto
+                        if (typeof isTableViewHist !== 'undefined' && isTableViewHist && typeof mesasDataHist !== 'undefined' && mesasDataHist.length > 0) {
+                            renderMesasHist(mesasDataHist);
+                        }
                     }
 
                     lastOrderCount = newOrders.length;
@@ -4907,10 +4915,18 @@
                 return;
             }
 
+            const coincidenMesas = (a, b) => {
+                if (window.jcSolicitudes && typeof window.jcSolicitudes.mesasCoinciden === 'function') {
+                    return window.jcSolicitudes.mesasCoinciden(a, b);
+                }
+                return String(a || '').toLowerCase().trim() === String(b || '').toLowerCase().trim();
+            };
+
             grid.innerHTML = mesasFiltradas.map(mesa => {
-                // Contar TODOS los pedidos activos de esta mesa
+                // Contar TODOS los pedidos activos de esta mesa (sin domicilios)
                 const pedidosActivos = allLoadedOrders.filter(o =>
-                    o.mesa && String(o.mesa).toLowerCase().trim() === mesa.nombre.toLowerCase().trim() &&
+                    o.tipoEntrega !== 'domicilio' &&
+                    o.mesa && coincidenMesas(o.mesa, mesa.nombre) &&
                     !['entregado', 'cancelado'].includes(o.estado)
                 );
                 const isOcupada = pedidosActivos.length > 0;
@@ -4929,8 +4945,15 @@
         }
 
         function onMesaClickHist(mesaNombre) {
+            const coincidenMesas = (a, b) => {
+                if (window.jcSolicitudes && typeof window.jcSolicitudes.mesasCoinciden === 'function') {
+                    return window.jcSolicitudes.mesasCoinciden(a, b);
+                }
+                return String(a || '').toLowerCase().trim() === String(b || '').toLowerCase().trim();
+            };
             const todosLosPedidos = allLoadedOrders.filter(o =>
-                o.mesa && String(o.mesa).toLowerCase().trim() === mesaNombre.toLowerCase().trim()
+                o.tipoEntrega !== 'domicilio' &&
+                o.mesa && coincidenMesas(o.mesa, mesaNombre)
             );
 
             document.getElementById('detalleMesaTitulo').textContent = `📝 ${mesaNombre}`;
@@ -5690,6 +5713,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })();
     </script>
     <script src="scripts/factura-electronica-ui.js"></script>
+    <script src="scripts/solicitudes-alertas.js"></script>
     <script src="/floating-actions.js" defer></script>
 </body>
 </html>

@@ -176,10 +176,25 @@
                     foregroundBound = true;
                     messaging.onMessage(function (payload) {
                         var data = payload.data || {};
-                        var emoji = data.emoji || '🔔';
-                        var title = data.title || (payload.notification && payload.notification.title) || 'CAJOMA';
-                        var body = data.body || (payload.notification && payload.notification.body) || 'Tienes una nueva notificación';
-                        showSystemNotification(emoji + ' ' + title, body, data);
+                        try {
+                            window.dispatchEvent(new CustomEvent('jc-fcm-solicitud', { detail: data }));
+                        } catch (e) {}
+
+                        var handledInApp = false;
+                        if (data.estado === 'solicitud_mesa' &&
+                            document.visibilityState === 'visible' &&
+                            window.jcSolicitudes &&
+                            typeof window.jcSolicitudes.handlesTipo === 'function' &&
+                            window.jcSolicitudes.handlesTipo(data.tipo_solicitud)) {
+                            handledInApp = true;
+                        }
+
+                        if (!handledInApp) {
+                            var emoji = data.emoji || '🔔';
+                            var title = data.title || (payload.notification && payload.notification.title) || 'CAJOMA';
+                            var body = data.body || (payload.notification && payload.notification.body) || 'Tienes una nueva notificación';
+                            showSystemNotification(emoji + ' ' + title, body, data);
+                        }
                     });
                 }
 

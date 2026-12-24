@@ -213,31 +213,54 @@ async function notificarSolicitudMesa(solicitud) {
     }
 
     const User = require('../models/User');
+    const PushToken = require('../models/PushToken');
     const restauranteLimpio = String(solicitud.restaurante).trim();
+    const tipo = solicitud.tipo;
 
-    // Buscar usuarios del restaurante con roles de personal (sin sensibilidad a mayúsculas)
+    // Buscar usuarios del restaurante según el tipo de solicitud
     const filter = {
-        nombreRestaurante: new RegExp(`^${escapeRegex(restauranteLimpio)}$`, 'i')
+        nombreRestaurante: new RegExp(`^${escapeRegex(restauranteLimpio)}$`, 'i'),
+        activo: true
     };
     if (solicitud.sede) filter.sede = solicitud.sede;
 
-    const usuariosPersonal = await User.find({
+    const rolesDestino = tipo === 'pedir_cuenta'
+        ? ['cajero', 'admin']
+        : ['mesero', 'cajero', 'admin'];
+
+    const usuariosDestino = await User.find({
         ...filter,
-        rol: { $in: ['admin', 'mesero', 'cajero', 'cocina'] }
+        rol: { $in: rolesDestino }
     }).select('_id rol nombre');
 
-    if (!usuariosPersonal || usuariosPersonal.length === 0) {
-        console.log('⚠️ No se encontraron usuarios de personal para restaurante:', restauranteLimpio);
-        return { success: false, error: 'No hay usuarios de personal registrados' };
+    let tokens = [];
+    if (usuariosDestino.length > 0) {
+        const usuarioIds = usuariosDestino.map(u => u._id);
+        tokens = await PushToken.find({
+            userId: { $in: usuarioIds },
+            active: true
+        });
     }
 
-    // Buscar tokens activos de personal
-    const PushToken = require('../models/PushToken');
-    const usuarioIds = usuariosPersonal.map(u => u._id);
-    const tokens = await PushToken.find({
-        userId: { $in: usuarioIds },
-        active: true
-    });
+    // En pedir_cuenta, incluir también dispositivos registrados en cocina.html del mismo restaurante
+    if (tipo === 'pedir_cuenta') {
+        const todosRest = await User.find(filter).select('_id');
+        const todosIds = todosRest.map(u => u._id);
+        if (todosIds.length > 0) {
+            const cocinaTokens = await PushToken.find({
+                userId: { $in: todosIds },
+                active: true,
+                pagina: 'cocina.html'
+            });
+            const seen = new Set(tokens.map(t => t.token));
+            cocinaTokens.forEach(ct => {
+                if (!seen.has(ct.token)) {
+                    tokens.push(ct);
+                    seen.add(ct.token);
+                }
+            });
+        }
+    }
 
     if (!tokens || tokens.length === 0) {
         console.log('⚠️ No hay tokens de push activos para personal');
@@ -245,19 +268,18 @@ async function notificarSolicitudMesa(solicitud) {
     }
 
     // Construir payload de notificación según tipo
-    const tipo = solicitud.tipo;
-    let emoji, titulo, cuerpo, clickAccion;
+    let emoji, titulo, cuerpo, defaultClick;
 
     if (tipo === 'llamar_mesero') {
         emoji = '🔔';
-        titulo = `Nueva solicitud: ${solicitud.mesa}`;
-        cuerpo = `La mesa ${solicitud.mesa} necesita atención`;
-        clickAccion = '/pedidos.html';
+        titulo = `Mesa ${solicitud.mesa} te está necesitando`;
+        cuerpo = `La mesa ${solicitud.mesa} te está necesitando`;
+        defaultClick = '/pedidos.html';
     } else if (tipo === 'pedir_cuenta') {
         emoji = '🧾';
-        titulo = `Solicitud de cuenta: ${solicitud.mesa}`;
+        titulo = `Mesa ${solicitud.mesa} pide la cuenta`;
         cuerpo = `La mesa ${solicitud.mesa} está pidiendo la cuenta`;
-        clickAccion = '/pedidos.html';
+        defaultClick = '/pedidos.html';
     } else {
         console.error('❌ Tipo de solicitud no soportado:', tipo);
         return { success: false, error: 'Tipo de solicitud no soportado' };
@@ -266,8 +288,13 @@ async function notificarSolicitudMesa(solicitud) {
     // Enviar a todos los tokens encontrados
     let sent = 0;
     for (const tokenDoc of tokens) {
+        const clickAccion = (tipo === 'pedir_cuenta' && tokenDoc.pagina === 'cocina.html')
+            ? '/cocina.html'
+            : defaultClick;
+
         const result = await sendPushNotification(tokenDoc.token, titulo, cuerpo, {
             ...solicitud,
+            solicitudId: solicitud.solicitudId ? String(solicitud.solicitudId) : '',
             emoji,
             estado: 'solicitud_mesa',
             tipo_solicitud: tipo,

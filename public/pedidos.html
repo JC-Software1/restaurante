@@ -1746,6 +1746,69 @@
             }
         }
 
+        .mesa-circle.solicitud-mesero .mesa-icon {
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(237, 137, 54, 0.72), 0 0 18px rgba(237, 137, 54, 0.55);
+            animation: pulseMeseroGlow 1.9s ease-in-out infinite;
+        }
+
+        .mesa-circle.solicitud-cuenta .mesa-icon {
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(49, 130, 206, 0.75), 0 0 18px rgba(49, 130, 206, 0.55);
+            animation: pulseCuentaGlow 1.9s ease-in-out infinite;
+        }
+
+        .mesa-circle.solicitud-mesero.solicitud-cuenta .mesa-icon {
+            animation: pulseMeseroCuentaGlow 2.4s ease-in-out infinite;
+        }
+
+        @keyframes pulseMeseroGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 3px rgba(237, 137, 54, 0.45), 0 0 10px rgba(237, 137, 54, 0.35);
+            }
+            50% {
+                box-shadow: 0 0 0 7px rgba(237, 137, 54, 0.92), 0 0 24px rgba(237, 137, 54, 0.75);
+            }
+        }
+
+        @keyframes pulseCuentaGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.45), 0 0 10px rgba(49, 130, 206, 0.35);
+            }
+            50% {
+                box-shadow: 0 0 0 7px rgba(49, 130, 206, 0.92), 0 0 24px rgba(49, 130, 206, 0.75);
+            }
+        }
+
+        @keyframes pulseMeseroCuentaGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 6px rgba(237, 137, 54, 0.88), 0 0 22px rgba(237, 137, 54, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 6px rgba(49, 130, 206, 0.9), 0 0 22px rgba(49, 130, 206, 0.72);
+            }
+        }
+
+        .mesa-solicitud-pill {
+            margin-top: 3px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #fff;
+            padding: 2px 7px;
+            border-radius: 999px;
+            letter-spacing: 0.2px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+            white-space: nowrap;
+        }
+
+        .mesa-solicitud-pill.mesero {
+            background: #dd6b20;
+        }
+
+        .mesa-solicitud-pill.cuenta {
+            background: #2b6cb0;
+        }
+
         .mesa-name {
             font-size: 12px;
             font-weight: 700;
@@ -4874,9 +4937,20 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
 
                 if (data.success) {
                     const newOrders = data.data;
+                    const coincidenMesas = (a, b) => {
+                        if (window.jcSolicitudes && typeof window.jcSolicitudes.mesasCoinciden === 'function') {
+                            return window.jcSolicitudes.mesasCoinciden(a, b);
+                        }
+                        return String(a || '').toLowerCase().trim() === String(b || '').toLowerCase().trim();
+                    };
 
                     // ✅ Comparación ligera en lugar de JSON.stringify completo
                     if (ordersChanged(window.previousOrders || [], newOrders)) {
+                        const incomingIds = new Set(newOrders.map(o => o._id));
+                        allLoadedOrders = [
+                            ...newOrders,
+                            ...(allLoadedOrders || []).filter(o => !incomingIds.has(o._id))
+                        ];
                         displayOrders(newOrders);
                         document.getElementById('orderCount').textContent = data.count;
 
@@ -4901,6 +4975,20 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                                         imprimirComanda(newOrder);
                                     }
                                 });
+                            }
+                        }
+
+                        if (typeof isTableView !== 'undefined' && isTableView) {
+                            const faltaMesa = newOrders.some(o =>
+                                o.tipoEntrega !== 'domicilio' &&
+                                o.mesa &&
+                                !['entregado', 'cancelado'].includes(o.estado) &&
+                                !(mesasData || []).some(m => coincidenMesas(o.mesa, m.nombre))
+                            );
+                            if (faltaMesa && typeof loadMesas === 'function') {
+                                await loadMesas();
+                            } else if (mesasData && mesasData.length > 0 && typeof renderMesas === 'function') {
+                                renderMesas(mesasData);
                             }
                         }
                     }
@@ -6172,12 +6260,30 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 grid.style.minHeight = '';
             }
 
+            const coincidenMesas = (a, b) => {
+                if (window.jcSolicitudes && typeof window.jcSolicitudes.mesasCoinciden === 'function') {
+                    return window.jcSolicitudes.mesasCoinciden(a, b);
+                }
+                return String(a || '').toLowerCase().trim() === String(b || '').toLowerCase().trim();
+            };
+
             grid.innerHTML = mesasFiltradas.map(mesa => {
-                // Contar TODOS los pedidos activos de esta mesa
+                // Contar TODOS los pedidos activos de esta mesa (sin domicilios/para llevar)
                 const pedidosActivos = (typeof allLoadedOrders !== 'undefined' ? allLoadedOrders : []).filter(o =>
-                    o.mesa && String(o.mesa).toLowerCase().trim() === mesa.nombre.toLowerCase().trim() &&
+                    o.tipoEntrega !== 'domicilio' &&
+                    o.mesa && coincidenMesas(o.mesa, mesa.nombre) &&
                     !['entregado', 'cancelado'].includes(o.estado)
                 );
+                const solicitudesMesa = (window.jcSolicitudes && typeof window.jcSolicitudes.getMesaSolicitudes === 'function')
+                    ? window.jcSolicitudes.getMesaSolicitudes(mesa.nombre)
+                    : [];
+                const hasCuenta = solicitudesMesa.some(s => s.tipo === 'pedir_cuenta');
+                const hasMesero = solicitudesMesa.some(s => s.tipo === 'llamar_mesero');
+                const solicitudClasses = `${hasMesero ? ' solicitud-mesero' : ''}${hasCuenta ? ' solicitud-cuenta' : ''}`;
+                const solicitudPill = hasCuenta
+                    ? '<div class="mesa-solicitud-pill cuenta">🧾 Pide cuenta</div>'
+                    : (hasMesero ? '<div class="mesa-solicitud-pill mesero">🔔 Llama mesero</div>' : '');
+
                 const isOcupada = pedidosActivos.length > 0;
                 const estadoClass = isOcupada ? 'ocupada' : 'libre';
 
@@ -6230,7 +6336,7 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 </svg>`;
 
                 return `
-                <div class="mesa-circle" data-id="${mesa._id}" style="${stylePosition}" onclick="onMesaClick('${mesa._id}', '${mesa.nombre.replace(/'/g, "\\'")}', '${isOcupada}')">
+                <div class="mesa-circle${solicitudClasses}" data-id="${mesa._id}" style="${stylePosition}" onclick="onMesaClick('${mesa._id}', '${mesa.nombre.replace(/'/g, "\\'")}', '${isOcupada}')">
                     <div class="mesa-icon ${estadoClass}" style="position:relative;">
                         ${tableSVG}
                         <span class="mesa-label">${iconContent}</span>
@@ -6238,6 +6344,7 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                     </div>
                     <div class="mesa-name">${mesa.nombre}</div>
                     <div class="mesa-status-text ${estadoClass}">${isOcupada ? (pedidosActivos.length > 1 ? pedidosActivos.length + ' pedidos' : 'Ocupada') : 'Libre'}</div>
+                    ${solicitudPill}
                 </div>
             `;
             }).join('');
@@ -6466,11 +6573,30 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             mesaSeleccionadaNombre = mesaNombre.trim();
             mesaEditingOrderId = null;
 
-            // Buscar pedidos activos de esta mesa
+            const coincidenMesas = (a, b) => {
+                if (window.jcSolicitudes && typeof window.jcSolicitudes.mesasCoinciden === 'function') {
+                    return window.jcSolicitudes.mesasCoinciden(a, b);
+                }
+                return String(a || '').toLowerCase().trim() === String(b || '').toLowerCase().trim();
+            };
+
+            // Buscar pedidos activos de esta mesa (sin domicilios)
             const pedidosActivos = allLoadedOrders.filter(o =>
-                o.mesa && String(o.mesa).toLowerCase().trim() === mesaSeleccionadaNombre.toLowerCase().trim() &&
+                o.tipoEntrega !== 'domicilio' &&
+                o.mesa && coincidenMesas(o.mesa, mesaSeleccionadaNombre) &&
                 !['entregado', 'cancelado'].includes(o.estado)
             );
+
+            const solicitudesMesa = (window.jcSolicitudes && typeof window.jcSolicitudes.getMesaSolicitudes === 'function')
+                ? window.jcSolicitudes.getMesaSolicitudes(mesaSeleccionadaNombre)
+                : [];
+            if (solicitudesMesa.length > 0 && window.jcSolicitudes && typeof window.jcSolicitudes.openMesaSolicitud === 'function') {
+                const onVerPedido = pedidosActivos.length > 0
+                    ? () => mostrarMenuMesaOcupada(mesaId, mesaSeleccionadaNombre, pedidosActivos)
+                    : null;
+                window.jcSolicitudes.openMesaSolicitud(solicitudesMesa[0], onVerPedido);
+                return;
+            }
 
             if (pedidosActivos.length > 0) {
                 // Mesa ocupada → mostrar opciones
@@ -7364,11 +7490,17 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
         // Listen for connect/disconnect events from the module
         window.addEventListener('bt-printer-connected', () => updateBtFabUI());
         window.addEventListener('bt-printer-disconnected', () => updateBtFabUI());
+        window.addEventListener('jc-solicitudes-updated', () => {
+            if (typeof isTableView !== 'undefined' && isTableView && typeof mesasData !== 'undefined' && mesasData.length > 0) {
+                renderMesas(mesasData);
+            }
+        });
     </script>
     <script src="scripts/factura-electronica-ui.js"></script>
     <script src="scripts/print-logic.js"></script>
     <script src="scripts/print-monitor.js"></script>
     <script src="scripts/tech-support-alert.js"></script>
+    <script src="scripts/solicitudes-alertas.js"></script>
     <script src="/floating-actions.js" defer></script>
 </body>
 

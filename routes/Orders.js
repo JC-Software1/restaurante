@@ -287,7 +287,8 @@ router.get('/mesa/:numeroMesa', async (req, res) => {
     }
 
     // Buscar usuarios del restaurante (incluye meseros hub con ese nombreRestaurante)
-    const query = { nombreRestaurante: restaurante };
+    const escRest = String(restaurante).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const query = { nombreRestaurante: new RegExp(`^${escRest}$`, 'i') };
     if (sede) {
       query.sede = sede;
     }
@@ -307,11 +308,13 @@ router.get('/mesa/:numeroMesa', async (req, res) => {
     console.log('✅ Usuarios encontrados:', userIds.length);
 
     const mesaNorm = normalizeText(numeroMesa);
+    const mesaBase = mesaNorm.replace(/^mesa\s+/, '').trim();
+    const mesasEquivalentes = Array.from(new Set([mesaNorm, mesaBase, mesaBase ? `mesa ${mesaBase}` : ''].filter(Boolean)));
 
     // Buscar pedido activo primero (estados activos)
     // Incluye órdenes de los locales Y las del mesero hub (via meseroHubId)
     const orderQuery = {
-      mesaNormalizada: mesaNorm,
+      mesaNormalizada: { $in: mesasEquivalentes },
       $or: [
         { userId: { $in: userIds } },
         { meseroHubId: { $in: userIds } }
@@ -333,7 +336,7 @@ router.get('/mesa/:numeroMesa', async (req, res) => {
     if (!order) {
       console.log('🔍 Buscando último pedido de la mesa...');
       order = await Order.findOne({
-        mesaNormalizada: mesaNorm,
+        mesaNormalizada: { $in: mesasEquivalentes },
         $or: [
           { userId: { $in: userIds } },
           { meseroHubId: { $in: userIds } }
@@ -1189,8 +1192,48 @@ router.post('/public', bloquearDemoPublico, async (req, res) => {
       console.error('⚠️ Error descontando stock en pedido público:', error.message);
     }
 
+    const mesaRaw = String(mesa || '').trim();
+    let mesaFinal = mesaRaw;
+
+    // Empatar y auto-crear mesa física (ej. "5" ↔ "Mesa 5"), excepto en pedidos "Para llevar"
+    if (tipoEntregaPedido !== 'domicilio' && mesaFinal) {
+      try {
+        const creador = await User.findById(userId).select('nombreRestaurante sede rol');
+        let adminMesaId = userId;
+        if (creador && creador.nombreRestaurante) {
+          const adminFilter = { nombreRestaurante: creador.nombreRestaurante, rol: 'admin' };
+          if (creador.sede) adminFilter.sede = creador.sede;
+          const adminPrincipal = await User.findOne(adminFilter).select('_id');
+          if (adminPrincipal) adminMesaId = adminPrincipal._id;
+        }
+
+        const normMesa = (val) => String(val || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+        const stripPrefix = (val) => normMesa(val).replace(/^mesa\s+/, '').trim();
+
+        const mesasExistentes = await Mesa.find({ userId: adminMesaId, activa: true }).select('nombre').lean();
+        const exacta = mesasExistentes.find(m => normMesa(m.nombre) === normMesa(mesaFinal));
+        const equivalente = exacta || mesasExistentes.find(m => stripPrefix(m.nombre) === stripPrefix(mesaFinal));
+
+        if (equivalente) {
+          mesaFinal = equivalente.nombre;
+        } else {
+          await Mesa.findOneAndUpdate(
+            { userId: adminMesaId, nombre: mesaFinal },
+            { userId: adminMesaId, nombre: mesaFinal, activa: true },
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+          );
+        }
+      } catch (e) {
+        console.error('⚠️ Error sincronizando mesa en pedido público:', e.message);
+      }
+    }
+
     const orderData = {
-      mesa,
+      mesa: mesaFinal,
       items: itemsConInfo,
       total,
       notas,

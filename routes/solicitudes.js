@@ -4,6 +4,7 @@ const SolicitudMesa = require('../models/SolicitudMesa');
 const Order = require('../models/order');
 const User = require('../models/User');
 const PushToken = require('../models/PushToken');
+const { protect } = require('../middleware/auth');
 const { sendPushNotification, notificarSolicitudMesa } = require('../services/pushNotification');
 
 function normalizarTexto(texto) {
@@ -46,11 +47,14 @@ router.post('/', async (req, res) => {
       });
     }
 
+    const mesaNorm = normalizarTexto(mesa);
+    const mesaBase = mesaNorm.replace(/^mesa\s+/, '').trim();
+    const mesasEquivalentes = Array.from(new Set([mesaNorm, mesaBase, mesaBase ? `mesa ${mesaBase}` : ''].filter(Boolean)));
+
     if (tipo === 'pedir_cuenta') {
       // Verificar que hay un pedido activo para esta mesa
-      const mesaNormalizada = normalizarTexto(mesa);
       const query = {
-        mesaNormalizada,
+        mesaNormalizada: { $in: mesasEquivalentes },
         $or: [
           { userId: { $in: usuarios.map(u => u._id) } },
           { meseroHubId: { $in: usuarios.map(u => u._id) } }
@@ -73,7 +77,7 @@ router.post('/', async (req, res) => {
     // Buscar si ya existe una solicitud activa para esta mesa/tipo
     const existente = await SolicitudMesa.findOne({
       tipo,
-      mesaNormalizada: normalizarTexto(mesa),
+      mesaNormalizada: { $in: mesasEquivalentes },
       restaurante: restauranteRegex,
       estado: 'activa'
     });
@@ -89,10 +93,12 @@ router.post('/', async (req, res) => {
 
       try {
         await notificarSolicitudMesa({
+          solicitudId: existente._id,
           tipo,
           mesa,
           restaurante: restauranteLimpio,
-          sede: sede || ''
+          sede: sede || '',
+          totalCuenta: existente.totalCuenta
         });
       } catch (pushError) {
         console.error('❌ Error reenviando push a staff:', pushError);
@@ -125,10 +131,12 @@ router.post('/', async (req, res) => {
     // Enviar notificación push al personal
     try {
       const resultadoPush = await notificarSolicitudMesa({
+        solicitudId: nuevaSolicitud._id,
         tipo,
         mesa,
         restaurante: restauranteLimpio,
-        sede: sede || ''
+        sede: sede || '',
+        totalCuenta: nuevaSolicitud.totalCuenta
       });
 
       console.log('📤 Resultado push notificación staff:', resultadoPush);
@@ -194,13 +202,62 @@ router.get('/', async (req, res) => {
   }
 });
 
-// ✅ Ruta para marcar solicitud como atendida
-router.patch('/:id/atender', async (req, res) => {
+// ✅ Ruta protegida para el panel del personal (pedidos.html / cocina.html)
+router.get('/panel', protect, async (req, res) => {
+  try {
+    if (!req.nombreRestaurante) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const vista = String(req.query.vista || 'pedidos').toLowerCase();
+    const rol = req.user.rol;
+    let tiposPermitidos;
+
+    if (vista === 'cocina') {
+      tiposPermitidos = ['pedir_cuenta'];
+    } else if (rol === 'mesero') {
+      tiposPermitidos = ['llamar_mesero'];
+    } else {
+      tiposPermitidos = ['llamar_mesero', 'pedir_cuenta'];
+    }
+
+    const query = {
+      restaurante: new RegExp(`^${escapeRegex(String(req.nombreRestaurante).trim())}$`, 'i'),
+      tipo: { $in: tiposPermitidos },
+      estado: 'activa'
+    };
+    if (req.sede) query.sede = req.sede;
+
+    const solicitudes = await SolicitudMesa.find(query)
+      .sort({ createdAt: -1 })
+      .limit(50);
+
+    res.json({
+      success: true,
+      data: solicitudes
+    });
+  } catch (error) {
+    console.error('❌ Error consultando solicitudes de panel:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al consultar solicitudes',
+      error: error.message
+    });
+  }
+});
+
+// ✅ Ruta para marcar solicitud como atendida (Entendido)
+router.patch('/:id/atender', protect, async (req, res) => {
   try {
     const { id } = req.params;
 
-    const solicitud = await SolicitudMesa.findByIdAndUpdate(
-      id,
+    const query = { _id: id };
+    if (req.nombreRestaurante) {
+      query.restaurante = new RegExp(`^${escapeRegex(String(req.nombreRestaurante).trim())}$`, 'i');
+    }
+
+    const solicitud = await SolicitudMesa.findOneAndUpdate(
+      query,
       {
         estado: 'atendida',
         atendidaPor: req.user ? req.user._id : null,
