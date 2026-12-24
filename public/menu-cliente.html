@@ -6,14 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Menú del Cliente</title>
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#183A37">
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/logo.svg">
-<link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
     <style>
@@ -21,213 +20,393 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
-            background: linear-gradient(160deg, #183A37 0%, #2B2118 100%);
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
             min-height: 100vh;
-            padding: 1rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            padding: 1.25rem 1rem 2rem;
+            position: relative;
+            overflow-x: hidden;
         }
 
         body::before {
             content: '';
             position: fixed;
             inset: 0;
-            background-image: radial-gradient(circle at 15% 20%, rgba(201, 162, 39, 0.12) 0%, transparent 40%),
-                radial-gradient(circle at 85% 80%, rgba(201, 162, 39, 0.10) 0%, transparent 40%);
+            background-image: radial-gradient(circle at 12% 8%, rgba(201, 162, 39, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(24, 58, 55, 0.10) 0%, transparent 42%);
             pointer-events: none;
+            z-index: 0;
         }
 
         .container {
-            max-width: 600px;
+            max-width: 560px;
             width: 100%;
+            margin: 0 auto;
             position: relative;
             z-index: 1;
         }
 
+        .brand-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 1.25rem;
+            animation: fadeIn 0.5s var(--ease-out-expo);
+        }
+
+        .brand-bar img {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            border-radius: 10px;
+        }
+
+        .brand-bar span {
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: var(--primary);
+        }
+
         .header {
             text-align: center;
-            color: #F5EFE1;
-            margin-bottom: 2rem;
-            animation: fadeIn 0.6s ease;
+            margin-bottom: 1.5rem;
+            animation: fadeIn 0.6s var(--ease-out-expo);
         }
 
         .header h1 {
-            font-size: 32px;
+            font-size: clamp(1.65rem, 5vw, 2rem);
             font-weight: 800;
-            margin-bottom: 8px;
-            letter-spacing: -0.5px;
+            color: var(--primary);
+            margin-bottom: 6px;
+            letter-spacing: -0.4px;
         }
 
         .header p {
-            font-size: 16px;
-            opacity: 0.85;
-            color: #F5EFE1;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 500;
         }
 
         .mesa-info {
-            background: rgba(245, 239, 225, 0.97);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--jc-coffee) 100%);
             padding: 1rem 1.5rem;
-            border-radius: 16px;
-            margin-bottom: 2rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.75rem;
             text-align: center;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-            animation: slideUp 0.6s ease;
-            border: 1px solid rgba(201, 162, 39, 0.4);
+            box-shadow: var(--shadow-md);
+            border: 1px solid rgba(201, 162, 39, 0.35);
+            color: var(--cream);
+            animation: slideUp 0.6s var(--ease-out-expo);
         }
 
         .mesa-info h2 {
-            font-size: 24px;
+            font-size: 1.35rem;
             font-weight: 700;
-            color: #183A37;
+            color: var(--cream);
             margin-bottom: 4px;
         }
 
         .mesa-info p {
-            font-size: 14px;
-            color: #6B614F;
+            font-size: 0.85rem;
+            color: rgba(245, 239, 225, 0.78);
+        }
+
+        .section-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: var(--accent-2);
+            text-align: center;
+            margin-bottom: 1rem;
         }
 
         .options-grid {
             display: grid;
-            gap: 1.5rem;
-            animation: slideUp 0.6s ease 0.2s both;
+            gap: 1rem;
+            animation: slideUp 0.6s var(--ease-out-expo) 0.12s both;
         }
 
         .option-card {
-            background: rgba(245, 239, 225, 0.98);
-            border-radius: 20px;
-            padding: 2rem;
+            background: var(--card);
+            border-radius: var(--radius-lg);
+            padding: 1.6rem 1.25rem;
             text-align: center;
             cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
-            border: 2px solid transparent;
+            transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s var(--ease-out-expo), border-color 0.4s var(--ease-out-expo);
+            box-shadow: var(--shadow-sm);
+            border: 1.5px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
         }
 
         .option-card:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
-            border-color: #C9A227;
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent);
         }
 
         .option-card:active {
-            transform: translateY(-4px);
+            transform: translateY(-2px) scale(0.99);
         }
 
         .option-icon {
-            width: 84px;
-            height: 84px;
-            margin: 0 auto 1rem;
-            border-radius: 22px;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            width: 66px;
+            height: 66px;
+            margin-bottom: 0.6rem;
+            border-radius: 18px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--jc-green-2) 100%);
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #C9A227;
-            box-shadow: 0 8px 24px rgba(24, 58, 55, 0.3);
-            animation: bounce 2s infinite;
-        }
-
-        .option-icon svg {
-            width: 40px;
-            height: 40px;
+            color: var(--accent);
+            box-shadow: 0 8px 20px rgba(24, 58, 55, 0.25);
         }
 
         .option-card:nth-child(2) .option-icon {
-            animation-delay: 0.2s;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+            color: var(--coffee);
+            box-shadow: 0 8px 20px rgba(201, 162, 39, 0.3);
+        }
+
+        .option-icon svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .option-arrow {
+            margin-top: 0.5rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--accent-2);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .option-title {
-            font-size: 22px;
+            font-size: 1.2rem;
             font-weight: 700;
-            color: #2B2118;
-            margin-bottom: 0.5rem;
+            color: var(--text);
         }
 
         .option-description {
-            font-size: 14px;
-            color: #6B614F;
+            font-size: 0.85rem;
+            color: var(--text-muted);
             line-height: 1.5;
+            max-width: 320px;
+        }
+
+        .btn-back-view {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.6rem 1.1rem;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--primary);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 1.25rem;
+            transition: all 0.3s var(--ease-out-expo);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-back-view:hover {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            transform: translateX(-3px);
+        }
+
+        .mi-pedido-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--jc-coffee) 100%);
+            border: 1px solid rgba(201, 162, 39, 0.45);
+            color: var(--cream);
+            padding: 1.5rem 1.25rem;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            text-align: left;
+            width: 100%;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: var(--shadow-md);
+            transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s var(--ease-out-expo);
+            margin-bottom: 1.5rem;
+            animation: slideUp 0.6s var(--ease-out-expo) 0.1s both;
+        }
+
+        .mi-pedido-primary:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .mi-pedido-primary .primary-icon {
+            width: 56px;
+            height: 56px;
+            flex-shrink: 0;
+            border-radius: 16px;
+            background: rgba(201, 162, 39, 0.16);
+            border: 1px solid rgba(201, 162, 39, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+        }
+
+        .mi-pedido-primary .primary-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .mi-pedido-primary h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--cream);
+            margin-bottom: 4px;
+        }
+
+        .mi-pedido-primary p {
+            font-size: 0.82rem;
+            color: rgba(245, 239, 225, 0.78);
+            line-height: 1.45;
+        }
+
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.85rem;
+            animation: slideUp 0.6s var(--ease-out-expo) 0.2s both;
+        }
+
+        .action-btn {
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 1.15rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.55rem;
+            cursor: pointer;
+            font-family: inherit;
+            transition: transform 0.35s var(--ease-out-expo), border-color 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+            box-shadow: var(--shadow-md);
+        }
+
+        .action-btn:active {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        .action-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            background: var(--accent-soft);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .action-btn span:last-child {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text);
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 1.5rem;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--primary);
+            color: var(--cream);
+            padding: 0.8rem 1.2rem;
+            border-radius: var(--radius-full);
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid rgba(201, 162, 39, 0.4);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.35s var(--ease-out-expo);
+            z-index: 9999;
+            max-width: calc(100vw - 2rem);
+            text-align: center;
+        }
+
+        .toast.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
         }
 
         .loading {
             text-align: center;
-            color: #F5EFE1;
-            padding: 3rem;
+            color: var(--primary);
+            padding: 3rem 1rem;
         }
 
         .loading-spinner {
-            width: 50px;
-            height: 50px;
-            border: 4px solid rgba(245, 239, 225, 0.25);
-            border-top-color: #C9A227;
+            width: 46px;
+            height: 46px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent);
             border-radius: 50%;
             animation: spin 1s linear infinite;
             margin: 0 auto 1rem;
         }
 
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-            }
+        .loading p {
+            font-weight: 600;
+            color: var(--text-muted);
+        }
 
-            to {
-                opacity: 1;
-            }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
 
         @keyframes slideUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes bounce {
-
-            0%,
-            100% {
-                transform: translateY(0);
-            }
-
-            50% {
-                transform: translateY(-10px);
-            }
+            from { opacity: 0; transform: translateY(22px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
+            to { transform: rotate(360deg); }
         }
 
-        @media (max-width: 600px) {
-            .header h1 {
-                font-size: 26px;
+        @media (max-width: 420px) {
+            .actions-grid {
+                grid-template-columns: 1fr;
             }
 
-            .option-icon {
-                width: 68px;
-                height: 68px;
-                border-radius: 18px;
-            }
-
-            .option-title {
-                font-size: 18px;
-            }
-
-            .option-description {
-                font-size: 13px;
+            .action-btn {
+                flex-direction: row;
+                justify-content: flex-start;
+                padding: 0.9rem 1rem;
             }
         }
     </style>
@@ -259,7 +438,6 @@
                 return;
             }
 
-            // Si no hay mesa, verificar si es tipo general
             if (!mesa && urlParams.get('tipo') !== 'general') {
                 showError();
                 return;
@@ -270,7 +448,6 @@
 
         async function verificarRestaurante() {
             try {
-                // Construir los parámetros correctamente
                 const params = new URLSearchParams();
                 params.append('restaurante', restaurante);
 
@@ -278,82 +455,140 @@
                     params.append('sede', sede);
                 }
 
-                console.log('🔍 Verificando:', restaurante, sede || '(sin sede)');
-                console.log('📍 URL:', `${API_URL}/products/public/restaurante?${params.toString()}`);
-
-                // Usar el endpoint público de productos para verificar que el restaurante existe
                 const response = await fetch(`${API_URL}/products/public/restaurante?${params.toString()}`);
-
-                console.log('📊 Response status:', response.status);
 
                 if (response.ok) {
                     const data = await response.json();
-                    console.log('✅ Data:', data);
 
                     if (data.success) {
-                        // El restaurante existe - configurar PWA
                         await setupPWA();
-                        showOptions();
+                        if (urlParams.get('vista') === 'mi-pedido') {
+                            mostrarMiPedido();
+                        } else {
+                            showOptions();
+                        }
                     } else {
-                        console.log('❌ Sin éxito:', data.message);
                         showError();
                     }
                 } else {
-                    console.log('❌ Response no OK:', response.status);
-                    const errorData = await response.json().catch(() => ({}));
-                    console.log('Error data:', errorData);
                     showError();
                 }
             } catch (error) {
-                console.error('❌ Error completo:', error);
+                console.error('Error verificando restaurante:', error);
                 showError();
             }
         }
 
-        function showOptions() {
-            const content = document.getElementById('content');
-            const sedeText = sede ? `<p>Sede: ${sede}</p>` : '';
-
-            content.innerHTML = `
+        function encabezadoRestaurante() {
+            return `
+                <div class="brand-bar">
+                    <img src="/logo.svg" alt="CAJOMA">
+                    <span>CAJOMA - RESTOBAR</span>
+                </div>
                 <div class="header">
                     <h1>Bienvenido</h1>
                     <p>${restaurante}</p>
                 </div>
-
                 ${mesa ? `
                 <div class="mesa-info">
                     <h2>Mesa ${mesa}</h2>
-                    ${sedeText}
+                    ${sede ? `<p>Sede: ${sede}</p>` : ''}
                 </div>
                 ` : `
                 <div class="mesa-info">
                     <h2>Ordena Ahora</h2>
-                    ${sedeText}
+                    ${sede ? `<p>Sede: ${sede}</p>` : ''}
                 </div>
                 `}
+            `;
+        }
 
+        function showOptions() {
+            const content = document.getElementById('content');
+
+            content.innerHTML = `
+                ${encabezadoRestaurante()}
+                <p class="section-label">¿Qué deseas hacer?</p>
                 <div class="options-grid">
-                    <div class="option-card" onclick="irASeguimiento()">
+                    <div class="option-card" onclick="mostrarMiPedido()">
                         <div class="option-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><path d="M8 11h6M11 8v6"/></svg>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
                         </div>
-                        <h3 class="option-title">Ver Mi Pedido</h3>
-                        <p class="option-description">
-                            Consulta el estado actual de tu pedido en tiempo real
-                        </p>
+                        <h3 class="option-title">Mi Pedido</h3>
+                        <p class="option-description">Consulta el estado de tu pedido y solicita atención a tu mesa</p>
+                        <span class="option-arrow">Continuar →</span>
                     </div>
 
                     <div class="option-card" onclick="irAMenu()">
                         <div class="option-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9h8M8 13h5M8 17h8"/><path d="M3 8V7a2 2 0 0 1 2-2h1"/></svg>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9h8M8 13h5M8 17h8"/><path d="M3 8V7a2 2 0 0 1 2-2h1"/></svg>
                         </div>
                         <h3 class="option-title">Hacer un Pedido</h3>
-                        <p class="option-description">
-                            Explora nuestro menú y ordena directamente desde tu mesa
-                        </p>
+                        <p class="option-description">Explora nuestro menú y ordena directamente desde tu mesa</p>
+                        <span class="option-arrow">Ver menú →</span>
                     </div>
                 </div>
             `;
+        }
+
+        function mostrarMiPedido() {
+            const content = document.getElementById('content');
+
+            content.innerHTML = `
+                <button type="button" class="btn-back-view" onclick="showOptions()">
+                    ← Volver
+                </button>
+                ${encabezadoRestaurante()}
+                <p class="section-label">Mi Pedido</p>
+
+                <button type="button" class="mi-pedido-primary" onclick="irASeguimiento()">
+                    <span class="primary-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><path d="M8 11h6M11 8v6"/></svg>
+                    </span>
+                    <span>
+                        <h3>Ver mi pedido</h3>
+                        <p>Consulta el estado actual de tu pedido en tiempo real</p>
+                    </span>
+                </button>
+
+                <p class="section-label">Atención y servicios</p>
+                <div class="actions-grid">
+                    <button type="button" class="action-btn" data-accion="llamar-mesero" onclick="accionPendiente('Llamar mesero')">
+                        <span class="action-icon">🔔</span>
+                        <span>Llamar mesero</span>
+                    </button>
+                    <button type="button" class="action-btn" data-accion="pedir-cuenta" onclick="accionPendiente('Pedir cuenta')">
+                        <span class="action-icon">🧾</span>
+                        <span>Pedir cuenta</span>
+                    </button>
+                    <button type="button" class="action-btn" data-accion="redes-sociales" onclick="accionPendiente('Redes sociales')">
+                        <span class="action-icon">📲</span>
+                        <span>Redes sociales</span>
+                    </button>
+                    <button type="button" class="action-btn" data-accion="whatsapp" onclick="accionPendiente('WhatsApp')">
+                        <span class="action-icon">💬</span>
+                        <span>WhatsApp</span>
+                    </button>
+                    <button type="button" class="action-btn" data-accion="calificar-google" onclick="accionPendiente('Calificar en Google')">
+                        <span class="action-icon">⭐</span>
+                        <span>Calificar en Google</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        function accionPendiente(nombre) {
+            let toast = document.getElementById('miPedidoToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'miPedidoToast';
+                toast.className = 'toast';
+                document.body.appendChild(toast);
+            }
+            toast.textContent = `${nombre}: función disponible próximamente`;
+            toast.classList.add('visible');
+            clearTimeout(window.__miPedidoToastTimer);
+            window.__miPedidoToastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
         }
 
         async function setupPWA() {
@@ -362,7 +597,6 @@
                 const response = await fetch('/manifest.json');
                 const manifest = await response.json();
 
-                // Actualizar nombre del restaurante para iOS PWA
                 if (mesa) {
                     manifest.name = `${restaurante} - Mesa ${mesa}`;
                     manifest.short_name = `${restaurante} - ${mesa}`;
@@ -371,7 +605,6 @@
                     manifest.short_name = restaurante;
                 }
 
-                // Asegurar que la start_url sea la actual completa
                 manifest.start_url = window.location.href;
 
                 const stringManifest = JSON.stringify(manifest);
@@ -379,11 +612,6 @@
                 const manifestURL = URL.createObjectURL(blob);
 
                 manifestLink.setAttribute('href', manifestURL);
-                console.log('✅ Manifest dinámico generado:', {
-                    name: manifest.name,
-                    short_name: manifest.short_name,
-                    start_url: manifest.start_url
-                });
             } catch (e) {
                 console.error('Error configurando PWA:', e);
             }
@@ -428,11 +656,12 @@
         function showError() {
             const content = document.getElementById('content');
             content.innerHTML = `
+                <div class="brand-bar">
+                    <img src="/logo.svg" alt="CAJOMA">
+                    <span>CAJOMA - RESTOBAR</span>
+                </div>
                 <div class="header">
-                    <h1>
-                        <svg class="jc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-                        Información Incompleta
-                    </h1>
+                    <h1>Información Incompleta</h1>
                     <p>El código QR no contiene la información necesaria</p>
                 </div>
             `;

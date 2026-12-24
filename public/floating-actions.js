@@ -276,6 +276,10 @@
     initSidebarEnhancements();
     initBrandLogoSync();
 
+    const page = (location.pathname.split('/').pop() || '').toLowerCase();
+    const paginasClienteQR = new Set(['menu-cliente.html', 'hacer-pedido.html', 'seguimiento.html']);
+    if (paginasClienteQR.has(page)) return;
+
     if (document.getElementById('jcFloatingActions')) return;
 
     const wrap = document.createElement('div');
