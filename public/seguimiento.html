@@ -4,15 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mandao - Seguimiento de Pedido</title>
+    <title>Seguimiento de Pedido</title>
 
-    <!-- Mandao PWA -->
     <meta name="theme-color" content="#183A37">
-    <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/logo.svg">
 <script src="/pwa-init.js" defer></script>
 
     <style>
@@ -53,6 +50,15 @@
         .header p {
             font-size: 16px;
             opacity: 0.9;
+        }
+
+        .header-logo {
+            max-width: 90px;
+            max-height: 90px;
+            object-fit: contain;
+            border-radius: 14px;
+            margin: 0 auto 0.75rem;
+            display: block;
         }
 
         /* NOTIFICATION PERMISSION BANNER */
@@ -1186,8 +1192,9 @@
     </div>
 
     <div class="container">
-        <div class="header">
-            <h1>🚀 Mandao</h1>
+        <div class="header" id="restauranteHeader">
+            <img id="headerLogo" class="header-logo" alt="" style="display:none;">
+            <h1 id="headerRestaurante">Cargando...</h1>
             <p>Monitorea tu pedido en tiempo real</p>
         </div>
 
@@ -1447,16 +1454,17 @@
 
         function showNativeNotification(emoji, title, message) {
             try {
-                const notification = new Notification(`${emoji} ${title}`, {
+                const opciones = {
                     body: message,
-                    icon: '/logo.svg',
                     badge: '/icon-badge.png',
                     tag: 'order-status-update',
                     renotify: true,
                     requireInteraction: false,
                     vibrate: [200, 100, 200],
                     silent: false
-                });
+                };
+                if (window.__logoPublico) opciones.icon = window.__logoPublico;
+                const notification = new Notification(`${emoji} ${title}`, opciones);
 
                 notification.onclick = () => {
                     window.focus();
@@ -1611,7 +1619,49 @@
             localStorage.setItem('iosPwaModalDismissed', Date.now().toString());
         }
 
+        async function cargarConfiguracionPublica() {
+            if (!restaurante) return;
+            try {
+                const params = new URLSearchParams({ restaurante });
+                if (sede) params.append('sede', sede);
+                const res = await fetch(`${API_URL}/auth/publico?${params.toString()}`);
+                const data = await res.json();
+                if (!data.success || !data.data) return;
+
+                const nombre = data.data.nombreRestaurante || restaurante;
+                window.__logoPublico = data.data.logoUrl || '';
+                document.getElementById('headerRestaurante').textContent = nombre;
+                document.title = `${nombre} - Seguimiento de Pedido`;
+
+                const logo = document.getElementById('headerLogo');
+                if (data.data.logoUrl) {
+                    logo.src = data.data.logoUrl;
+                    logo.alt = nombre;
+                    logo.style.display = 'block';
+                    let icon = document.querySelector('link[rel="icon"]');
+                    if (!icon) {
+                        icon = document.createElement('link');
+                        icon.rel = 'icon';
+                        document.head.appendChild(icon);
+                    }
+                    icon.href = data.data.logoUrl;
+                    let touchIcon = document.querySelector('link[rel="apple-touch-icon"]');
+                    if (!touchIcon) {
+                        touchIcon = document.createElement('link');
+                        touchIcon.rel = 'apple-touch-icon';
+                        document.head.appendChild(touchIcon);
+                    }
+                    touchIcon.href = data.data.logoUrl;
+                }
+            } catch (e) {
+                console.error('Error cargando configuración pública:', e);
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('headerRestaurante').textContent = restaurante || '';
+            await cargarConfiguracionPublica();
+
             // Inicializar audio context con interacción del usuario
             document.addEventListener('click', () => {
                 if (!audioContext) {

@@ -1568,6 +1568,129 @@ router.post('/matias-config/logo', protect, logoUpload.single('logo'), async (re
     }
 });
 
+const normalizarEnlacePublico = (valor) => {
+    const limpio = String(valor || '').trim();
+    if (!limpio) return '';
+    if (/^https?:\/\//i.test(limpio)) return limpio;
+    return `https://${limpio}`;
+};
+
+router.get('/configuracion-cliente', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.split(' ')[1];
+        if (!token) return res.status(401).json({ success: false, message: 'No autorizado' });
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion');
+        const user = await User.findById(decoded.id);
+
+        if (!user || user.rol !== 'admin') {
+            return res.status(403).json({ success: false, message: 'Requiere rol de administrador' });
+        }
+
+        res.json({
+            success: true,
+            data: {
+                instagram: normalizarEnlacePublico(user.configuracionCliente?.instagram),
+                facebook: normalizarEnlacePublico(user.configuracionCliente?.facebook),
+                tiktok: normalizarEnlacePublico(user.configuracionCliente?.tiktok),
+                whatsappPublico: String(user.configuracionCliente?.whatsappPublico || '').replace(/\D/g, ''),
+                googleResenas: normalizarEnlacePublico(user.configuracionCliente?.googleResenas),
+                logoUrl: (user.matiasConfig && user.matiasConfig.logoUrl) || ''
+            }
+        });
+    } catch (error) {
+        console.error('Error al obtener configuración de cliente:', error);
+        res.status(500).json({ success: false, message: 'Error al obtener configuración' });
+    }
+});
+
+router.put('/configuracion-cliente', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.split(' ')[1];
+        if (!token) return res.status(401).json({ success: false, message: 'No autorizado' });
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion');
+        const user = await User.findById(decoded.id);
+
+        if (!user || user.rol !== 'admin') {
+            return res.status(403).json({ success: false, message: 'Requiere rol de administrador' });
+        }
+
+        const { instagram, facebook, tiktok, whatsappPublico, googleResenas } = req.body || {};
+        const whatsappDigitos = String(whatsappPublico || '').replace(/\D/g, '');
+
+        if (whatsappDigitos && (whatsappDigitos.length < 8 || whatsappDigitos.length > 15)) {
+            return res.status(400).json({ success: false, message: 'El número de WhatsApp debe tener entre 8 y 15 dígitos (con código de país)' });
+        }
+
+        user.configuracionCliente = {
+            instagram: normalizarEnlacePublico(instagram),
+            facebook: normalizarEnlacePublico(facebook),
+            tiktok: normalizarEnlacePublico(tiktok),
+            whatsappPublico: whatsappDigitos,
+            googleResenas: normalizarEnlacePublico(googleResenas)
+        };
+
+        await user.save();
+
+        res.json({
+            success: true,
+            message: 'Configuración de redes y contacto guardada exitosamente',
+            data: user.configuracionCliente
+        });
+    } catch (error) {
+        console.error('Error al guardar configuración de cliente:', error);
+        res.status(500).json({ success: false, message: 'Error al guardar configuración' });
+    }
+});
+
+router.get('/publico', async (req, res) => {
+    try {
+        const nombre = String(req.query.restaurante || '').trim();
+        if (!nombre) {
+            return res.status(400).json({ success: false, message: 'Restaurante requerido' });
+        }
+
+        const sede = String(req.query.sede || '').trim();
+        const escapado = nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const nombreRegex = new RegExp(`^${escapado}$`, 'i');
+        const sedeEscapada = sede.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const sedeRegex = sede ? new RegExp(`^${sedeEscapada}$`, 'i') : null;
+
+        let user = null;
+        if (sedeRegex) {
+            user = await User.findOne({ nombreRestaurante: nombreRegex, rol: 'admin', sede: sedeRegex }).sort({ createdAt: 1 });
+            if (!user) {
+                user = await User.findOne({ nombreRestaurante: nombreRegex, rol: 'admin', $or: [{ sede: '' }, { sede: null }] }).sort({ createdAt: 1 });
+            }
+        }
+        if (!user) {
+            user = await User.findOne({ nombreRestaurante: nombreRegex, rol: 'admin' }).sort({ createdAt: 1 });
+        }
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'Restaurante no encontrado' });
+        }
+
+        const cfg = user.configuracionCliente || {};
+        res.json({
+            success: true,
+            data: {
+                nombreRestaurante: user.nombreRestaurante,
+                sede: user.sede || '',
+                logoUrl: (user.matiasConfig && user.matiasConfig.logoUrl) || '',
+                instagram: normalizarEnlacePublico(cfg.instagram),
+                facebook: normalizarEnlacePublico(cfg.facebook),
+                tiktok: normalizarEnlacePublico(cfg.tiktok),
+                whatsappPublico: String(cfg.whatsappPublico || '').replace(/\D/g, ''),
+                googleResenas: normalizarEnlacePublico(cfg.googleResenas)
+            }
+        });
+    } catch (error) {
+        console.error('Error al obtener datos públicos del restaurante:', error);
+        res.status(500).json({ success: false, message: 'Error al obtener datos del restaurante' });
+    }
+});
+
 // Eliminar usuarios masivamente + toda la información de sus restaurantes (solo superadmin)
 router.post('/superadmin/eliminar-usuarios', async (req, res) => {
     try {

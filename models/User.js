@@ -164,6 +164,14 @@ const userSchema = new mongoose.Schema({
     environment: { type: String, enum: ['sandbox', 'production'], default: 'sandbox' },
     activo: { type: Boolean, default: false },          // ¿Facturación activada?
     logoUrl: { type: String, default: '' }            // URL del logo del restaurante
+  },
+
+  configuracionCliente: {
+    instagram: { type: String, default: '' },
+    facebook: { type: String, default: '' },
+    tiktok: { type: String, default: '' },
+    whatsappPublico: { type: String, default: '' },
+    googleResenas: { type: String, default: '' }
   }
 }, {
   timestamps: true,

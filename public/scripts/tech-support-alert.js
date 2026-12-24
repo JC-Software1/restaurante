@@ -15,6 +15,9 @@
     const isLoginPage = path.endsWith('index.html') || 
                          path.endsWith('login.html') || 
                          path.endsWith('register.html') ||
+                         path.endsWith('menu-cliente.html') ||
+                         path.endsWith('hacer-pedido.html') ||
+                         path.endsWith('seguimiento.html') ||
                          path === '/' || 
                          path === '';
     if (isLoginPage) {

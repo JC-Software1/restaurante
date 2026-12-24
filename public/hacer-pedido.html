@@ -5,8 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Menú Digital</title>
-    <link rel="icon" type="image/svg+xml" href="/logo.svg">
-    <link rel="apple-touch-icon" href="/logo.svg">
     <link
         href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
@@ -102,6 +100,20 @@
         }
 
         .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-logo {
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+
+        .header-brand-text {
             display: flex;
             flex-direction: column;
             gap: 2px;
@@ -1239,6 +1251,114 @@
             }
         }
 
+        /* ==================== VISOR DE IMAGEN ==================== */
+        .product-image.has-image {
+            cursor: zoom-in;
+        }
+
+        .image-viewer {
+            position: fixed;
+            inset: 0;
+            z-index: 10002;
+            background: rgba(24, 58, 55, 0.88);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .image-viewer.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .image-viewer-stage {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            max-height: 88vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .image-viewer-stage img {
+            max-width: 100%;
+            max-height: 82vh;
+            object-fit: contain;
+            transition: transform 0.3s var(--ease-out-expo);
+            transform-origin: center center;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        .image-viewer-close {
+            position: absolute;
+            top: 1.25rem;
+            right: 1.25rem;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid rgba(245, 239, 225, 0.5);
+            background: rgba(43, 33, 24, 0.75);
+            color: #F5EFE1;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s var(--ease-out-expo);
+        }
+
+        .image-viewer-close:hover {
+            background: var(--gold);
+            color: var(--charcoal);
+        }
+
+        .image-viewer-controls {
+            position: absolute;
+            bottom: 1.25rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.6rem;
+        }
+
+        .image-viewer-btn {
+            min-width: 46px;
+            height: 46px;
+            padding: 0 0.75rem;
+            border-radius: 50px;
+            border: 1px solid rgba(201, 162, 39, 0.5);
+            background: rgba(43, 33, 24, 0.85);
+            color: #F5EFE1;
+            font-size: 1.15rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s var(--ease-out-expo);
+        }
+
+        .image-viewer-btn:hover {
+            background: var(--gold);
+            color: var(--charcoal);
+        }
+
+        .image-viewer-caption {
+            position: absolute;
+            top: 1.25rem;
+            left: 1.25rem;
+            color: #F5EFE1;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+
         /* ==================== ESTILOS DE IMPRESIÓN (COMANDA) ==================== */
         @media print {
 
@@ -1367,8 +1487,11 @@
     <header class="header">
         <div class="header-content">
             <div class="header-brand">
-                <h1 id="headerRestaurante">Cargando...</h1>
-                <span class="location" id="headerMesa">Mesa -</span>
+                <img id="headerLogo" class="header-logo" alt="" style="display:none;">
+                <div class="header-brand-text">
+                    <h1 id="headerRestaurante">Cargando...</h1>
+                    <span class="location" id="headerMesa">Mesa -</span>
+                </div>
             </div>
             <a href="#" class="btn-back" id="btnBack">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -1414,6 +1537,20 @@
             🛒
             <span class="cart-badge" id="cartBadge">0</span>
         </button>
+    </div>
+
+    <!-- IMAGE VIEWER -->
+    <div class="image-viewer" id="imageViewer">
+        <div class="image-viewer-caption" id="imageViewerCaption"></div>
+        <button type="button" class="image-viewer-close" id="imageViewerClose" aria-label="Cerrar">×</button>
+        <div class="image-viewer-stage" id="imageViewerStage">
+            <img id="imageViewerImg" src="" alt="">
+        </div>
+        <div class="image-viewer-controls">
+            <button type="button" class="image-viewer-btn" id="imageZoomOut" aria-label="Alejar">−</button>
+            <button type="button" class="image-viewer-btn" id="imageZoomReset" aria-label="Restablecer">1x</button>
+            <button type="button" class="image-viewer-btn" id="imageZoomIn" aria-label="Acercar">+</button>
+        </div>
     </div>
 
     <!-- CART MODAL -->
@@ -1463,6 +1600,8 @@
         let currentUser = null;
         let currentFilter = 'todos';
         let tipoPedido = 'local';
+        let configPublico = {};
+        let zoomImagen = 1;
 
         // Emoji categories map
         const categoryEmojis = {
@@ -1503,8 +1642,42 @@
             if (sede) backParams.append('sede', sede);
             document.getElementById('btnBack').href = `menu-cliente.html?${backParams.toString()}`;
 
+            await cargarConfiguracionPublica();
             await loadUserAndProducts();
         });
+
+        async function cargarConfiguracionPublica() {
+            try {
+                const params = new URLSearchParams({ restaurante });
+                if (sede) params.append('sede', sede);
+                const res = await fetch(`${API_URL}/auth/publico?${params.toString()}`);
+                const data = await res.json();
+                if (!data.success || !data.data) return;
+
+                configPublico = data.data;
+                const nombre = configPublico.nombreRestaurante || restaurante;
+                document.getElementById('headerRestaurante').textContent = nombre;
+                document.title = nombre;
+
+                const logo = document.getElementById('headerLogo');
+                if (configPublico.logoUrl) {
+                    logo.src = configPublico.logoUrl;
+                    logo.alt = nombre;
+                    logo.style.display = 'block';
+                    let icon = document.querySelector('link[rel="icon"]');
+                    if (!icon) {
+                        icon = document.createElement('link');
+                        icon.rel = 'icon';
+                        document.head.appendChild(icon);
+                    }
+                    icon.href = configPublico.logoUrl;
+                } else {
+                    logo.style.display = 'none';
+                }
+            } catch (e) {
+                console.error('Error cargando configuración pública:', e);
+            }
+        }
 
         async function loadUserAndProducts() {
             try {
@@ -1693,7 +1866,7 @@
                                         ${!p.disponible ? '<span class="product-badge">Agotado</span>' : ''}
                                         ${hasShortage && p.disponible ? '<span class="product-badge warning">⚠️ Faltante</span>' : ''}
 
-                                        <div class="product-image">
+                                        <div class="product-image ${p.imagen ? 'has-image' : ''}" ${p.imagen ? `onclick="event.stopPropagation(); abrirVisorImagen('${p._id}')"` : ''}>
                                             ${p.imagen ? `<img src="${p.imagen}" alt="${p.nombre}" style="width: 100%; height: 100%; object-fit: cover;">` : itemEmoji}
                                         </div>
 
@@ -2017,6 +2190,48 @@
                 </div>
             `;
         }
+
+        function abrirVisorImagen(productId) {
+            const producto = allProducts.find(p => p._id === productId);
+            if (!producto || !producto.imagen) return;
+
+            zoomImagen = 1;
+            const viewer = document.getElementById('imageViewer');
+            const img = document.getElementById('imageViewerImg');
+            img.src = producto.imagen;
+            img.alt = producto.nombre;
+            img.style.transform = 'scale(1)';
+            document.getElementById('imageViewerCaption').textContent = producto.nombre;
+            document.getElementById('imageZoomReset').textContent = '1x';
+            viewer.classList.add('active');
+        }
+
+        function cerrarVisorImagen() {
+            document.getElementById('imageViewer').classList.remove('active');
+        }
+
+        function ajustarZoomImagen(delta) {
+            zoomImagen = Math.min(3, Math.max(1, Math.round((zoomImagen + delta) * 10) / 10));
+            document.getElementById('imageViewerImg').style.transform = `scale(${zoomImagen})`;
+            document.getElementById('imageZoomReset').textContent = `${zoomImagen}x`;
+        }
+
+        function restablecerZoomImagen() {
+            zoomImagen = 1;
+            document.getElementById('imageViewerImg').style.transform = 'scale(1)';
+            document.getElementById('imageZoomReset').textContent = '1x';
+        }
+
+        document.getElementById('imageViewerClose').addEventListener('click', cerrarVisorImagen);
+        document.getElementById('imageViewer').addEventListener('click', (e) => {
+            if (e.target.id === 'imageViewer' || e.target.id === 'imageViewerStage') cerrarVisorImagen();
+        });
+        document.getElementById('imageZoomIn').addEventListener('click', () => ajustarZoomImagen(0.4));
+        document.getElementById('imageZoomOut').addEventListener('click', () => ajustarZoomImagen(-0.4));
+        document.getElementById('imageZoomReset').addEventListener('click', restablecerZoomImagen);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') cerrarVisorImagen();
+        });
 
         document.getElementById('cartModal').addEventListener('click', (e) => {
             if (e.target.id === 'cartModal') {
