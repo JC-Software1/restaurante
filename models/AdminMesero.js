@@ -25,7 +25,8 @@ const adminMeseroSchema = new mongoose.Schema({
     editarGastos: { type: Boolean, default: false },     // NUEVO
     eliminarGastos: { type: Boolean, default: false },   // NUEVO
     verReportes: { type: Boolean, default: false },
-    verLiquidaciones: { type: Boolean, default: false }
+    verLiquidaciones: { type: Boolean, default: false },
+    sumarSellos: { type: Boolean, default: false }
   },
   activo: {
     type: Boolean,

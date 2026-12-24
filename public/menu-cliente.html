@@ -655,7 +655,7 @@
                         <span class="option-arrow">Ver menú →</span>
                     </div>
 
-                    <div class="option-card" data-accion="tarjeta-fidelidad" onclick="accionPendiente('Tarjeta de fidelidad')">
+                    <div class="option-card" data-accion="tarjeta-fidelidad" onclick="abrirTarjetaFidelidad()">
                         <div class="option-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
                         </div>
@@ -920,6 +920,86 @@
             } catch (error) {
                 console.error('Error al pedir cuenta:', error);
                 Swal.fire({ icon: 'error', text: 'Error al consultar tu cuenta. Intenta nuevamente.', timer: 3000, showConfirmButton: false });
+            }
+        }
+
+        async function abrirTarjetaFidelidad() {
+            const cfg = configPublico.fidelidadConfig || {};
+            if (cfg.activa === false) {
+                mostrarToast('Este restaurante no tiene activa la tarjeta de fidelidad por ahora.');
+                return;
+            }
+
+            const keyStorage = 'jc_fidelidad_codigo_' + encodeURIComponent(String(restaurante || '').toLowerCase().trim());
+            const codigoGuardado = localStorage.getItem(keyStorage);
+
+            if (codigoGuardado) {
+                window.location.href = `tarjeta-fidelidad.html?codigo=${encodeURIComponent(codigoGuardado)}`;
+                return;
+            }
+
+            const nombreRest = escapeHtmlCliente(configPublico.nombreRestaurante || restaurante || 'este restaurante');
+            const result = await Swal.fire({
+                title: 'Tu Tarjeta de Fidelidad',
+                html: `
+                    <p style="font-size:0.9rem;color:#4a5568;margin-bottom:14px;">
+                        Únete a <strong>${nombreRest}</strong> y acumula sellos para ganar: <strong>${escapeHtmlCliente(cfg.premioTexto || 'Premios especiales')}</strong>.
+                    </p>
+                    <div style="text-align:left;display:flex;flex-direction:column;gap:10px;">
+                        <div>
+                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;display:block;margin-bottom:4px;">Tu nombre *</label>
+                            <input id="fidClienteNombre" class="swal2-input" style="margin:0;width:100%;font-size:0.95rem;" placeholder="Ej: Juan Pérez" maxlength="80">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;display:block;margin-bottom:4px;">Teléfono / WhatsApp (opcional, evita duplicados)</label>
+                            <input id="fidClienteTelefono" type="tel" class="swal2-input" style="margin:0;width:100%;font-size:0.95rem;" placeholder="Ej: 3001234567" maxlength="20">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;display:block;margin-bottom:4px;">Fecha de nacimiento (opcional)</label>
+                            <input id="fidClienteNacimiento" type="date" class="swal2-input" style="margin:0;width:100%;font-size:0.95rem;">
+                        </div>
+                    </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'Crear y guardar mi tarjeta',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#183A37',
+                showLoaderOnConfirm: true,
+                preConfirm: async () => {
+                    const nombre = (document.getElementById('fidClienteNombre')?.value || '').trim();
+                    const telefono = (document.getElementById('fidClienteTelefono')?.value || '').trim();
+                    const fechaNacimiento = (document.getElementById('fidClienteNacimiento')?.value || '').trim();
+                    if (nombre.length < 2) {
+                        Swal.showValidationMessage('Por favor ingresa tu nombre (mínimo 2 letras)');
+                        return false;
+                    }
+                    try {
+                        const res = await fetch(`${API_URL}/fidelidad/publico/registrar`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                restaurante,
+                                sede: sede || '',
+                                nombre,
+                                telefono,
+                                fechaNacimiento
+                            })
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success || !data.data?.cliente?.codigoUnico) {
+                            throw new Error(data.message || 'No se pudo crear tu tarjeta');
+                        }
+                        return data.data;
+                    } catch (err) {
+                        Swal.showValidationMessage(err.message || 'Error de conexión');
+                        return false;
+                    }
+                }
+            });
+
+            if (result.isConfirmed && result.value && result.value.cliente) {
+                const codigo = result.value.cliente.codigoUnico;
+                localStorage.setItem(keyStorage, codigo);
+                window.location.href = `tarjeta-fidelidad.html?codigo=${encodeURIComponent(codigo)}`;
             }
         }
 

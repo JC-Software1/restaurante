@@ -172,6 +172,35 @@ const userSchema = new mongoose.Schema({
     tiktok: { type: String, default: '' },
     whatsappPublico: { type: String, default: '' },
     googleResenas: { type: String, default: '' }
+  },
+
+  fidelidadConfig: {
+    activa: { type: Boolean, default: true },
+    tituloTarjeta: { type: String, default: 'Tarjeta de Fidelidad', trim: true, maxlength: 80 },
+    subtitulo: { type: String, default: 'Acumula sellos en cada visita y reclama tu premio', trim: true, maxlength: 140 },
+    premioTexto: { type: String, default: '¡Premio especial por completar tus sellos!', trim: true, maxlength: 140 },
+    totalSellos: { type: Number, default: 10, min: 3, max: 20 },
+    iconoSello: { type: String, default: '⭐', maxlength: 12 },
+    colorFondo: { type: String, default: '#183A37', maxlength: 20 },
+    colorSecundario: { type: String, default: '#0F2523', maxlength: 20 },
+    colorAcento: { type: String, default: '#C9A227', maxlength: 20 },
+    colorTexto: { type: String, default: '#F5EFE1', maxlength: 20 },
+    posicionLogo: {
+      type: String,
+      enum: ['arriba-izquierda', 'arriba-centro', 'arriba-derecha', 'oculto'],
+      default: 'arriba-izquierda'
+    },
+    posicionNombreRestaurante: {
+      type: String,
+      enum: ['junto-logo', 'centro', 'arriba', 'abajo'],
+      default: 'junto-logo'
+    },
+    posicionNombreCliente: {
+      type: String,
+      enum: ['superior', 'medio', 'inferior'],
+      default: 'medio'
+    },
+    mostrarProgresoBarra: { type: Boolean, default: true }
   }
 }, {
   timestamps: true,

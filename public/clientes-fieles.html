@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes Fieles - CAJOMA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="sidebar.css">
+    <script src="icons.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --primary: #183A37;
+            --primary-dark: #0F2523;
+            --accent: #C9A227;
+            --cream: #F5EFE1;
+            --bg: #F6F2EA;
+            --card: #FFFFFF;
+            --border: #E2DACB;
+            --text: #1F2421;
+            --muted: #667085;
+            --danger: #C0392B;
+            --success: #2F855A;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .layout { display: flex; min-height: 100vh; }
+        .main-content {
+            flex: 1;
+            padding: 26px 28px 60px;
+            margin-left: 260px;
+            min-width: 0;
+        }
+        .page-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .page-title {
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        .page-subtitle {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-top: 4px;
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: var(--primary); color: var(--cream); }
+        .btn-gold { background: var(--accent); color: #1f1a0d; }
+        .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+        .btn-danger { background: #fdecec; color: var(--danger); border: 1px solid #f5c2c0; }
+        .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 9px; }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px 18px;
+            box-shadow: 0 6px 18px rgba(24, 58, 55, 0.05);
+        }
+        .kpi-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--muted);
+        }
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-top: 6px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .search-input {
+            flex: 1;
+            min-width: 240px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #fff;
+            font-size: 0.92rem;
+            font-family: inherit;
+        }
+
+        .clients-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 16px;
+        }
+        .client-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 8px 22px rgba(24, 58, 55, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .client-card.listo {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.28), 0 10px 24px rgba(24, 58, 55, 0.08);
+        }
+        .client-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .client-name {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        .client-code {
+            font-family: monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #6b530e;
+            background: rgba(201, 162, 39, 0.16);
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .client-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.83rem;
+            color: var(--muted);
+        }
+        .bday-badge {
+            display: inline-block;
+            background: #ebf8ff;
+            color: #2b6cb0;
+            font-weight: 700;
+            font-size: 0.74rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-left: 6px;
+        }
+        .bday-badge.hoy {
+            background: #fefcbf;
+            color: #975a16;
+        }
+        .stamps-box {
+            background: #f9f6f0;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 12px;
+        }
+        .stamps-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .stat-num {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        .stat-lbl {
+            font-size: 0.7rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .progress-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #e2dacb;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 0.3s ease;
+        }
+        .client-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .empty-state {
+            background: var(--card);
+            border: 1px dashed var(--border);
+            border-radius: 16px;
+            padding: 48px 20px;
+            text-align: center;
+            color: var(--muted);
+            grid-column: 1 / -1;
+        }
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 1200;
+            background: var(--primary);
+            color: var(--cream);
+            border: none;
+            border-radius: 10px;
+            padding: 9px 11px;
+            cursor: pointer;
+            font-size: 1.15rem;
+        }
+        @media (max-width: 900px) {
+            .main-content { margin-left: 0; padding: 70px 14px 40px; }
+            .menu-toggle { display: inline-flex; }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menú">☰</button>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <img src="/logo.svg" alt="Logo" class="brand-logo">
+                    <span class="brand-name">CAJOMA</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Principal</div>
+                    <a href="productos.html" class="nav-item"><span class="nav-icon">🍽️</span><span>Platos</span></a>
+                    <a href="pedidos.html" class="nav-item"><span class="nav-icon">📋</span><span>Pedidos</span></a>
+                    <a href="gastos.html" class="nav-item"><span class="nav-icon">🧾</span><span>Gastos</span></a>
+                    <a href="qr-generator.html" class="nav-item"><span class="nav-icon">📱</span><span>Códigos QR</span></a>
+                    <a href="reportes.html" class="nav-item"><span class="nav-icon">📊</span><span>Reportes</span></a>
+                    <a href="facturas.html" class="nav-item"><span class="nav-icon">📄</span><span>Facturas</span></a>
+                    <a href="cocina.html" class="nav-item"><span class="nav-icon">👨‍🍳</span><span>Cocina</span></a>
+                    <a href="catalogo-productos.html" class="nav-item"><span class="nav-icon">📖</span><span>Catálogo</span></a>
+                    <a href="alimentos.html" class="nav-item"><span class="nav-icon">🥫</span><span>Alimentos</span></a>
+                    <a href="referidos.html" class="nav-item"><span class="nav-icon">🎁</span><span>Referidos</span></a>
+                </div>
+                <div class="nav-section" id="adminSection" style="display: none;">
+                    <div class="nav-section-title">Administración</div>
+                    <a href="administrador.html" class="nav-item"><span class="nav-icon">👥</span><span>Usuarios</span></a>
+                    <a href="liquidacion.html" class="nav-item"><span class="nav-icon">💰</span><span>Liquidación</span></a>
+                    <a href="historial-liquidaciones.html" class="nav-item"><span class="nav-icon">📜</span><span>Historial</span></a>
+                    <a href="solicitudes.html" class="nav-item"><span class="nav-icon">🙋</span><span>Solicitudes</span></a>
+                    <a href="clientes-fieles.html" class="nav-item active"><span class="nav-icon">⭐</span><span>Clientes fieles</span></a>
+                    <a href="ajustes.html" class="nav-item"><span class="nav-icon">⚙️</span><span>Ajustes</span></a>
+                </div>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" id="sidebarUserAvatar">U</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebarUserName">Usuario</div>
+                        <div class="user-role" id="sidebarUserRole">Rol</div>
+                    </div>
+                </div>
+                <button class="btn-logout" onclick="logout()">Cerrar Sesión</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Clientes Fieles</h1>
+                    <p class="page-subtitle">Gestiona tus clientes, marca sellos en cada visita y canjea premios.</p>
+                </div>
+                <div class="header-actions">
+                    <a href="ajustes.html#card-fidelidad" class="btn btn-outline" id="btnEditarDiseno">🎨 Editar diseño</a>
+                    <button type="button" class="btn btn-primary" onclick="abrirModalNuevoCliente()">＋ Registrar cliente</button>
+                </div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Clientes</div>
+                    <div class="kpi-value" id="kpiTotal">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Listos para Premio</div>
+                    <div class="kpi-value" id="kpiPremio" style="color:#b7791f;">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Cumpleaños este mes</div>
+                    <div class="kpi-value" id="kpiCumple" style="color:#2b6cb0;">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Sellos históricos</div>
+                    <div class="kpi-value" id="kpiSellos">0</div>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <input type="text" id="buscarCliente" class="search-input" placeholder="Buscar por nombre, teléfono o código (ej: CF-XXXXXX)..." oninput="filtrarLocal()">
+                <button type="button" class="btn btn-outline" onclick="cargarClientes()">🔄 Actualizar</button>
+            </div>
+
+            <div class="clients-grid" id="clientesGrid">
+                <div class="empty-state">Cargando clientes fieles...</div>
+            </div>
+        </main>
+    </div>
+
+    <script src="scripts/fidelidad-card.js"></script>
+    <script>
+        const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
+        let currentUser = null;
+        let clientesData = [];
+        let fidelidadConfig = {};
+        let metaRestaurante = { nombreRestaurante: '', logoUrl: '' };
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            window.location.href = 'index.html';
+        }
+
+        function formatFechaCorta(dateStr) {
+            if (!dateStr) return '—';
+            const d = new Date(dateStr);
+            if (Number.isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function formatCumple(ymd) {
+            if (!ymd) return 'No registrada';
+            const parts = String(ymd).split('-');
+            if (parts.length !== 3) return ymd;
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
+        }
+
+        async function initPage() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = 'index.html';
+                return;
+            }
+            try {
+                const res = await fetch(`${API_URL}/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success || !json.data) {
+                    throw new Error('Sesión inválida');
+                }
+                currentUser = json.data;
+                localStorage.setItem('usuario', JSON.stringify(currentUser));
+                metaRestaurante = {
+                    nombreRestaurante: currentUser.nombreRestaurante || 'Restaurante',
+                    logoUrl: currentUser.logoUrl || ''
+                };
+
+                document.getElementById('sidebarUserName').textContent = currentUser.nombre || 'Usuario';
+                document.getElementById('sidebarUserAvatar').textContent = (currentUser.nombre || 'U').charAt(0).toUpperCase();
+                document.getElementById('sidebarUserRole').textContent = currentUser.rol || '';
+
+                const isAdmin = currentUser.rol === 'admin';
+                const canCajero = currentUser.rol === 'cajero' && currentUser.permisos && currentUser.permisos.sumarSellos === true;
+
+                if (isAdmin) {
+                    document.getElementById('adminSection').style.display = 'block';
+                } else {
+                    const btnDiseno = document.getElementById('btnEditarDiseno');
+                    if (btnDiseno) btnDiseno.style.display = 'none';
+                }
+
+                if (!isAdmin && !canCajero) {
+                    await Swal.fire({
+                        icon: 'warning',
+                        title: 'Acceso restringido',
+                        text: 'Solo el administrador o cajeros con permiso de "Sumar sellos" pueden acceder a Clientes Fieles.',
+                        confirmButtonColor: '#183A37'
+                    });
+                    window.location.href = 'pedidos.html';
+                    return;
+                }
+
+                await cargarClientes();
+            } catch (e) {
+                window.location.href = 'index.html';
+            }
+        }
+
+        async function cargarClientes() {
+            const token = localStorage.getItem('token');
+            const grid = document.getElementById('clientesGrid');
+            try {
+                const res = await fetch(`${API_URL}/fidelidad/clientes`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || 'No se pudo cargar la lista');
+                }
+                clientesData = json.data || [];
+                fidelidadConfig = json.config || {};
+                const r = json.resumen || {};
+                document.getElementById('kpiTotal').textContent = r.totalClientes || 0;
+                document.getElementById('kpiPremio').textContent = r.listosParaPremio || 0;
+                document.getElementById('kpiCumple').textContent = r.cumpleanosMes || 0;
+                document.getElementById('kpiSellos').textContent = r.sellosOtorgados || 0;
+                filtrarLocal();
+            } catch (err) {
+                grid.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        function filtrarLocal() {
+            const q = (document.getElementById('buscarCliente').value || '').toLowerCase().trim();
+            const lista = !q ? clientesData : clientesData.filter(c =>
+                String(c.nombre || '').toLowerCase().includes(q) ||
+                String(c.telefono || '').toLowerCase().includes(q) ||
+                String(c.codigoUnico || '').toLowerCase().includes(q)
+            );
+            renderClientes(lista);
+        }
+
+        function renderClientes(lista) {
+            const grid = document.getElementById('clientesGrid');
+            if (!lista.length) {
+                grid.innerHTML = '<div class="empty-state">No hay clientes fieles registrados todavía.<br>Cuando un cliente pulse "Tarjeta de fidelidad" en el menú QR aparecerá aquí automáticamente.</div>';
+                return;
+            }
+            const isAdmin = currentUser && currentUser.rol === 'admin';
+            grid.innerHTML = lista.map(c => {
+                const pct = Math.min(100, Math.round((c.sellosActuales / (c.totalSellos || 1)) * 100));
+                const bdayTag = c.esCumpleHoy
+                    ? '<span class="bday-badge hoy">🎂 ¡Cumple hoy!</span>'
+                    : (c.esCumpleMes ? '<span class="bday-badge">Cumple este mes</span>' : '');
+                return `
+                    <article class="client-card ${c.listoParaPremio ? 'listo' : ''}">
+                        <div class="client-top">
+                            <div>
+                                <div class="client-name">${escapeHtml(c.nombre)}</div>
+                                <div style="font-size:0.8rem;color:#667085;margin-top:2px;">${c.telefono ? '📱 ' + escapeHtml(c.telefono) : 'Sin teléfono'}</div>
+                            </div>
+                            <span class="client-code">${escapeHtml(c.codigoUnico)}</span>
+                        </div>
+                        <div class="client-meta">
+                            <div>📅 Cliente fiel desde: <strong>${formatFechaCorta(c.fechaFiel || c.createdAt)}</strong></div>
+                            <div>🎂 Cumpleaños: <strong>${escapeHtml(formatCumple(c.fechaNacimiento))}</strong>${bdayTag}</div>
+                            <div>🎁 Premios canjeados: <strong>${Number(c.premiosCanjeados || 0)}</strong></div>
+                        </div>
+                        <div class="stamps-box">
+                            <div class="stamps-stats">
+                                <div>
+                                    <div class="stat-num">${c.sellosActuales}</div>
+                                    <div class="stat-lbl">Marcados</div>
+                                </div>
+                                <div>
+                                    <div class="stat-num">${c.totalSellos}</div>
+                                    <div class="stat-lbl">Total tarjeta</div>
+                                </div>
+                                <div>
+                                    <div class="stat-num" style="color:${c.listoParaPremio ? '#b7791f' : '#183A37'};">${c.listoParaPremio ? '¡LISTO!' : c.sellosFaltantes}</div>
+                                    <div class="stat-lbl">${c.listoParaPremio ? 'Premio' : 'Faltan'}</div>
+                                </div>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" style="width:${pct}%;"></div>
+                            </div>
+                        </div>
+                        <div class="client-actions">
+                            ${c.listoParaPremio
+                                ? `<button type="button" class="btn btn-gold btn-sm" onclick="canjearPremio('${c._id}', '${escapeHtml(c.nombre).replace(/'/g, "\\'")}')">🎁 Canjear premio</button>`
+                                : `<button type="button" class="btn btn-primary btn-sm" onclick="modificarSello('${c._id}', 1)">＋ Marcar sello</button>`}
+                            ${c.sellosActuales > 0 ? `<button type="button" class="btn btn-outline btn-sm" onclick="modificarSello('${c._id}', -1)">−1</button>` : ''}
+                            <button type="button" class="btn btn-outline btn-sm" onclick="verTarjetaCliente('${c._id}')">💳 Ver tarjeta</button>
+                            ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm" onclick="eliminarCliente('${c._id}', '${escapeHtml(c.nombre).replace(/'/g, "\\'")}')">🗑️</button>` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        async function modificarSello(id, delta) {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`${API_URL}/fidelidad/clientes/${id}/sello`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ delta })
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) throw new Error(json.message || 'No se pudo actualizar');
+                Swal.fire({ icon: 'success', text: json.message, timer: 1800, showConfirmButton: false });
+                await cargarClientes();
+            } catch (e) {
+                Swal.fire({ icon: 'error', text: e.message, confirmButtonColor: '#183A37' });
+            }
+        }
+
+        async function canjearPremio(id, nombre) {
+            const confirm = await Swal.fire({
+                title: '¿Canjear premio?',
+                html: `Se entregará el premio <strong>${escapeHtml(fidelidadConfig.premioTexto || '')}</strong> a <strong>${escapeHtml(nombre)}</strong> y sus sellos volverán a 0 para iniciar una nueva ronda.`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, canjear premio',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#C9A227'
+            });
+            if (!confirm.isConfirmed) return;
+
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`${API_URL}/fidelidad/clientes/${id}/canjear`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) throw new Error(json.message || 'No se pudo canjear');
+                Swal.fire({ icon: 'success', title: '¡Premio canjeado!', text: json.message, confirmButtonColor: '#183A37' });
+                await cargarClientes();
+            } catch (e) {
+                Swal.fire({ icon: 'error', text: e.message, confirmButtonColor: '#183A37' });
+            }
+        }
+
+        function verTarjetaCliente(id) {
+            const c = clientesData.find(item => item._id === id);
+            if (!c) return;
+            const cardUrl = `${window.location.origin}/tarjeta-fidelidad.html?codigo=${encodeURIComponent(c.codigoUnico)}`;
+            Swal.fire({
+                title: `Tarjeta de ${c.nombre}`,
+                html: `<div id="modalPreviewCard" style="margin:6px 0 12px;"></div>
+                       <a href="${cardUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;font-weight:700;color:#183A37;">Abrir enlace de billetera →</a>`,
+                confirmButtonText: 'Cerrar',
+                confirmButtonColor: '#183A37',
+                width: 470,
+                didOpen: () => {
+                    window.jcFidelidadCard.renderCardInto(document.getElementById('modalPreviewCard'), {
+                        config: fidelidadConfig,
+                        restaurante: metaRestaurante.nombreRestaurante,
+                        logoUrl: metaRestaurante.logoUrl,
+                        clienteNombre: c.nombre,
+                        codigoUnico: c.codigoUnico,
+                        sellosActuales: c.sellosActuales,
+                        premiosCanjeados: c.premiosCanjeados,
+                        qrValue: cardUrl
+                    });
+                }
+            });
+        }
+
+        async function abrirModalNuevoCliente() {
+            const res = await Swal.fire({
+                title: 'Registrar cliente fiel',
+                html: `
+                    <div style="text-align:left;display:flex;flex-direction:column;gap:10px;">
+                        <div>
+                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;">Nombre *</label>
+                            <input id="ncNombre" class="swal2-input" style="margin:4px 0 0;width:100%;" placeholder="Nombre completo">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;">Teléfono / WhatsApp (opcional)</label>
+                            <input id="ncTel" class="swal2-input" style="margin:4px 0 0;width:100%;" placeholder="Ej: 3001234567">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;">Fecha de nacimiento (opcional)</label>
+                            <input id="ncNac" type="date" class="swal2-input" style="margin:4px 0 0;width:100%;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;">Sellos iniciales</label>
+                            <input id="ncSellos" type="number" min="0" max="20" value="0" class="swal2-input" style="margin:4px 0 0;width:100%;">
+                        </div>
+                    </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'Registrar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#183A37',
+                preConfirm: async () => {
+                    const nombre = (document.getElementById('ncNombre').value || '').trim();
+                    if (nombre.length < 2) {
+                        Swal.showValidationMessage('Ingresa un nombre válido');
+                        return false;
+                    }
+                    const token = localStorage.getItem('token');
+                    const resp = await fetch(`${API_URL}/fidelidad/clientes`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            nombre,
+                            telefono: document.getElementById('ncTel').value.trim(),
+                            fechaNacimiento: document.getElementById('ncNac').value.trim(),
+                            sellosIniciales: parseInt(document.getElementById('ncSellos').value, 10) || 0
+                        })
+                    });
+                    const data = await resp.json();
+                    if (!resp.ok || !data.success) {
+                        Swal.showValidationMessage(data.message || 'No se pudo registrar');
+                        return false;
+                    }
+                    return data;
+                }
+            });
+            if (res.isConfirmed) {
+                Swal.fire({ icon: 'success', title: 'Registrado', timer: 1600, showConfirmButton: false });
+                await cargarClientes();
+            }
+        }
+
+        async function eliminarCliente(id, nombre) {
+            const conf = await Swal.fire({
+                title: '¿Eliminar cliente?',
+                text: `Se eliminará la tarjeta y sellos de ${nombre}.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Eliminar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#C0392B'
+            });
+            if (!conf.isConfirmed) return;
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API_URL}/fidelidad/clientes/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                await cargarClientes();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+    <script src="scripts/tech-support-alert.js"></script>
+    <script src="/floating-actions.js" defer></script>
+</body>
+</html>

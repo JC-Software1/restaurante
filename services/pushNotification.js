@@ -41,6 +41,18 @@ function normalizePrivateKey(rawKey) {
     return key;
 }
 
+function normalizeEnvField(rawValue, fieldName) {
+    if (!rawValue) return '';
+    let val = String(rawValue).trim();
+    const prefixRegex = new RegExp(`^["']?${fieldName}["']?\\s*:\\s*`, 'i');
+    val = val.replace(prefixRegex, '').trim();
+    if (val.endsWith(',')) val = val.slice(0, -1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1).trim();
+    }
+    return val;
+}
+
 function findServiceAccountJson() {
     const candidates = [
         path.join(__dirname, '..', 'service-account.json'),
@@ -98,8 +110,8 @@ function initializeFirebase() {
 
         // 3️⃣ Cargar desde variables de entorno individuales (Render)
         if (process.env.FIREBASE_PRIVATE_KEY) {
-            const projectId = (process.env.FIREBASE_PROJECT_ID || '').trim().replace(/^["']|["']$/g, '');
-            const clientEmail = (process.env.FIREBASE_CLIENT_EMAIL || '').trim().replace(/^["']|["']$/g, '');
+            const projectId = normalizeEnvField(process.env.FIREBASE_PROJECT_ID, 'project_id');
+            const clientEmail = normalizeEnvField(process.env.FIREBASE_CLIENT_EMAIL, 'client_email');
             const privateKey = normalizePrivateKey(process.env.FIREBASE_PRIVATE_KEY);
 
             try {
@@ -126,7 +138,7 @@ function initializeFirebase() {
             });
 
             firebaseInitialized = true;
-            console.log(`✅ Firebase Admin inicializado desde .env (projectId: ${projectId})`);
+            console.log(`✅ Firebase Admin inicializado desde .env (projectId: ${projectId}, clientEmail: ${clientEmail})`);
         } else {
             console.error('❌ No se encontraron credenciales de Firebase (ni JSON ni .env)');
         }
@@ -453,10 +465,43 @@ async function notificarNuevoPedidoStaff(order, excludeUserId = null) {
     return { success: true, sent, total: tokens.length };
 }
 
+function getServiceAccountCredentials() {
+    const serviceAccountFile = findServiceAccountJson();
+    if (serviceAccountFile && serviceAccountFile.private_key) {
+        return {
+            projectId: serviceAccountFile.project_id,
+            clientEmail: serviceAccountFile.client_email,
+            privateKey: normalizePrivateKey(serviceAccountFile.private_key)
+        };
+    }
+
+    const jsonEnv = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (jsonEnv) {
+        const parsed = JSON.parse(jsonEnv);
+        return {
+            projectId: parsed.project_id,
+            clientEmail: parsed.client_email,
+            privateKey: normalizePrivateKey(parsed.private_key)
+        };
+    }
+
+    if (process.env.FIREBASE_PRIVATE_KEY) {
+        const projectId = normalizeEnvField(process.env.FIREBASE_PROJECT_ID, 'project_id');
+        const clientEmail = normalizeEnvField(process.env.FIREBASE_CLIENT_EMAIL, 'client_email');
+        const privateKey = normalizePrivateKey(process.env.FIREBASE_PRIVATE_KEY);
+        if (projectId && clientEmail && privateKey) {
+            return { projectId, clientEmail, privateKey };
+        }
+    }
+
+    return null;
+}
+
 module.exports = {
     initializeFirebase,
     sendPushNotification,
     notifyOrderStatusChange,
     notificarSolicitudMesa,
-    notificarNuevoPedidoStaff
+    notificarNuevoPedidoStaff,
+    getServiceAccountCredentials
 };

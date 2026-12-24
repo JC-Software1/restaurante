@@ -278,12 +278,85 @@
     document.head.appendChild(script);
   }
 
+  function ensureClientesFielesNavLink(canAccess, isAdmin) {
+    const sidebarNav = document.querySelector('.sidebar-nav');
+    if (!sidebarNav) return;
+
+    const existing = sidebarNav.querySelector('a[href="clientes-fieles.html"]');
+    if (!canAccess) {
+      if (existing) existing.style.display = 'none';
+      return;
+    }
+
+    if (existing) {
+      existing.style.display = '';
+      return;
+    }
+
+    const link = document.createElement('a');
+    link.href = 'clientes-fieles.html';
+    link.className = 'nav-item' + ((location.pathname.split('/').pop() || '').toLowerCase() === 'clientes-fieles.html' ? ' active' : '');
+    link.innerHTML = '<span class="nav-icon">⭐</span><span>Clientes fieles</span>';
+
+    const adminSection = document.getElementById('adminSection');
+    if (isAdmin && adminSection) {
+      const ajustesLink = adminSection.querySelector('a[href="ajustes.html"]');
+      if (ajustesLink) {
+        adminSection.insertBefore(link, ajustesLink);
+      } else {
+        adminSection.appendChild(link);
+      }
+    } else {
+      const firstSection = sidebarNav.querySelector('.nav-section');
+      if (firstSection) {
+        firstSection.appendChild(link);
+      } else {
+        sidebarNav.appendChild(link);
+      }
+    }
+
+    if (window.jcIcon && typeof window.jcIcon.replaceNavIcons === 'function') {
+      window.jcIcon.replaceNavIcons();
+    }
+  }
+
+  async function initLoyaltySidebarAccess() {
+    const user = getUser();
+    const token = getToken();
+    if (!user || !token) return;
+
+    if (user.rol === 'admin') {
+      ensureClientesFielesNavLink(true, true);
+      return;
+    }
+
+    if (user.rol === 'cajero') {
+      if (user.permisos && user.permisos.sumarSellos === true) {
+        ensureClientesFielesNavLink(true, false);
+      }
+      try {
+        const res = await fetch(`${API_URL}/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const permisos = (data && data.data && data.data.permisos) || {};
+        user.permisos = permisos;
+        try { localStorage.setItem('usuario', JSON.stringify(user)); } catch (_) {}
+        ensureClientesFielesNavLink(permisos.sumarSellos === true, false);
+      } catch (_) {}
+    } else {
+      ensureClientesFielesNavLink(false, false);
+    }
+  }
+
   function render() {
     ensureStyles();
     removeDemoReferralUI();
     initSidebarEnhancements();
     initBrandLogoSync();
     loadFcmPushModule();
+    initLoyaltySidebarAccess();
 
     const page = (location.pathname.split('/').pop() || '').toLowerCase();
     const paginasClienteQR = new Set(['menu-cliente.html', 'hacer-pedido.html', 'seguimiento.html']);

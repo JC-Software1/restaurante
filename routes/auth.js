@@ -690,6 +690,12 @@ router.get('/me', async (req, res) => {
 
     await asegurarCodigoReferido(usuario);
 
+    let permisos = null;
+    if (usuario.rol !== 'admin' && usuario.rol !== 'superadmin') {
+      const rel = await AdminMesero.findOne({ meseroId: usuario._id, activo: true }).select('permisos');
+      permisos = rel ? rel.permisos : {};
+    }
+
     let logoUrl = (usuario.matiasConfig && usuario.matiasConfig.logoUrl) ? usuario.matiasConfig.logoUrl : '';
     if (!logoUrl && usuario.rol !== 'admin' && usuario.nombreRestaurante) {
       const adminRest = await User.findOne({
@@ -710,6 +716,7 @@ router.get('/me', async (req, res) => {
         nombre: usuario.nombre,
         email: usuario.email,
         rol: usuario.rol,
+        permisos,
         nombreRestaurante: usuario.nombreRestaurante,
         nitRestaurante: usuario.nitRestaurante,
         sede: usuario.sede,
@@ -1672,6 +1679,7 @@ router.get('/publico', async (req, res) => {
         }
 
         const cfg = user.configuracionCliente || {};
+        const { normalizarFidelidadConfig } = require('./fidelidad');
         res.json({
             success: true,
             data: {
@@ -1682,7 +1690,8 @@ router.get('/publico', async (req, res) => {
                 facebook: normalizarEnlacePublico(cfg.facebook),
                 tiktok: normalizarEnlacePublico(cfg.tiktok),
                 whatsappPublico: String(cfg.whatsappPublico || '').replace(/\D/g, ''),
-                googleResenas: normalizarEnlacePublico(cfg.googleResenas)
+                googleResenas: normalizarEnlacePublico(cfg.googleResenas),
+                fidelidadConfig: normalizarFidelidadConfig(user.fidelidadConfig)
             }
         });
     } catch (error) {

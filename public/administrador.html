@@ -1448,6 +1448,10 @@
                         <input type="checkbox" id="perm_verLiquidaciones" class="permission-checkbox">
                         <label for="perm_verLiquidaciones" class="permission-label">Ver Liquidaciones</label>
                     </div>
+                    <div class="permission-item">
+                        <input type="checkbox" id="perm_sumarSellos" class="permission-checkbox">
+                        <label for="perm_sumarSellos" class="permission-label">Sumar Sellos / Clientes Fieles</label>
+                    </div>
                 </div>
                 <div class="modal-buttons">
                     <button type="button" class="btn-modal btn-modal-secondary" onclick="closePermissionsModal()">
@@ -1920,6 +1924,7 @@
                         document.getElementById('perm_eliminarGastos').checked = mesero.permisos.eliminarGastos || false;
                         document.getElementById('perm_verReportes').checked = mesero.permisos.verReportes || false;
                         document.getElementById('perm_verLiquidaciones').checked = mesero.permisos.verLiquidaciones || false;
+                        document.getElementById('perm_sumarSellos').checked = mesero.permisos.sumarSellos || false;
                     }
                 }
             } catch (error) {
@@ -1961,7 +1966,8 @@
                 editarGastos: document.getElementById('perm_editarGastos').checked,
                 eliminarGastos: document.getElementById('perm_eliminarGastos').checked,
                 verReportes: document.getElementById('perm_verReportes').checked,
-                verLiquidaciones: document.getElementById('perm_verLiquidaciones').checked
+                verLiquidaciones: document.getElementById('perm_verLiquidaciones').checked,
+                sumarSellos: document.getElementById('perm_sumarSellos').checked
             };
 
             const token = localStorage.getItem('token');

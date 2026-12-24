@@ -1648,6 +1648,154 @@
                         </div>
                     </div>
                 </section>
+
+                <!-- 6. TARJETA DE FIDELIDAD -->
+                <section class="setting-card" id="card-fidelidad">
+                    <div class="setting-card-head">
+                        <div class="setting-card-title-group">
+                            <div class="setting-card-icon gold">
+                                <span data-icon="fidelidad"></span>
+                            </div>
+                            <div class="setting-card-meta">
+                                <div class="setting-card-title-row">
+                                    <h2>Tarjeta de Fidelidad</h2>
+                                    <span class="status-pill accent" id="fidStatusBadge">Activa</span>
+                                </div>
+                                <p>Personaliza el diseño, colores, posición del logo y nombres, cantidad de sellos y premio con vista previa en vivo.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-secondary btn-toggle-section" aria-expanded="false" aria-controls="panel-fidelidad" onclick="toggleSection('card-fidelidad', this)">
+                            <span class="toggle-label">Abrir</span>
+                            <svg class="jc-icon chevron-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                    </div>
+
+                    <div class="setting-card-collapse" id="panel-fidelidad">
+                        <div class="setting-card-inner">
+                            <div class="setting-card-body">
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;align-items:start;">
+                                    <div>
+                                        <div class="subsection-title">Textos y Reglas</div>
+                                        <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidActiva">Estado</label>
+                                                <select id="fidActiva" class="form-input" onchange="actualizarPreviewFidelidad()">
+                                                    <option value="true">Activa (visible en QR)</option>
+                                                    <option value="false">Desactivada</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidTotalSellos">Cantidad de sellos</label>
+                                                <input type="number" id="fidTotalSellos" class="form-input" min="3" max="20" value="10" oninput="actualizarPreviewFidelidad()">
+                                            </div>
+                                        </div>
+                                        <div class="form-grid" style="grid-template-columns:1fr;">
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidTitulo">Título de la tarjeta</label>
+                                                <input type="text" id="fidTitulo" class="form-input" maxlength="80" placeholder="Tarjeta de Fidelidad" oninput="actualizarPreviewFidelidad()">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidSubtitulo">Subtítulo / instrucción</label>
+                                                <input type="text" id="fidSubtitulo" class="form-input" maxlength="140" placeholder="Acumula sellos en cada visita y reclama tu premio" oninput="actualizarPreviewFidelidad()">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidPremio">Premio al completar la tarjeta</label>
+                                                <input type="text" id="fidPremio" class="form-input" maxlength="140" placeholder="Ej: Un almuerzo o bebida gratis" oninput="actualizarPreviewFidelidad()">
+                                            </div>
+                                        </div>
+
+                                        <div class="section-divider"></div>
+                                        <div class="subsection-title">Diseño y Ubicación</div>
+                                        <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidIcono">Ícono del sello</label>
+                                                <select id="fidIcono" class="form-input" onchange="actualizarPreviewFidelidad()">
+                                                    <option value="⭐">⭐ Estrella</option>
+                                                    <option value="☕">☕ Café</option>
+                                                    <option value="🍔">🍔 Hamburguesa</option>
+                                                    <option value="🍕">🍕 Pizza</option>
+                                                    <option value="🍽️">🍽️ Plato</option>
+                                                    <option value="👑">👑 Corona</option>
+                                                    <option value="✓">✓ Check</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidBarraProgreso">Barra de progreso</label>
+                                                <select id="fidBarraProgreso" class="form-input" onchange="actualizarPreviewFidelidad()">
+                                                    <option value="true">Mostrar barra</option>
+                                                    <option value="false">Solo contador</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidPosLogo">Posición del logo</label>
+                                                <select id="fidPosLogo" class="form-input" onchange="actualizarPreviewFidelidad()">
+                                                    <option value="arriba-izquierda">Arriba izquierda</option>
+                                                    <option value="arriba-centro">Arriba centro</option>
+                                                    <option value="arriba-derecha">Arriba derecha</option>
+                                                    <option value="oculto">Ocultar logo</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidPosRest">Posición nombre restaurante</label>
+                                                <select id="fidPosRest" class="form-input" onchange="actualizarPreviewFidelidad()">
+                                                    <option value="junto-logo">Junto al logo</option>
+                                                    <option value="centro">Centrado debajo del logo</option>
+                                                    <option value="arriba">Arriba del todo</option>
+                                                    <option value="abajo">Abajo al pie</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group" style="grid-column:1 / -1;">
+                                                <label class="form-label" for="fidPosCliente">Posición nombre del cliente</label>
+                                                <select id="fidPosCliente" class="form-input" onchange="actualizarPreviewFidelidad()">
+                                                    <option value="superior">Arriba de los sellos</option>
+                                                    <option value="medio">Debajo de los sellos (recomendado)</option>
+                                                    <option value="inferior">Al final de la tarjeta</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="section-divider"></div>
+                                        <div class="subsection-title">Colores de la Tarjeta</div>
+                                        <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));">
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidColorFondo">Fondo principal</label>
+                                                <input type="color" id="fidColorFondo" value="#183A37" style="width:100%;height:42px;border-radius:10px;border:1px solid #d7cfc2;cursor:pointer;" oninput="actualizarPreviewFidelidad()">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidColorSecundario">Fondo degradado</label>
+                                                <input type="color" id="fidColorSecundario" value="#0F2523" style="width:100%;height:42px;border-radius:10px;border:1px solid #d7cfc2;cursor:pointer;" oninput="actualizarPreviewFidelidad()">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidColorAcento">Color acento</label>
+                                                <input type="color" id="fidColorAcento" value="#C9A227" style="width:100%;height:42px;border-radius:10px;border:1px solid #d7cfc2;cursor:pointer;" oninput="actualizarPreviewFidelidad()">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="fidColorTexto">Color texto</label>
+                                                <input type="color" id="fidColorTexto" value="#F5EFE1" style="width:100%;height:42px;border-radius:10px;border:1px solid #d7cfc2;cursor:pointer;" oninput="actualizarPreviewFidelidad()">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="subsection-title" style="text-align:center;">Vista previa en vivo</div>
+                                        <div id="fidelidadPreviewBox" style="padding:10px 4px;"></div>
+                                        <p class="setting-description" style="text-align:center;margin-top:10px;" id="googleWalletStatusNote"></p>
+                                    </div>
+                                </div>
+
+                                <div class="card-actions" style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+                                    <button type="button" class="btn-primary" onclick="guardarConfiguracionFidelidad()">
+                                        <span class="btn-icon-slot" data-icon="visto"></span>
+                                        <span>Guardar Diseño de Tarjeta</span>
+                                    </button>
+                                    <a href="clientes-fieles.html" class="btn-secondary" style="text-decoration:none;">
+                                        <span>Ver Clientes Fieles →</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
         </main>
     </div>
@@ -1775,6 +1923,7 @@
 
             cargarMatiasConfig();
             cargarConfiguracionCliente();
+            cargarConfiguracionFidelidad();
         });
 
         document.getElementById('logoFile').addEventListener('change', e => {
@@ -2147,6 +2296,115 @@
             }
         }
 
+        let fidelidadMeta = { nombreRestaurante: '', logoUrl: '' };
+
+        function leerFormularioFidelidad() {
+            return {
+                activa: document.getElementById('fidActiva')?.value === 'true',
+                totalSellos: Math.max(3, Math.min(20, parseInt(document.getElementById('fidTotalSellos')?.value, 10) || 10)),
+                tituloTarjeta: document.getElementById('fidTitulo')?.value.trim() || 'Tarjeta de Fidelidad',
+                subtitulo: document.getElementById('fidSubtitulo')?.value.trim() || '',
+                premioTexto: document.getElementById('fidPremio')?.value.trim() || '¡Premio especial por completar tus sellos!',
+                iconoSello: document.getElementById('fidIcono')?.value || '⭐',
+                mostrarProgresoBarra: document.getElementById('fidBarraProgreso')?.value !== 'false',
+                posicionLogo: document.getElementById('fidPosLogo')?.value || 'arriba-izquierda',
+                posicionNombreRestaurante: document.getElementById('fidPosRest')?.value || 'junto-logo',
+                posicionNombreCliente: document.getElementById('fidPosCliente')?.value || 'medio',
+                colorFondo: document.getElementById('fidColorFondo')?.value || '#183A37',
+                colorSecundario: document.getElementById('fidColorSecundario')?.value || '#0F2523',
+                colorAcento: document.getElementById('fidColorAcento')?.value || '#C9A227',
+                colorTexto: document.getElementById('fidColorTexto')?.value || '#F5EFE1'
+            };
+        }
+
+        function actualizarPreviewFidelidad() {
+            const box = document.getElementById('fidelidadPreviewBox');
+            if (!box || !window.jcFidelidadCard) return;
+            const cfg = leerFormularioFidelidad();
+            const badge = document.getElementById('fidStatusBadge');
+            if (badge) {
+                badge.textContent = cfg.activa ? 'Activa' : 'Inactiva';
+                badge.className = 'status-pill ' + (cfg.activa ? 'accent' : '');
+            }
+            window.jcFidelidadCard.renderCardInto(box, {
+                config: cfg,
+                restaurante: fidelidadMeta.nombreRestaurante || 'Tu Restaurante',
+                logoUrl: fidelidadMeta.logoUrl || '',
+                clienteNombre: 'María Gómez',
+                codigoUnico: 'CF-A8K2P9',
+                sellosActuales: Math.min(4, cfg.totalSellos),
+                qrValue: window.location.origin + '/tarjeta-fidelidad.html?codigo=CF-A8K2P9'
+            });
+        }
+
+        async function cargarConfiguracionFidelidad() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+                const res = await fetch(`${API_URL}/fidelidad/config`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success || !data.data) return;
+
+                const cfg = data.data.config || {};
+                fidelidadMeta.nombreRestaurante = data.data.nombreRestaurante || 'Tu Restaurante';
+                fidelidadMeta.logoUrl = data.data.logoUrl || '';
+
+                const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+                setVal('fidActiva', cfg.activa === false ? 'false' : 'true');
+                setVal('fidTotalSellos', cfg.totalSellos || 10);
+                setVal('fidTitulo', cfg.tituloTarjeta || 'Tarjeta de Fidelidad');
+                setVal('fidSubtitulo', cfg.subtitulo !== undefined ? cfg.subtitulo : 'Acumula sellos en cada visita y reclama tu premio');
+                setVal('fidPremio', cfg.premioTexto || '¡Premio especial por completar tus sellos!');
+                setVal('fidIcono', cfg.iconoSello || '⭐');
+                setVal('fidBarraProgreso', cfg.mostrarProgresoBarra === false ? 'false' : 'true');
+                setVal('fidPosLogo', cfg.posicionLogo || 'arriba-izquierda');
+                setVal('fidPosRest', cfg.posicionNombreRestaurante || 'junto-logo');
+                setVal('fidPosCliente', cfg.posicionNombreCliente || 'medio');
+                setVal('fidColorFondo', cfg.colorFondo || '#183A37');
+                setVal('fidColorSecundario', cfg.colorSecundario || '#0F2523');
+                setVal('fidColorAcento', cfg.colorAcento || '#C9A227');
+                setVal('fidColorTexto', cfg.colorTexto || '#F5EFE1');
+
+                const note = document.getElementById('googleWalletStatusNote');
+                if (note) {
+                    note.textContent = data.data.googleWalletConfigured
+                        ? 'Google Wallet nativo activo en Android + Tarjeta digital / PNG en iPhone.'
+                        : 'Tarjeta digital + QR + descarga PNG activa hoy. Para habilitar el botón nativo de Google Wallet en Android, agrega GOOGLE_WALLET_ISSUER_ID en Render.';
+                }
+                actualizarPreviewFidelidad();
+            } catch (e) {
+                console.error('Error cargando configuración de fidelidad:', e);
+            }
+        }
+
+        async function guardarConfiguracionFidelidad() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+                const payload = leerFormularioFidelidad();
+                const res = await fetch(`${API_URL}/fidelidad/config`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    actualizarPreviewFidelidad();
+                    Swal.fire({ icon: 'success', title: 'Diseño guardado', text: 'Los cambios ya se aplican a todas las tarjetas de fidelidad.', confirmButtonColor: '#183A37' });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'No se pudo guardar el diseño', confirmButtonColor: '#183A37' });
+                }
+            } catch (e) {
+                console.error('Error guardando fidelidad:', e);
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Error de conexión al guardar diseño', confirmButtonColor: '#183A37' });
+            }
+        }
+
         function logout() {
             Swal.fire({
                 title: '¿Cerrar sesión?',
@@ -2190,6 +2448,7 @@
             }
         })();
     </script>
+    <script src="scripts/fidelidad-card.js"></script>
     <script src="scripts/tech-support-alert.js"></script>
     <script src="/floating-actions.js" defer></script>
 </body>
