@@ -706,24 +706,29 @@
         async function llamarMesero() {
             mesaSeleccionadaCliente = obtenerMesaCliente();
             if (!mesaSeleccionadaCliente) return;
-            const res = await fetch(`${API_URL}/solicitudes`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-                body: JSON.stringify({ tipo: 'llamar_mesero', restaurante, sede, mesa: mesaSeleccionadaCliente })
-            });
-            const data = await res.json();
-            if (data.success) {
-                mostrarToast(`✅ Solicitud de mesero para la mesa ${mesaSeleccionadaCliente}`);
-                // Mostrar modal de confirmación al cliente
-                Swal.fire({
-                    title: 'Solicitud enviada',
-                    text: 'En unos minutos un mesero te atenderá',
-                    icon: 'success',
-                    confirmButtonText: 'Entendido',
-                    timer: 5000
+            try {
+                const res = await fetch(`${API_URL}/solicitudes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tipo: 'llamar_mesero', restaurante, sede, mesa: mesaSeleccionadaCliente })
                 });
-            } else {
-                Swal.fire({ icon: 'error', text: data.message || 'Error al crear solicitud', timer: 3000 });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    mostrarToast(`✅ Solicitud de mesero para la mesa ${mesaSeleccionadaCliente}`);
+                    Swal.fire({
+                        title: 'Solicitud enviada',
+                        text: 'En unos minutos un mesero te atenderá',
+                        icon: 'success',
+                        confirmButtonText: 'Entendido',
+                        confirmButtonColor: '#183A37',
+                        timer: 5000
+                    });
+                } else {
+                    Swal.fire({ icon: 'error', text: data.message || 'Error al crear solicitud', timer: 3000, showConfirmButton: false });
+                }
+            } catch (error) {
+                console.error('Error al llamar mesero:', error);
+                Swal.fire({ icon: 'error', text: 'No se pudo enviar la solicitud. Intenta nuevamente.', timer: 3000, showConfirmButton: false });
             }
         }
 
@@ -731,49 +736,91 @@
         async function pedirCuenta() {
             mesaSeleccionadaCliente = obtenerMesaCliente();
             if (!mesaSeleccionadaCliente) return;
-            // Verificar pedido activo
-            const ordRes = await fetch(`${API_URL}/orders/mesa/${encodeURIComponent(mesaSeleccionadaCliente)}?restaurante=${restaurante}&sede=${sede||''}`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-            });
-            const ordData = await ordRes.json();
-            if (!ordData.success || !ordData.data || !['pendiente','preparando','listo'].includes(ordData.data.estado)) {
-                Swal.fire({ icon: 'error', text: 'No tienes un pedido activo para pedir la cuenta. Haz un pedido primero.', timer: 3000 });
-                return;
-            }
-            const order = ordData.data;
-            // Modal de cuenta detallada
-            const itemsHtml = order.items.map((it, i) => `
-                <div style="margin: 0.5rem 0;">
-                    <span>${it.nombreProducto}</span>
-                    <span style="float:right;">$${it.precio.toFixed(2)} × ${it.cantidad} = $${(it.precio*it.cantidad).toFixed(2)}</span>
-                </div>`).join('');
-            const impuesto = order.impuesto || 0;
-            const total = order.total || 0;
-            const pagado = order.totalPagado || 0;
-            const saldo = total - pagado;
-            Swal.fire({
-                title: `Cuenta – Mesa ${order.mesa}`,
-                html: `
-                    <div style="max-height: 300px; overflow:auto;">
-                        ${itemsHtml}
-                        <div style="margin-top:1rem; font-weight:bold;;">Subtotal: $${total.toFixed(2)}</div>
-                        ${impuesto ? `<div>Impuesto (${impuesto}%): $${(total*impuesto/100).toFixed(2)}</div>` : ''}
-                        <div style="margin-top:1rem; font-weight:bold; color:#183A37;">Total: $${total.toFixed(2)}</div>
-                        ${saldo ? `<div style="color:#c53030;margin-top:0.5rem;">Saldo pendiente: $${saldo.toFixed(2)}</div>` : ''}
-                    </div>`,
-                showCancelButton: true,
-                confirmButtonText: 'Entendido',
-                cancelButtonText: 'Cerrar',
-                confirmButtonColor: '#183A37',
-                preConfirm: () => {
-                    // Enviar solicitud al backend
-                    return fetch(`${API_URL}/api/solicitudes`, {
-                        method: 'POST',
-                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-                        body: JSON.stringify({ tipo: 'pedir_cuenta', restaurante, sede, mesa: mesaSeleccionadaCliente, ordenId: order._id, totalCuenta: total, totalPagado: pagado, itemsCuenta: order.items.map(i=>({nombre: i.nombreProducto, cantidad: i.cantidad, precio: i.precio})) })
-                    }).then(r=>r.json()).then(d=>{if(!d.success)throw new Error(d.message||'error');Swal.fire({icon:'success',text:'Solicitud de cuenta enviada',timer:3000,showConfirmButton:false});});
+            try {
+                // Verificar pedido activo
+                const ordRes = await fetch(`${API_URL}/orders/mesa/${encodeURIComponent(mesaSeleccionadaCliente)}?restaurante=${encodeURIComponent(restaurante || '')}&sede=${encodeURIComponent(sede || '')}`);
+                const ordData = await ordRes.json();
+                if (!ordRes.ok || !ordData.success || !ordData.data || !['pendiente', 'preparando', 'listo'].includes(ordData.data.estado)) {
+                    Swal.fire({ icon: 'error', text: 'No tienes un pedido activo para pedir la cuenta. Haz un pedido primero.', timer: 3000, showConfirmButton: false });
+                    return;
                 }
-            }).then(()=>Swal.close());
+                const order = ordData.data;
+                // Modal de cuenta detallada
+                const itemsHtml = (order.items || []).map(it => {
+                    const nombre = (it.productoInfo && it.productoInfo.nombre) || it.nombreProducto || it.nombre || 'Producto';
+                    const precio = Number(it.precio || 0);
+                    const cantidad = Number(it.cantidad || 1);
+                    return `
+                        <div style="display:flex;justify-content:space-between;gap:8px;margin:0.5rem 0;text-align:left;">
+                            <span>${nombre}</span>
+                            <span style="white-space:nowrap;">$${precio.toLocaleString('es-CO')} × ${cantidad} = $${(precio * cantidad).toLocaleString('es-CO')}</span>
+                        </div>`;
+                }).join('');
+                const impuesto = Number(order.impuesto || 0);
+                const total = Number(order.total || 0);
+                const pagado = Number(order.totalPagado || 0);
+                const saldo = Math.max(0, total - pagado);
+
+                const result = await Swal.fire({
+                    title: `Cuenta – Mesa ${order.mesa}`,
+                    html: `
+                        <div style="max-height: 300px; overflow:auto;">
+                            ${itemsHtml}
+                            <div style="margin-top:1rem; font-weight:bold;">Subtotal: $${total.toLocaleString('es-CO')}</div>
+                            ${impuesto ? `<div>Impuesto (${impuesto}%): $${((total * impuesto) / 100).toLocaleString('es-CO')}</div>` : ''}
+                            <div style="margin-top:1rem; font-weight:bold; color:#183A37;">Total: $${total.toLocaleString('es-CO')}</div>
+                            ${pagado > 0 && saldo > 0 ? `<div style="color:#c53030;margin-top:0.5rem;">Saldo pendiente: $${saldo.toLocaleString('es-CO')}</div>` : ''}
+                        </div>`,
+                    showCancelButton: true,
+                    confirmButtonText: 'Pedir cuenta',
+                    cancelButtonText: 'Cerrar',
+                    confirmButtonColor: '#183A37',
+                    showLoaderOnConfirm: true,
+                    preConfirm: async () => {
+                        try {
+                            const solRes = await fetch(`${API_URL}/solicitudes`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    tipo: 'pedir_cuenta',
+                                    restaurante,
+                                    sede,
+                                    mesa: mesaSeleccionadaCliente,
+                                    ordenId: order._id,
+                                    totalCuenta: total,
+                                    totalPagado: pagado,
+                                    itemsCuenta: (order.items || []).map(i => ({
+                                        nombre: (i.productoInfo && i.productoInfo.nombre) || i.nombreProducto || i.nombre || 'Producto',
+                                        cantidad: i.cantidad,
+                                        precio: i.precio
+                                    }))
+                                })
+                            });
+                            const d = await solRes.json();
+                            if (!solRes.ok || !d.success) {
+                                throw new Error(d.message || 'No se pudo enviar la solicitud');
+                            }
+                            return d;
+                        } catch (err) {
+                            Swal.showValidationMessage(err.message || 'Error al enviar solicitud');
+                            return false;
+                        }
+                    }
+                });
+
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Solicitud de cuenta enviada',
+                        text: 'En un momento un mesero se acercará con tu cuenta',
+                        timer: 3500,
+                        showConfirmButton: false
+                    });
+                }
+            } catch (error) {
+                console.error('Error al pedir cuenta:', error);
+                Swal.fire({ icon: 'error', text: 'Error al consultar tu cuenta. Intenta nuevamente.', timer: 3000, showConfirmButton: false });
+            }
         }
 
         function abrirRedesSociales() {

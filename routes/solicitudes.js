@@ -14,10 +14,14 @@ function normalizarTexto(texto) {
     .trim();
 }
 
+function escapeRegex(texto) {
+  return String(texto || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 // ✅ Ruta pública para crear solicitud desde cliente (QR pages)
 router.post('/', async (req, res) => {
   try {
-    const { tipo, restaurante, sede, mesa } = req.body;
+    const { tipo, restaurante, sede, mesa, ordenId, totalCuenta, totalPagado, itemsCuenta } = req.body || {};
 
     if (!tipo || !restaurante || !mesa) {
       return res.status(400).json({
@@ -26,11 +30,12 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const restauranteNormalizado = normalizarTexto(restaurante);
+    const restauranteLimpio = String(restaurante).trim();
+    const restauranteRegex = new RegExp(`^${escapeRegex(restauranteLimpio)}$`, 'i');
 
     // Buscar usuarios del restaurante (propietario admin)
     const usuarios = await User.find({
-      nombreRestaurante: restauranteNormalizado,
+      nombreRestaurante: restauranteRegex,
       ...(sede && { sede })
     }).select('_id nombreRestaurante rol');
 
@@ -69,14 +74,30 @@ router.post('/', async (req, res) => {
     const existente = await SolicitudMesa.findOne({
       tipo,
       mesaNormalizada: normalizarTexto(mesa),
-      restaurante: restauranteNormalizado,
+      restaurante: restauranteRegex,
       estado: 'activa'
     });
 
     if (existente) {
-      // Reutilizar existente y actualizar fecha
+      // Reutilizar existente, actualizar fecha y reenviar notificación push
       existente.createdAt = new Date();
+      if (ordenId) existente.ordenId = ordenId;
+      if (totalCuenta !== undefined) existente.totalCuenta = totalCuenta;
+      if (totalPagado !== undefined) existente.totalPagado = totalPagado;
+      if (Array.isArray(itemsCuenta)) existente.itemsCuenta = itemsCuenta;
       await existente.save();
+
+      try {
+        await notificarSolicitudMesa({
+          tipo,
+          mesa,
+          restaurante: restauranteLimpio,
+          sede: sede || ''
+        });
+      } catch (pushError) {
+        console.error('❌ Error reenviando push a staff:', pushError);
+      }
+
       return res.json({
         success: true,
         message: 'Solicitud ya activa, se reutilizó la existente',
@@ -89,8 +110,12 @@ router.post('/', async (req, res) => {
       tipo,
       mesa: mesa,
       mesaNormalizada: normalizarTexto(mesa),
-      restaurante: restaurante,
+      restaurante: restauranteLimpio,
       ...(sede && { sede }),
+      ...(ordenId && { ordenId }),
+      ...(totalCuenta !== undefined && { totalCuenta }),
+      ...(totalPagado !== undefined && { totalPagado }),
+      ...(Array.isArray(itemsCuenta) && { itemsCuenta }),
       userId: usuarios[0]._id,
       estado: 'activa'
     });
@@ -102,7 +127,7 @@ router.post('/', async (req, res) => {
       const resultadoPush = await notificarSolicitudMesa({
         tipo,
         mesa,
-        restaurante,
+        restaurante: restauranteLimpio,
         sede: sede || ''
       });
 
@@ -139,12 +164,12 @@ router.get('/', async (req, res) => {
       });
     }
 
-    const restauranteNormalizado = normalizarTexto(restaurante);
+    const restauranteRegex = new RegExp(`^${escapeRegex(String(restaurante).trim())}$`, 'i');
 
     // Si se especifica mesa, buscar solo esa
     let query = {
       tipo: { $in: ['llamar_mesero', 'pedir_cuenta'] },
-      restaurante: restauranteNormalizado,
+      restaurante: restauranteRegex,
       estado: 'activa'
     };
 
