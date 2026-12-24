@@ -2,41 +2,53 @@ const express = require('express');
 const router = express.Router();
 const PushToken = require('../models/PushToken');
 
-// Registrar token push (ruta pública para clientes)
+// Registrar token push (clientes con mesa o personal autenticado)
 router.post('/register', async (req, res) => {
     try {
-        const { token, mesa, restaurante, sede } = req.body;
+        const { token, mesa, restaurante, sede, userId, rol, pagina } = req.body;
+        const tieneMesa = !!(mesa && String(mesa).trim());
+        const tieneUsuario = !!(userId && String(userId).trim());
 
-        if (!token || !mesa || !restaurante) {
+        if (!token || !restaurante || (!tieneMesa && !tieneUsuario)) {
             return res.status(400).json({
                 success: false,
-                message: 'Token, mesa y restaurante son requeridos'
+                message: 'Token, restaurante y mesa o userId son requeridos'
             });
         }
+
+        const rolesPermitidos = ['cliente', 'mesero', 'cajero', 'cocina', 'admin', 'superadmin'];
+        const rolFinal = rolesPermitidos.includes(rol) ? rol : (tieneUsuario ? 'mesero' : 'cliente');
+        const mesaFinal = tieneMesa ? String(mesa).trim() : '';
+        const paginaFinal = pagina ? String(pagina).trim() : (tieneUsuario ? 'pedidos.html' : 'seguimiento.html');
 
         // Buscar si el token ya existe
         let pushToken = await PushToken.findOne({ token });
 
         if (pushToken) {
-            // Actualizar información existente
-            pushToken.mesa = mesa;
-            pushToken.restaurante = restaurante;
+            pushToken.mesa = mesaFinal;
+            pushToken.userId = tieneUsuario ? userId : null;
+            pushToken.rol = rolFinal;
+            pushToken.pagina = paginaFinal;
+            pushToken.restaurante = String(restaurante).trim();
             pushToken.sede = sede || null;
             pushToken.active = true;
             pushToken.lastUsed = new Date();
+            if (!mesaFinal) pushToken.mesaNormalizada = '';
             await pushToken.save();
 
-            console.log('✅ Token actualizado para mesa:', mesa);
+            console.log('✅ Token actualizado:', tieneUsuario ? `usuario ${userId} (${rolFinal})` : `mesa ${mesaFinal}`);
         } else {
-            // Crear nuevo registro
             pushToken = await PushToken.create({
                 token,
-                mesa,
-                restaurante,
+                mesa: mesaFinal,
+                userId: tieneUsuario ? userId : null,
+                rol: rolFinal,
+                pagina: paginaFinal,
+                restaurante: String(restaurante).trim(),
                 sede: sede || null
             });
 
-            console.log('✅ Nuevo token registrado para mesa:', mesa);
+            console.log('✅ Nuevo token registrado:', tieneUsuario ? `usuario ${userId} (${rolFinal})` : `mesa ${mesaFinal}`);
         }
 
         res.json({
@@ -45,6 +57,8 @@ router.post('/register', async (req, res) => {
             data: {
                 id: pushToken._id,
                 mesa: pushToken.mesa,
+                userId: pushToken.userId,
+                rol: pushToken.rol,
                 restaurante: pushToken.restaurante
             }
         });
@@ -92,10 +106,10 @@ router.post('/test', async (req, res) => {
     }
 });
 
-// Eliminar token (cuando el usuario revoca permisos)
-router.delete('/unregister', async (req, res) => {
+// Eliminar token (cuando el usuario revoca permisos o cierra sesión)
+async function unregisterHandler(req, res) {
     try {
-        const { token } = req.body;
+        const { token } = req.body || {};
 
         if (!token) {
             return res.status(400).json({
@@ -120,6 +134,9 @@ router.delete('/unregister', async (req, res) => {
             error: error.message
         });
     }
-});
+}
+
+router.delete('/unregister', unregisterHandler);
+router.post('/unregister', unregisterHandler);
 
 module.exports = router;

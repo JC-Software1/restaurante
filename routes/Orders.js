@@ -6,7 +6,7 @@ const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const { protect } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/permissions');
-const { notifyOrderStatusChange } = require('../services/pushNotification'); // ✅ Push notifications
+const { notifyOrderStatusChange, notificarNuevoPedidoStaff } = require('../services/pushNotification'); // ✅ Push notifications
 const { notifyMandaoStatusChange } = require('../services/mandaoIntegration'); // ✅ Integración Mandao
 const Mesa = require('../models/Mesa'); // ✅ Auto-crear mesas
 const { computeReportStats, ventanaAnterior } = require('../services/reportStats');
@@ -1050,7 +1050,7 @@ router.post('/', protect, bloquearDemo, checkPermission('crearPedidos'), async (
 
         // Notificar al local (push notification)
         try {
-          await notifyOrderStatusChange(order, 'creado');
+          await notificarNuevoPedidoStaff(order, req.user._id);
         } catch (e) {
           console.error('Error notificando local:', e.message);
         }
@@ -1095,6 +1095,12 @@ router.post('/', protect, bloquearDemo, checkPermission('crearPedidos'), async (
 
       const order = await Order.create(orderData);
       await order.populate('items.producto', 'nombre categoria precio');
+
+      try {
+        await notificarNuevoPedidoStaff(order, req.user._id);
+      } catch (e) {
+        console.error('⚠️ Error notificando nuevo pedido a staff:', e.message);
+      }
 
       // ✅ AUTO-CREAR MESA si no existe
       if (mesa && mesa.trim()) {
@@ -1198,6 +1204,12 @@ router.post('/public', bloquearDemoPublico, async (req, res) => {
 
     const order = await Order.create(orderData);
     await order.populate('items.producto', 'nombre categoria precio');
+
+    try {
+      await notificarNuevoPedidoStaff(order);
+    } catch (e) {
+      console.error('⚠️ Error notificando pedido público a staff:', e.message);
+    }
 
     res.status(201).json({
       success: true,

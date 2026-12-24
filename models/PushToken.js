@@ -19,7 +19,7 @@ const pushTokenSchema = new mongoose.Schema({
     },
     rol: {
         type: String,
-        enum: ['cliente', 'mesero', 'cajero', 'cocina', 'admin'],
+        enum: ['cliente', 'mesero', 'cajero', 'cocina', 'admin', 'superadmin'],
         default: 'cliente'
     },
     pagina: {

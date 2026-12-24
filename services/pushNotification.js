@@ -198,8 +198,12 @@ async function notifyOrderStatusChange(mesa, restaurante, estado) {
     return { success: true, sent, total: tokens.length };
 }
 
+function escapeRegex(value) {
+    return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
- * Envía notificación de solicitud de mesa al personal (mesero, cajero, cocina)
+ * Envía notificación de solicitud de mesa al personal (admin, mesero, cajero, cocina)
  * @param {object} solicitud - Objeto con tipo, mesa, restaurante, sede, etc.
  */
 async function notificarSolicitudMesa(solicitud) {
@@ -209,19 +213,21 @@ async function notificarSolicitudMesa(solicitud) {
     }
 
     const User = require('../models/User');
-    const restauranteNormalizado = String(solicitud.restaurante).trim().toLowerCase();
+    const restauranteLimpio = String(solicitud.restaurante).trim();
 
-    // Buscar usuarios del restaurante con roles de personal
-    const filter = { nombreRestaurante: restauranteNormalizado };
+    // Buscar usuarios del restaurante con roles de personal (sin sensibilidad a mayúsculas)
+    const filter = {
+        nombreRestaurante: new RegExp(`^${escapeRegex(restauranteLimpio)}$`, 'i')
+    };
     if (solicitud.sede) filter.sede = solicitud.sede;
 
     const usuariosPersonal = await User.find({
         ...filter,
-        rol: { $in: ['mesero', 'cajero', 'cocina'] }
+        rol: { $in: ['admin', 'mesero', 'cajero', 'cocina'] }
     }).select('_id rol nombre');
 
     if (!usuariosPersonal || usuariosPersonal.length === 0) {
-        console.log('⚠️ No se encontraron usuarios de personal para restaurante:', restauranteNormalizado);
+        console.log('⚠️ No se encontraron usuarios de personal para restaurante:', restauranteLimpio);
         return { success: false, error: 'No hay usuarios de personal registrados' };
     }
 
@@ -230,8 +236,7 @@ async function notificarSolicitudMesa(solicitud) {
     const usuarioIds = usuariosPersonal.map(u => u._id);
     const tokens = await PushToken.find({
         userId: { $in: usuarioIds },
-        active: true,
-        pagina: { $in: ['pedidos.html', 'cocina.html', 'menu-cliente.html'] }
+        active: true
     });
 
     if (!tokens || tokens.length === 0) {
@@ -261,28 +266,15 @@ async function notificarSolicitudMesa(solicitud) {
     // Enviar a todos los tokens encontrados
     let sent = 0;
     for (const tokenDoc of tokens) {
-        const mensaje = {
-            title: titulo,
-            body: cuerpo,
-            emoji: emoji,
-            estado: 'solicitud_mesa',
-            mesa: solicitud.mesa,
-            restaurante: solicitud.restaurante,
-            sede: solicitud.sede || '',
-            click_action: clickAccion,
-            tipo_solicitud: tipo,
-            mesa_solicitada: solicitud.mesa,
-            restaurante_solicitado: solicitud.restaurante,
-            ...solicitud
-        };
-
         const result = await sendPushNotification(tokenDoc.token, titulo, cuerpo, {
             ...solicitud,
+            emoji,
+            estado: 'solicitud_mesa',
+            tipo_solicitud: tipo,
             click_action: clickAccion
         });
 
         if (result.success) sent++;
-        // Marcar token como usado
         if (tokenDoc.token) {
             tokenDoc.lastUsed = new Date();
             await tokenDoc.save();
@@ -293,9 +285,73 @@ async function notificarSolicitudMesa(solicitud) {
     return { success: true, sent, total: tokens.length };
 }
 
+/**
+ * Envía notificación push FCM al personal del restaurante cuando llega un nuevo pedido
+ * @param {object} order - Pedido recién creado
+ * @param {string|null} excludeUserId - Opcional: ID del usuario que creó el pedido (para no auto-notificarle)
+ */
+async function notificarNuevoPedidoStaff(order, excludeUserId = null) {
+    if (!order || !order.userId) return { success: false, sent: 0 };
+
+    const User = require('../models/User');
+    const PushToken = require('../models/PushToken');
+
+    const owner = await User.findById(order.userId).select('nombreRestaurante sede');
+    if (!owner || !owner.nombreRestaurante) return { success: false, sent: 0 };
+
+    const userFilter = {
+        nombreRestaurante: owner.nombreRestaurante,
+        rol: { $in: ['admin', 'mesero', 'cajero', 'cocina'] },
+        activo: true
+    };
+    if (owner.sede) userFilter.sede = owner.sede;
+
+    const staffUsers = await User.find(userFilter).select('_id');
+    const staffIds = staffUsers
+        .map(u => u._id)
+        .filter(id => !excludeUserId || id.toString() !== excludeUserId.toString());
+
+    if (staffIds.length === 0) return { success: true, sent: 0 };
+
+    const tokens = await PushToken.find({
+        userId: { $in: staffIds },
+        active: true
+    });
+
+    if (!tokens || tokens.length === 0) return { success: true, sent: 0 };
+
+    const esParaLlevar = order.tipoEntrega === 'domicilio';
+    const itemsCount = Array.isArray(order.items)
+        ? order.items.reduce((sum, it) => sum + Number(it.cantidad || 1), 0)
+        : 0;
+    const totalFmt = `$${Number(order.total || 0).toLocaleString('es-CO')}`;
+    const titulo = esParaLlevar
+        ? `Nuevo pedido Para llevar · ${order.mesa}`
+        : `Nuevo pedido · Mesa ${order.mesa}`;
+    const cuerpo = `${itemsCount} producto(s) · ${totalFmt}${esParaLlevar && order.direccion ? ` · ${order.direccion}` : ''}`;
+
+    let sent = 0;
+    for (const tokenDoc of tokens) {
+        const result = await sendPushNotification(tokenDoc.token, titulo, cuerpo, {
+            emoji: esParaLlevar ? '🛵' : '🍽️',
+            estado: 'nuevo_pedido',
+            mesa: order.mesa || '',
+            restaurante: owner.nombreRestaurante,
+            orderId: order._id ? String(order._id) : '',
+            click_action: tokenDoc.pagina && tokenDoc.pagina.includes('cocina') ? '/cocina.html' : '/pedidos.html'
+        });
+        if (result.success) sent++;
+        tokenDoc.lastUsed = new Date();
+        await tokenDoc.save();
+    }
+
+    return { success: true, sent, total: tokens.length };
+}
+
 module.exports = {
     initializeFirebase,
     sendPushNotification,
     notifyOrderStatusChange,
-    notificarSolicitudMesa
+    notificarSolicitudMesa,
+    notificarNuevoPedidoStaff
 };

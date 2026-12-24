@@ -807,6 +807,8 @@
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('usuario', JSON.stringify(data.usuario));
                     localStorage.setItem('mostrar_promo_referidos', '1');
+                    localStorage.setItem('jc_prompt_fcm_on_login', '1');
+                    localStorage.removeItem('jc_fcm_prompt_dismissed');
 
                     showAlert('¡Inicio de sesión exitoso! Redirigiendo...', 'success');
 
@@ -915,6 +917,8 @@
                     if (data.success) {
                         localStorage.setItem('token', data.token);
                         localStorage.setItem('usuario', JSON.stringify(data.usuario));
+                        localStorage.setItem('jc_prompt_fcm_on_login', '1');
+                        localStorage.removeItem('jc_fcm_prompt_dismissed');
                         showAlert('Entrando a la demo de CAJOMA...', 'success');
                         setTimeout(() => {
                             window.location.href = 'administrador.html';

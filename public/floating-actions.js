@@ -270,11 +270,20 @@
     }
   }
 
+  function loadFcmPushModule() {
+    if (window.jcPushFCM || document.querySelector('script[src="/scripts/push-fcm.js"]')) return;
+    const script = document.createElement('script');
+    script.src = '/scripts/push-fcm.js';
+    script.defer = true;
+    document.head.appendChild(script);
+  }
+
   function render() {
     ensureStyles();
     removeDemoReferralUI();
     initSidebarEnhancements();
     initBrandLogoSync();
+    loadFcmPushModule();
 
     const page = (location.pathname.split('/').pop() || '').toLowerCase();
     const paginasClienteQR = new Set(['menu-cliente.html', 'hacer-pedido.html', 'seguimiento.html']);

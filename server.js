@@ -14,6 +14,7 @@ const mesasRoutes = require('./routes/mesas');
 const productsRoutes = require('./routes/Products');
 const mandaoRoutes = require('./routes/mandao'); // ✅ Integración Mandao
 const pushRoutes = require('./routes/push'); // ✅ Push notifications
+const solicitudesRoutes = require('./routes/solicitudes'); // ✅ Solicitudes de mesa
 const facturacionRoutes = require('./routes/facturacion'); // ✅ Facturación Electrónica
 const iaRoutes = require('./routes/ia'); // ✅ Importación de carta con IA
 const { protect } = require('./middleware/auth');
@@ -93,6 +94,7 @@ app.use('/api/orders', ordersRoutes);
 app.use('/api/products', productsRoutes);
 app.use('/api/mandao', protect, mandaoRoutes); // ✅ Integración Mandao
 app.use('/api/push', pushRoutes); // ✅ Notificaciones push (público)
+app.use('/api/solicitudes', solicitudesRoutes); // ✅ Solicitudes de mesa (público/personal)
 
 // ✅ Endpoint para detectar capacidad del dispositivo (público, sin auth)
 app.get('/api/device-capability', (req, res) => {

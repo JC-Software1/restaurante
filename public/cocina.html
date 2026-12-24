@@ -2236,43 +2236,16 @@
                 const data = await response.json();
                 currentUser = data.data;
 
-// ✅ SOLICITAR PERMISO DE NOTIFICACIONES PARA PERSONAL
-if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
-    const already = localStorage.getItem('notifPermission');
-    if (!already) {
-        Swal.fire({
-            title: 'Notificaciones push',
-            text: '¿Deseas recibir notificaciones push para nuevas solicitudes (llamar mesero, pedir cuenta) y actualizaciones de pedido?',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonText: 'Permitir',
-            cancelButtonText: 'No, gracias',
-            confirmButtonColor: '#183A37',
-            reverseButtons: true
-        }).then((result) => {
-            if (result.isConfirmed) {
-                Notification.requestPermission().then(perm => {
-                    if (perm === 'granted') {
-                        localStorage.setItem('notifPermission', 'granted');
-                    } else {
-                        localStorage.setItem('notifPermission', 'denied');
-                    }
-                });
-            } else if (result.isDenied) {
-                localStorage.setItem('notifPermission', 'denied');
-            }
-        });
-    } else if (already === 'denied') {
-        // El usuario ya denegó, no volver a preguntar
-    }
-}
-
                 if (data.data) {
                     localStorage.setItem('usuario', JSON.stringify(data.data));
                 }
 
                 if (currentUser.id && !currentUser._id) {
                     currentUser._id = currentUser.id;
+                }
+
+                if (window.jcPushFCM && typeof window.jcPushFCM.init === 'function') {
+                    window.jcPushFCM.init();
                 }
 
                 document.getElementById('sidebarUserName').textContent = currentUser.nombre;

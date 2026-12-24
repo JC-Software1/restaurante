@@ -2569,11 +2569,41 @@
             }
         }
 
-        .sidebar-brand .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#181818; flex-shrink:0; }
-        .sidebar-brand .brand-text h2.brand-cajoma { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #FFFFFF; margin: 0; line-height: 1.1; }
-        .sidebar-brand .brand-text p.brand-restobar { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
-        .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+        .sidebar-brand .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #181818;
+            flex-shrink: 0;
+        }
 
+        .sidebar-brand .brand-text h2.brand-cajoma {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            color: #FFFFFF;
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        .sidebar-brand .brand-text p.brand-restobar {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 1.6px;
+            color: rgba(255, 255, 255, 0.75);
+            margin: 3px 0 0;
+            text-transform: lowercase;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
     </style>
 
 
@@ -2593,7 +2623,8 @@
     <script src="/referidos-promo.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
 </head>
 
 <body>
@@ -2606,7 +2637,7 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-                        <a href="productos.html" class="sidebar-brand">
+            <a href="productos.html" class="sidebar-brand">
                 <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
                 <div class="brand-text">
                     <h2 class="brand-cajoma">CAJOMA</h2>
@@ -2918,37 +2949,12 @@
 
                 console.log('✅ Usuario cargado:', currentUser);
 
-// ✅ SOLICITAR PERMISO DE NOTIFICACIONES PARA PERSONAL
-if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
-    const already = localStorage.getItem('notifPermission');
-    if (!already) {
-        Swal.fire({
-            title: 'Notificaciones push',
-            text: '¿Deseas recibir notificaciones push para nuevas solicitudes (llamar mesero, pedir cuenta) y actualizaciones de pedido?',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonText: 'Permitir',
-            cancelButtonText: 'No, gracias',
-            confirmButtonColor: '#183A37',
-            reverseButtons: true
-        }).then((result) => {
-            if (result.isConfirmed) {
-                Notification.requestPermission().then(perm => {
-                    if (perm === 'granted') {
-                        localStorage.setItem('notifPermission', 'granted');
-                    } else {
-                        localStorage.setItem('notifPermission', 'denied');
-                    }
-                });
-            } else if (result.isDenied) {
-                localStorage.setItem('notifPermission', 'denied');
-            }
-        });
-    } else if (already === 'denied') {
-        // El usuario ya denegó, no volver a preguntar
-    }
-});
-                document.getElementById('sidebarUserAvatar').textContent = currentUser.nombre.charAt(0).toUpperCase();
+                document.getElementById('sidebarUserName').textContent = currentUser.nombre || 'Usuario';
+                document.getElementById('sidebarUserAvatar').textContent = (currentUser.nombre || 'U').charAt(0).toUpperCase();
+
+                if (window.jcPushFCM && typeof window.jcPushFCM.init === 'function') {
+                    window.jcPushFCM.init();
+                }
 
                 // MOSTRAR SECCIÓN DE ADMIN SOLO SI ES ADMINISTRADOR
                 if (currentUser.rol === 'admin') {
@@ -2974,163 +2980,167 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 console.error('❌ Error de red:', error);
                 Swal.fire({ icon: (('Error de conexión. Recargue la página.').toLowerCase().includes("error") || ('Error de conexión. Recargue la página.').toLowerCase().includes("falla") || ('Error de conexión. Recargue la página.').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Error de conexión. Recargue la página.', timer: 3000, showConfirmButton: false });
             }
+        });
 
-            // ✅ Infinite scroll con throttle para no bloquear el hilo principal
-            let scrollThrottleTimer = null;
-            window.addEventListener('scroll', () => {
-                if (scrollThrottleTimer) return;
-                scrollThrottleTimer = setTimeout(() => {
-                    scrollThrottleTimer = null;
-                    if (isLoadingMore || !hasMoreOrders) return;
-                    const scrollPosition = window.innerHeight + window.scrollY;
-                    const documentHeight = document.documentElement.offsetHeight;
-                    if (scrollPosition >= documentHeight - 200) {
-                        loadOrders(false);
-                    }
-                }, 150);
-            });
-
-            // GESTIÓN DE GESTOS (DESHACER ESTADO + CAMBIAR MÉTODO DE PAGO)
-            let longPressTimer = null;
-            let touchStartX = 0;
-            let touchStartY = 0;
-            let currentCard = null;
-            let isGestureStarted = false;
-            let gestureType = null; // 'undo' o 'change-payment'
-
-            const list = document.getElementById('ordersList');
-
-            const handleStart = (e) => {
-                const card = e.target.closest('.order-card');
-                if (!card) return;
-
-                currentCard = card;
-                const touch = e.touches ? e.touches[0] : e;
-                touchStartX = touch.clientX;
-                touchStartY = touch.clientY;
-                isGestureStarted = false;
-                gestureType = null;
-
-                // Limpiar clases si quedaron
-                currentCard.classList.remove('gesture-active-jiggle', 'gesture-return-smooth', 'gesture-swipe-smooth');
-
-                // Verificar si es un pedido pagado (entregado) que no ha sido liquidado
-                const statusBadge = card.querySelector('.status-badge');
-                const isPagado = statusBadge && (statusBadge.classList.contains('status-entregado') || statusBadge.textContent.toLowerCase().includes('pagado'));
-                const metodoPago = card.dataset.metodo;
-                const reciboDia = card.dataset.recibo === 'true';
-
-                if (isPagado && !reciboDia) {
-                    longPressTimer = setTimeout(() => {
-                        isGestureStarted = true;
-                        gestureType = 'change-payment';
-                        currentCard.classList.add('gesture-active-jiggle');
-
-                        const indicador = currentCard.querySelector('.payment-method-indicator');
-                        if (indicador) {
-                            indicador.innerHTML = metodoPago === 'efectivo' ? '💳 A TRANSFERENCIA' : '💵 A EFECTIVO';
-                        }
-
-                        if (window.navigator.vibrate) window.navigator.vibrate([30, 50, 30]);
-                    }, 600);
-                } else if (!isPagado) {
-                    if (statusBadge && statusBadge.classList.contains('status-cancelado')) {
-                        return;
-                    }
-
-                    longPressTimer = setTimeout(() => {
-                        isGestureStarted = true;
-                        gestureType = 'undo';
-                        currentCard.classList.add('gesture-active-jiggle');
-                        if (window.navigator.vibrate) window.navigator.vibrate([30, 50, 30]);
-                    }, 600);
+        // ✅ Infinite scroll con throttle para no bloquear el hilo principal
+        let scrollThrottleTimer = null;
+        window.addEventListener('scroll', () => {
+            if (scrollThrottleTimer) return;
+            scrollThrottleTimer = setTimeout(() => {
+                scrollThrottleTimer = null;
+                if (isLoadingMore || !hasMoreOrders) return;
+                const scrollPosition = window.innerHeight + window.scrollY;
+                const documentHeight = document.documentElement.offsetHeight;
+                if (scrollPosition >= documentHeight - 200) {
+                    loadOrders(false);
                 }
-            };
+            }, 150);
+        });
 
-            const handleMove = (e) => {
-                if (!currentCard || !isGestureStarted) return;
+        // GESTIÓN DE GESTOS (DESHACER ESTADO + CAMBIAR MÉTODO DE PAGO)
+        let longPressTimer = null;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let currentCard = null;
+        let isGestureStarted = false;
+        let gestureType = null; // 'undo' o 'change-payment'
 
-                const touch = e.touches ? e.touches[0] : e;
-                const diffX = touch.clientX - touchStartX;
-                const diffY = touch.clientY - touchStartY;
+        const list = document.getElementById('ordersList');
 
-                if (Math.abs(diffY) > 50) {
-                    handleEnd(e);
+        const handleStart = (e) => {
+            const card = e.target.closest('.order-card');
+            if (!card) return;
+
+            currentCard = card;
+            const touch = e.touches ? e.touches[0] : e;
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+            isGestureStarted = false;
+            gestureType = null;
+
+            // Limpiar clases si quedaron
+            currentCard.classList.remove('gesture-active-jiggle', 'gesture-return-smooth', 'gesture-swipe-smooth');
+
+            // Verificar si es un pedido pagado (entregado) que no ha sido liquidado
+            const statusBadge = card.querySelector('.status-badge');
+            const isPagado = statusBadge && (statusBadge.classList.contains('status-entregado') || statusBadge.textContent.toLowerCase().includes('pagado'));
+            const metodoPago = card.dataset.metodo;
+            const reciboDia = card.dataset.recibo === 'true';
+
+            if (isPagado && !reciboDia) {
+                longPressTimer = setTimeout(() => {
+                    isGestureStarted = true;
+                    gestureType = 'change-payment';
+                    currentCard.classList.add('gesture-active-jiggle');
+
+                    const indicador = currentCard.querySelector('.payment-method-indicator');
+                    if (indicador) {
+                        indicador.innerHTML = metodoPago === 'efectivo' ? '💳 A TRANSFERENCIA' : '💵 A EFECTIVO';
+                    }
+
+                    if (window.navigator.vibrate) window.navigator.vibrate([30, 50, 30]);
+                }, 600);
+            } else if (!isPagado) {
+                if (statusBadge && statusBadge.classList.contains('status-cancelado')) {
                     return;
                 }
 
-                if (e.cancelable) e.preventDefault();
+                longPressTimer = setTimeout(() => {
+                    isGestureStarted = true;
+                    gestureType = 'undo';
+                    currentCard.classList.add('gesture-active-jiggle');
+                    if (window.navigator.vibrate) window.navigator.vibrate([30, 50, 30]);
+                }, 600);
+            }
+        };
 
-                currentCard.classList.remove('gesture-active-jiggle', 'gesture-return-smooth');
-                currentCard.classList.add('gesture-swipe-smooth');
+        const handleMove = (e) => {
+            if (!currentCard || !isGestureStarted) return;
 
-                if (gestureType === 'undo' && diffX > 0) {
-                    currentCard.style.transform = `translateX(${diffX}px) scale(1.02)`;
-                    const opacity = Math.min(diffX / 120, 1);
-                    const indicator = currentCard.querySelector('.undo-indicator');
-                    if (indicator) indicator.style.opacity = opacity;
-                } else if (gestureType === 'change-payment' && diffX < 0) {
-                    currentCard.style.transform = `translateX(${diffX}px) scale(1.02)`;
-                    const opacity = Math.min(Math.abs(diffX) / 120, 1);
-                    const indicator = currentCard.querySelector('.payment-method-indicator');
-                    if (indicator) indicator.style.opacity = opacity;
-                }
-            };
+            const touch = e.touches ? e.touches[0] : e;
+            const diffX = touch.clientX - touchStartX;
+            const diffY = touch.clientY - touchStartY;
 
-            const handleEnd = async (e) => {
-                clearTimeout(longPressTimer);
-                if (!currentCard) return;
+            if (Math.abs(diffY) > 50) {
+                handleEnd(e);
+                return;
+            }
 
-                const currentX = e.changedTouches ? e.changedTouches[0].clientX : (e.clientX || touchStartX);
-                const diffX = currentX - touchStartX;
+            if (e.cancelable) e.preventDefault();
 
-                if (gestureType === 'undo' && isGestureStarted && diffX > 120) {
-                    const orderId = currentCard.dataset.id || currentCard.id.replace('order-card-', '');
-                    await undoOrderState(orderId);
-                } else if (gestureType === 'change-payment' && isGestureStarted && diffX < -120) {
-                    const orderId = currentCard.dataset.id || currentCard.id.replace('order-card-', '');
-                    const metodoActual = currentCard.dataset.metodo;
-                    await cambiarMetodoPago(orderId, metodoActual);
-                }
+            currentCard.classList.remove('gesture-active-jiggle', 'gesture-return-smooth');
+            currentCard.classList.add('gesture-swipe-smooth');
 
-                currentCard.classList.remove('gesture-active-jiggle', 'gesture-swipe-smooth');
-                currentCard.classList.add('gesture-return-smooth');
-                currentCard.style.transform = 'translateX(0) scale(1)';
+            if (gestureType === 'undo' && diffX > 0) {
+                currentCard.style.transform = `translateX(${diffX}px) scale(1.02)`;
+                const opacity = Math.min(diffX / 120, 1);
+                const indicator = currentCard.querySelector('.undo-indicator');
+                if (indicator) indicator.style.opacity = opacity;
+            } else if (gestureType === 'change-payment' && diffX < 0) {
+                currentCard.style.transform = `translateX(${diffX}px) scale(1.02)`;
+                const opacity = Math.min(Math.abs(diffX) / 120, 1);
+                const indicator = currentCard.querySelector('.payment-method-indicator');
+                if (indicator) indicator.style.opacity = opacity;
+            }
+        };
 
-                const undoIndicator = currentCard.querySelector('.undo-indicator');
-                if (undoIndicator) undoIndicator.style.opacity = '0';
+        const handleEnd = async (e) => {
+            clearTimeout(longPressTimer);
+            if (!currentCard) return;
 
-                const paymentIndicator = currentCard.querySelector('.payment-method-indicator');
-                if (paymentIndicator) paymentIndicator.style.opacity = '0';
+            const currentX = e.changedTouches ? e.changedTouches[0].clientX : (e.clientX || touchStartX);
+            const diffX = currentX - touchStartX;
 
-                const tempCard = currentCard;
-                setTimeout(() => {
-                    if (tempCard) tempCard.classList.remove('gesture-return-smooth');
-                }, 500);
+            if (gestureType === 'undo' && isGestureStarted && diffX > 120) {
+                const orderId = currentCard.dataset.id || currentCard.id.replace('order-card-', '');
+                await undoOrderState(orderId);
+            } else if (gestureType === 'change-payment' && isGestureStarted && diffX < -120) {
+                const orderId = currentCard.dataset.id || currentCard.id.replace('order-card-', '');
+                const metodoActual = currentCard.dataset.metodo;
+                await cambiarMetodoPago(orderId, metodoActual);
+            }
 
-                currentCard = null;
-                isGestureStarted = false;
-                gestureType = null;
-            };
+            currentCard.classList.remove('gesture-active-jiggle', 'gesture-swipe-smooth');
+            currentCard.classList.add('gesture-return-smooth');
+            currentCard.style.transform = 'translateX(0) scale(1)';
 
+            const undoIndicator = currentCard.querySelector('.undo-indicator');
+            if (undoIndicator) undoIndicator.style.opacity = '0';
+
+            const paymentIndicator = currentCard.querySelector('.payment-method-indicator');
+            if (paymentIndicator) paymentIndicator.style.opacity = '0';
+
+            const tempCard = currentCard;
+            setTimeout(() => {
+                if (tempCard) tempCard.classList.remove('gesture-return-smooth');
+            }, 500);
+
+            currentCard = null;
+            isGestureStarted = false;
+            gestureType = null;
+        };
+
+        if (list) {
             list.addEventListener('touchstart', handleStart);
             list.addEventListener('touchmove', handleMove);
             list.addEventListener('touchend', handleEnd);
             list.addEventListener('touchcancel', handleEnd);
             list.addEventListener('mousedown', handleStart);
-            window.addEventListener('mousemove', handleMove);
-            window.addEventListener('mouseup', handleEnd);
+        }
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleEnd);
 
-            // BUSCADOR DE PEDIDOS (MESA)
-            const orderSearch = document.getElementById('orderSearch');
-            let searchTimeout;
+        // BUSCADOR DE PEDIDOS (MESA)
+        const orderSearch = document.getElementById('orderSearch');
+        let searchTimeout;
+        if (orderSearch) {
             orderSearch.addEventListener('input', () => {
                 clearTimeout(searchTimeout);
                 searchTimeout = setTimeout(() => {
                     loadOrders(true);
                 }, 500);
             });
-        });
+        }
 
         async function undoOrderState(orderId) {
             const order = allLoadedOrders.find(o => o._id === orderId);
@@ -3854,7 +3864,7 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             const list = document.getElementById('ordersList');
 
             if (orders.length === 0) {
-                if (list.children.length > 0) {
+                if (!list.querySelector('.empty-state')) {
                     list.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>No hay pedidos registrados</p></div>`;
                 }
                 return;
@@ -5687,7 +5697,8 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
         style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(43,33,24,0.62); backdrop-filter: blur(4px); z-index: 10001; align-items: center; justify-content: center;">
         <div
             style="background: #FFFFFF; border: 1px solid #D8CDB3; border-radius: 20px; padding: 2rem; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(43,33,24,0.25); font-family: 'Montserrat', sans-serif;">
-            <h3 style="font-size: 20px; font-weight: 800; color: #2B2118; margin-bottom: 0.75rem; text-align: center;">🧾
+            <h3 style="font-size: 20px; font-weight: 800; color: #2B2118; margin-bottom: 0.75rem; text-align: center;">
+                🧾
                 Factura</h3>
             <p style="font-size: 14px; color: #6B614F; text-align: center; margin-bottom: 1.5rem;">¿Desea generar
                 factura?</p>
@@ -5712,9 +5723,11 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
         style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(43,33,24,0.62); backdrop-filter: blur(4px); z-index: 10001; align-items: center; justify-content: center;">
         <div
             style="background: #FFFFFF; border: 1px solid #D8CDB3; border-radius: 20px; padding: 2rem; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(43,33,24,0.25); font-family: 'Montserrat', sans-serif;">
-            <h3 style="font-size: 20px; font-weight: 800; color: #2B2118; margin-bottom: 0.75rem; text-align: center;">📄
+            <h3 style="font-size: 20px; font-weight: 800; color: #2B2118; margin-bottom: 0.75rem; text-align: center;">
+                📄
                 Tipo de Factura</h3>
-            <p style="font-size: 14px; color: #6B614F; text-align: center; margin-bottom: 1.5rem;">¿Qué tipo de factura deseas emitir?</p>
+            <p style="font-size: 14px; color: #6B614F; text-align: center; margin-bottom: 1.5rem;">¿Qué tipo de factura
+                deseas emitir?</p>
 
             <div style="display: grid; gap: 0.85rem;">
                 <button onclick="emitirFactura('pos')"
@@ -5727,7 +5740,8 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                     <span style="font-size: 20px;">📧</span>
                     <span>Factura Electrónica</span>
                 </button>
-                <button onclick="document.getElementById('modalTipoFactura').style.display = 'none'; document.getElementById('modalConfirmarImpresion').style.display = 'flex';"
+                <button
+                    onclick="document.getElementById('modalTipoFactura').style.display = 'none'; document.getElementById('modalConfirmarImpresion').style.display = 'flex';"
                     style="padding: 0.75rem; background: #EDE3CD; color: #2B2118; border: 1px solid #D8CDB3; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px;">
                     Volver
                 </button>
@@ -5743,7 +5757,8 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             <div id="impresionSpinner" style="font-size: 48px; margin-bottom: 1rem;">⏳</div>
             <h3 id="impresionTitulo" style="font-size: 18px; font-weight: 800; color: #2B2118; margin-bottom: 0.5rem;">
                 Imprimiendo factura...</h3>
-            <p id="impresionMensaje" style="font-size: 14px; color: #6B614F; line-height: 1.5; margin-bottom: 1rem;">Por favor, espere</p>
+            <p id="impresionMensaje" style="font-size: 14px; color: #6B614F; line-height: 1.5; margin-bottom: 1rem;">Por
+                favor, espere</p>
             <div id="impresionAcciones" style="display: none; flex-direction: column; gap: 10px; margin-top: 1.2rem;">
                 <a id="btnVerDian" href="#" target="_blank"
                     style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: #F5EFE1; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; box-shadow: 0 4px 12px rgba(24, 58, 55, 0.3);">
@@ -7042,7 +7057,7 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
     <script src="scripts/bluetooth-printer.js"></script>
     <script>
 
-// ==================== LÓGICA DE IMPRESIÓN DE COMANDA ====================
+        // ==================== LÓGICA DE IMPRESIÓN DE COMANDA ====================
         function nombreRestauranteImpresion() {
             return (currentUser && (currentUser.nombreRestaurante || (currentUser.matiasConfig && currentUser.matiasConfig.nombreEmpresa))) || 'RESTAURANTE';
         }
@@ -7325,4 +7340,5 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
     <script src="scripts/tech-support-alert.js"></script>
     <script src="/floating-actions.js" defer></script>
 </body>
+
 </html>

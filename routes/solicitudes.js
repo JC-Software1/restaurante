@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const SolicitudMesa = require('../models/SolicitudMesa');
-const Order = require('../models/Order');
+const Order = require('../models/order');
 const User = require('../models/User');
-const { sendPushNotification } = require('../services/pushNotification');
+const PushToken = require('../models/PushToken');
+const { sendPushNotification, notificarSolicitudMesa } = require('../services/pushNotification');
 
 function normalizarTexto(texto) {
   return String(texto || '')

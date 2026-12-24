@@ -16,28 +16,29 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-// ✅ Handle data-only messages in background
+// ✅ Handle data-only messages in background (WhatsApp-style OS notifications)
 messaging.onBackgroundMessage((payload) => {
     console.log('📬 Push recibido en background:', payload);
 
-    // Extract data from payload (data-only message)
     const data = payload.data || {};
-    const title = data.title || '🍽️ JC Restaurant';
-    const body = data.body || 'Tu pedido ha sido actualizado';
-    const emoji = data.emoji || '📋';
+    const title = data.title || '🍽️ CAJOMA';
+    const body = data.body || 'Tienes una nueva notificación';
+    const emoji = data.emoji || '🔔';
+    const clickAction = data.click_action || '/pedidos.html';
+    const tag = data.tag || `jc-${data.tipo_solicitud || data.estado || 'msg'}-${data.mesa || ''}-${data.orderId || data.timestamp || ''}`;
 
     const notificationOptions = {
         body: body,
-        icon: '/logo.svg',
-        badge: '/icon-badge.png',
-        vibrate: [200, 100, 200, 100, 200],
-        tag: 'order-update-' + Date.now(),
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        vibrate: [220, 100, 220, 100, 220],
+        tag: tag,
         renotify: true,
         requireInteraction: true,
         silent: false,
-        data: data,
+        data: { ...data, click_action: clickAction },
         actions: [
-            { action: 'view', title: '👀 Ver pedido' },
+            { action: 'view', title: '👀 Abrir' },
             { action: 'close', title: '✕ Cerrar' }
         ]
     };
@@ -45,76 +46,28 @@ messaging.onBackgroundMessage((payload) => {
     return self.registration.showNotification(`${emoji} ${title}`, notificationOptions);
 });
 
-// ✅ Fallback: Handle raw push events (for maximum compatibility)
-self.addEventListener('push', (event) => {
-    console.log('📬 Push event recibido:', event);
-
-    // Check if this is already handled by Firebase
-    if (event.data) {
-        try {
-            const payload = event.data.json();
-            
-            // If it has notification field, Firebase SDK may handle it
-            if (payload.notification) {
-                console.log('📬 Push con notification payload, delegando a Firebase SDK');
-                return;
-            }
-
-            // Handle data-only message
-            const data = payload.data || payload;
-            const title = data.title || '🍽️ JC Restaurant';
-            const body = data.body || 'Tu pedido ha sido actualizado';
-            const emoji = data.emoji || '📋';
-
-            const notificationOptions = {
-                body: body,
-                icon: '/logo.svg',
-                badge: '/icon-badge.png',
-                vibrate: [200, 100, 200, 100, 200],
-                tag: 'order-update-' + Date.now(),
-                renotify: true,
-                requireInteraction: true,
-                silent: false,
-                data: data
-            };
-
-            event.waitUntil(
-                self.registration.showNotification(`${emoji} ${title}`, notificationOptions)
-            );
-        } catch (e) {
-            console.log('📬 Push con texto plano:', event.data.text());
-            event.waitUntil(
-                self.registration.showNotification('🍽️ JC Restaurant', {
-                    body: event.data.text(),
-                    icon: '/logo.svg',
-                    vibrate: [200, 100, 200]
-                })
-            );
-        }
-    }
-});
-
 // Handle notification click
 self.addEventListener('notificationclick', (event) => {
     console.log('🖱️ Click en notificación');
     event.notification.close();
 
-    if (event.action === 'view' || !event.action) {
-        event.waitUntil(
-            clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-                // Find existing window
-                for (const client of clientList) {
-                    if (client.url.includes('seguimiento.html') && 'focus' in client) {
-                        return client.focus();
-                    }
+    if (event.action === 'close') return;
+
+    const targetUrl = (event.notification.data && event.notification.data.click_action) || '/pedidos.html';
+    const targetPath = targetUrl.split('?')[0];
+
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+            for (const client of clientList) {
+                if (client.url.includes(targetPath) && 'focus' in client) {
+                    return client.focus();
                 }
-                // Open new window
-                if (clients.openWindow) {
-                    return clients.openWindow('/seguimiento.html');
-                }
-            })
-        );
-    }
+            }
+            if (clients.openWindow) {
+                return clients.openWindow(targetUrl);
+            }
+        })
+    );
 });
 
 // Install event
