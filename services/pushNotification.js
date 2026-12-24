@@ -1,54 +1,132 @@
 const admin = require('firebase-admin');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 // Inicializar Firebase Admin (solo una vez)
 let firebaseInitialized = false;
 
-function initializeFirebase() {
-    if (firebaseInitialized) return;
+function normalizePrivateKey(rawKey) {
+    if (!rawKey) return '';
+    let key = String(rawKey).trim();
+
+    // Soportar si pegaron la línea del JSON ("private_key": "...")
+    key = key.replace(/^["']?private_key["']?\s*:\s*/i, '').trim();
+    if (key.endsWith(',')) key = key.slice(0, -1).trim();
+
+    // Quitar comillas envolventes simples o dobles (tras hacer trim)
+    if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+        key = key.slice(1, -1).trim();
+    }
+
+    // Convertir secuencias escapadas y retornos de carro en saltos de línea reales
+    key = key
+        .replace(/\\\\r\\\\n/g, '\n')
+        .replace(/\\\\n/g, '\n')
+        .replace(/\\r\\n/g, '\n')
+        .replace(/\\n/g, '\n')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .trim();
+
+    // Reconstruir bloque PEM en líneas de 64 chars (evita error:1E08010C:DECODER routines::unsupported en OpenSSL 3)
+    const pemMatch = key.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/);
+    if (pemMatch) {
+        const label = pemMatch[1];
+        const base64Body = pemMatch[2].replace(/[^A-Za-z0-9+/=]/g, '');
+        const lines = base64Body.match(/.{1,64}/g) || [];
+        key = `-----BEGIN ${label}-----\n${lines.join('\n')}\n-----END ${label}-----\n`;
+    }
+
+    return key;
+}
+
+function findServiceAccountJson() {
+    const candidates = [
+        path.join(__dirname, '..', 'service-account.json'),
+        '/etc/secrets/service-account.json'
+    ];
 
     try {
-        // 1️⃣ Intentar cargar desde archivo JSON (más fácil)
-        try {
-            const serviceAccount = require('../service-account.json');
+        const rootDir = path.join(__dirname, '..');
+        const rootMatches = fs.readdirSync(rootDir)
+            .filter(f => f.endsWith('.json') && f.includes('firebase-adminsdk'))
+            .map(f => path.join(rootDir, f));
+        candidates.push(...rootMatches);
+    } catch (_) {}
+
+    for (const filePath of candidates) {
+        if (fs.existsSync(filePath)) {
+            return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        }
+    }
+    return null;
+}
+
+function initializeFirebase() {
+    if (firebaseInitialized) return;
+    if (admin.apps && admin.apps.length > 0) {
+        firebaseInitialized = true;
+        return;
+    }
+
+    try {
+        // 1️⃣ Intentar cargar desde archivo JSON local o /etc/secrets
+        const serviceAccountFile = findServiceAccountJson();
+        if (serviceAccountFile && serviceAccountFile.private_key) {
+            serviceAccountFile.private_key = normalizePrivateKey(serviceAccountFile.private_key);
             admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount)
+                credential: admin.credential.cert(serviceAccountFile)
             });
             firebaseInitialized = true;
-            console.log('✅ Firebase Admin inicializado desde service-account.json');
+            console.log(`✅ Firebase Admin inicializado desde JSON (projectId: ${serviceAccountFile.project_id})`);
             return;
-        } catch (e) {
-            console.log('ℹ️ No se encontró service-account.json, intentando variables de entorno...');
         }
 
-        // 2️⃣ Intentar cargar desde variables de entorno
+        // 2️⃣ Intentar JSON completo en variable de entorno (opcional)
+        const jsonEnv = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+        if (jsonEnv) {
+            const parsed = JSON.parse(jsonEnv);
+            if (parsed.private_key) parsed.private_key = normalizePrivateKey(parsed.private_key);
+            admin.initializeApp({
+                credential: admin.credential.cert(parsed)
+            });
+            firebaseInitialized = true;
+            console.log(`✅ Firebase Admin inicializado desde FIREBASE_SERVICE_ACCOUNT (projectId: ${parsed.project_id})`);
+            return;
+        }
+
+        // 3️⃣ Cargar desde variables de entorno individuales (Render)
         if (process.env.FIREBASE_PRIVATE_KEY) {
-            let privateKey = process.env.FIREBASE_PRIVATE_KEY;
+            const projectId = (process.env.FIREBASE_PROJECT_ID || '').trim().replace(/^["']|["']$/g, '');
+            const clientEmail = (process.env.FIREBASE_CLIENT_EMAIL || '').trim().replace(/^["']|["']$/g, '');
+            const privateKey = normalizePrivateKey(process.env.FIREBASE_PRIVATE_KEY);
 
-            // 🛠️ 1. Reemplazar \n literales por saltos de línea reales
-            privateKey = privateKey.replace(/\\n/g, '\n');
-
-            // 🛠️ 2. Eliminar comillas dobles al inicio y final (común en Render/enviromments)
-            if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
-                privateKey = privateKey.slice(1, -1);
+            try {
+                crypto.createPrivateKey(privateKey);
+            } catch (pemError) {
+                console.error(
+                    `❌ FIREBASE_PRIVATE_KEY inválida (len=${privateKey.length}, hasBegin=${privateKey.includes('BEGIN PRIVATE KEY')}, hasEnd=${privateKey.includes('END PRIVATE KEY')}):`,
+                    pemError.message
+                );
+                return;
             }
 
-            // 🛠️ 3. Eliminar comillas simples
-            if (privateKey.startsWith("'") && privateKey.endsWith("'")) {
-                privateKey = privateKey.slice(1, -1);
+            if (!projectId || !clientEmail) {
+                console.error(`❌ Faltan variables Firebase: FIREBASE_PROJECT_ID=${Boolean(projectId)}, FIREBASE_CLIENT_EMAIL=${Boolean(clientEmail)}`);
+                return;
             }
-
-            const serviceAccount = {
-                projectId: process.env.FIREBASE_PROJECT_ID,
-                clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-                privateKey: privateKey
-            };
 
             admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount)
+                credential: admin.credential.cert({
+                    projectId,
+                    clientEmail,
+                    privateKey
+                })
             });
 
             firebaseInitialized = true;
-            console.log('✅ Firebase Admin inicializado desde .env');
+            console.log(`✅ Firebase Admin inicializado desde .env (projectId: ${projectId})`);
         } else {
             console.error('❌ No se encontraron credenciales de Firebase (ni JSON ni .env)');
         }

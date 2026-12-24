@@ -7,6 +7,8 @@ build/
 .env
 *.pem
 *.key
+service-account.json
+*-firebase-adminsdk-*.json
 
 # Logs y Cache
 npm-debug.log*
