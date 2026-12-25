@@ -285,6 +285,88 @@
             transform: translateX(-3px);
         }
 
+        .install-app-banner {
+            margin-top: 1.25rem;
+            background: linear-gradient(135deg, #171512 0%, #2B251D 100%);
+            border: 1.5px solid rgba(201, 162, 39, 0.45);
+            border-radius: 18px;
+            padding: 1rem 1.1rem;
+            color: #F6F2EA;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: var(--shadow-md);
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            animation: slideUp 0.6s var(--ease-out-expo) 0.18s both;
+        }
+        .install-app-banner:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+        .install-app-banner-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+        .install-app-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            background: rgba(201, 162, 39, 0.18);
+            border: 1px solid rgba(201, 162, 39, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+        .install-app-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: #FFFFFF;
+            line-height: 1.25;
+        }
+        .install-app-desc {
+            font-size: 0.74rem;
+            color: rgba(246, 242, 234, 0.8);
+            line-height: 1.35;
+            margin-top: 2px;
+        }
+        .install-app-cta {
+            background: linear-gradient(135deg, #C9A227 0%, #DFBE4E 100%);
+            color: #1D1914;
+            border: none;
+            border-radius: 11px;
+            padding: 9px 13px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            font-family: inherit;
+            white-space: nowrap;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        @media (min-width: 768px) {
+            .install-app-banner {
+                max-width: 760px;
+                margin: 1.5rem auto 0;
+                padding: 1.15rem 1.4rem;
+            }
+        }
+        @media (max-width: 430px) {
+            .install-app-banner {
+                flex-direction: column;
+                align-items: stretch;
+                text-align: left;
+            }
+            .install-app-cta {
+                width: 100%;
+                text-align: center;
+            }
+        }
+
         .mi-pedido-primary {
             background: linear-gradient(135deg, var(--primary) 0%, var(--jc-coffee) 100%);
             border: 1px solid rgba(201, 162, 39, 0.45);
@@ -734,7 +816,21 @@
                         <span class="option-arrow">Reservar →</span>
                     </div>
                 </div>
+
+                ${!esAppInstalada() ? `
+                <div class="install-app-banner" onclick="abrirGuiaInstalarApp()">
+                    <div class="install-app-banner-left">
+                        <div class="install-app-icon">📲</div>
+                        <div style="min-width:0;">
+                            <div class="install-app-title">Guarda esta página como app</div>
+                            <div class="install-app-desc">Agrégala a tu pantalla de inicio para pedir cuando quieras, reservar mesa o ver tu tarjeta de fidelidad.</div>
+                        </div>
+                    </div>
+                    <button type="button" class="install-app-cta" onclick="event.stopPropagation(); abrirGuiaInstalarApp();">Ver cómo</button>
+                </div>` : ''}
             `;
+
+            mostrarAvisoInstalarPrimeraVez();
         }
 
         function mostrarMiPedido() {
@@ -1182,6 +1278,97 @@
                 return;
             }
             window.open(enlace, '_blank', 'noopener,noreferrer');
+        }
+
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        function esAppInstalada() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function mostrarAvisoInstalarPrimeraVez() {
+            if (esAppInstalada()) return;
+            const key = 'jc_install_guide_shown_' + encodeURIComponent(String(restaurante || 'default').toLowerCase().trim());
+            try {
+                if (localStorage.getItem(key) === '1') return;
+                localStorage.setItem(key, '1');
+            } catch (_) {
+                return;
+            }
+            setTimeout(() => {
+                if (!esAppInstalada() && typeof Swal !== 'undefined') {
+                    abrirGuiaInstalarApp();
+                }
+            }, 900);
+        }
+
+        async function abrirGuiaInstalarApp() {
+            if (deferredInstallPrompt) {
+                try {
+                    deferredInstallPrompt.prompt();
+                    const choice = await deferredInstallPrompt.userChoice;
+                    deferredInstallPrompt = null;
+                    if (choice && choice.outcome === 'accepted') {
+                        mostrarToast('✅ ¡Listo! La app se está agregando a tu pantalla de inicio');
+                        return;
+                    }
+                } catch (_) {}
+            }
+
+            const nombre = escapeHtmlCliente(configPublico.nombreRestaurante || restaurante || 'este restaurante');
+            const ua = navigator.userAgent || '';
+            const esIOS = /iPad|iPhone|iPod/.test(ua);
+            const esAndroid = /Android/i.test(ua);
+
+            const pasoHtml = esIOS
+                ? `<div style="background:#FAF7F1;border:1.5px solid #DED5C3;border-radius:14px;padding:13px;text-align:left;">
+                       <div style="font-size:0.78rem;font-weight:800;color:#1F1C17;margin-bottom:8px;">🍎 En iPhone / iPad (Safari):</div>
+                       <ol style="margin:0;padding-left:18px;font-size:0.84rem;color:#3D352B;line-height:1.55;">
+                           <li>Toca el botón <strong>Compartir (□↑)</strong> en la barra inferior.</li>
+                           <li>Desliza y elige <strong>"Agregar a pantalla de inicio"</strong>.</li>
+                           <li>Toca <strong>"Agregar"</strong> arriba a la derecha.</li>
+                       </ol>
+                   </div>`
+                : (esAndroid
+                    ? `<div style="background:#FAF7F1;border:1.5px solid #DED5C3;border-radius:14px;padding:13px;text-align:left;">
+                           <div style="font-size:0.78rem;font-weight:800;color:#1F1C17;margin-bottom:8px;">🤖 En Android (Chrome):</div>
+                           <ol style="margin:0;padding-left:18px;font-size:0.84rem;color:#3D352B;line-height:1.55;">
+                               <li>Toca el menú de los <strong>3 puntos (⋮)</strong> arriba a la derecha.</li>
+                               <li>Elige <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.</li>
+                               <li>Confirma tocando <strong>"Instalar"</strong> o <strong>"Agregar"</strong>.</li>
+                           </ol>
+                       </div>`
+                    : `<div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
+                           <div style="background:#FAF7F1;border:1.5px solid #DED5C3;border-radius:14px;padding:12px;">
+                               <div style="font-size:0.78rem;font-weight:800;color:#1F1C17;margin-bottom:5px;">🤖 Android (Chrome)</div>
+                               <div style="font-size:0.82rem;color:#3D352B;line-height:1.45;">Menú <strong>⋮</strong> → <strong>"Instalar aplicación"</strong> o <strong>"Agregar a la pantalla principal"</strong>.</div>
+                           </div>
+                           <div style="background:#FAF7F1;border:1.5px solid #DED5C3;border-radius:14px;padding:12px;">
+                               <div style="font-size:0.78rem;font-weight:800;color:#1F1C17;margin-bottom:5px;">🍎 iPhone (Safari)</div>
+                               <div style="font-size:0.82rem;color:#3D352B;line-height:1.45;">Botón <strong>Compartir (□↑)</strong> → <strong>"Agregar a pantalla de inicio"</strong>.</div>
+                           </div>
+                       </div>`);
+
+            Swal.fire({
+                title: '',
+                html: `
+                    <div style="text-align:center;font-family:inherit;">
+                        <div style="padding:14px;border-radius:16px;background:linear-gradient(135deg,#171512 0%,#2B251D 100%);color:#F6F2EA;border:1px solid rgba(201,162,39,0.45);margin-bottom:14px;">
+                            <div style="font-size:1.8rem;margin-bottom:4px;">📲</div>
+                            <div style="font-size:1.05rem;font-weight:800;">Guarda ${nombre} como app</div>
+                            <div style="font-size:0.78rem;opacity:0.86;margin-top:4px;line-height:1.4;">Tendrás acceso directo para <strong>pedir cuando quieras</strong>, <strong>reservar mesa</strong> o ver tu <strong>tarjeta de fidelidad</strong>.</div>
+                        </div>
+                        ${pasoHtml}
+                    </div>`,
+                background: '#FFFFFF',
+                width: 400,
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#1F1C17'
+            });
         }
 
         async function setupPWA() {
