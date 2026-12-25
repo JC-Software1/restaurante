@@ -672,6 +672,26 @@
         const sede = urlParams.get('sede');
         let configPublico = {};
 
+        // Apuntar manifest y metadatos de app inmediatamente al nombre del restaurante (antes de beforeinstallprompt)
+        (function initAppIdentityEarly() {
+            if (!restaurante) return;
+            const q = new URLSearchParams({ restaurante });
+            if (sede) q.append('sede', sede);
+            if (mesa) q.append('mesa', mesa);
+            const manifestLink = document.querySelector('link[rel="manifest"]');
+            if (manifestLink) manifestLink.setAttribute('href', `${API_URL}/auth/manifest?${q.toString()}`);
+            document.title = restaurante;
+            ['apple-mobile-web-app-title', 'application-name'].forEach(metaName => {
+                let meta = document.querySelector(`meta[name="${metaName}"]`);
+                if (!meta) {
+                    meta = document.createElement('meta');
+                    meta.setAttribute('name', metaName);
+                    document.head.appendChild(meta);
+                }
+                meta.setAttribute('content', restaurante);
+            });
+        })();
+
         window.addEventListener('DOMContentLoaded', async () => {
             if (!restaurante) {
                 showError();
@@ -704,6 +724,15 @@
         function aplicarIdentidad() {
             const nombre = configPublico.nombreRestaurante || restaurante || '';
             document.title = nombre;
+            ['apple-mobile-web-app-title', 'application-name'].forEach(metaName => {
+                let meta = document.querySelector(`meta[name="${metaName}"]`);
+                if (!meta) {
+                    meta = document.createElement('meta');
+                    meta.setAttribute('name', metaName);
+                    document.head.appendChild(meta);
+                }
+                meta.setAttribute('content', nombre);
+            });
 
             const iconos = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
             if (configPublico.logoUrl) {

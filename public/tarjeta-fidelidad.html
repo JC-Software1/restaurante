@@ -188,7 +188,16 @@
                         el.setAttribute('href', logo);
                     });
                 }
-                document.title = `${data.restaurante.nombreRestaurante} · Tarjeta`;
+                document.title = data.restaurante.nombreRestaurante;
+                ['apple-mobile-web-app-title', 'application-name'].forEach(metaName => {
+                    let meta = document.querySelector(`meta[name="${metaName}"]`);
+                    if (!meta) {
+                        meta = document.createElement('meta');
+                        meta.setAttribute('name', metaName);
+                        document.head.appendChild(meta);
+                    }
+                    meta.setAttribute('content', data.restaurante.nombreRestaurante);
+                });
             } catch (_) {}
         }
 

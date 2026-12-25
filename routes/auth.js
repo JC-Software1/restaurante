@@ -1750,7 +1750,7 @@ router.get('/manifest', async (req, res) => {
         res.setHeader('Cache-Control', 'no-cache');
         res.json({
             name: codigo ? `${displayName} · Tarjeta` : (mesa ? `${displayName} · Mesa ${mesa}` : displayName),
-            short_name: displayName.slice(0, 14),
+            short_name: displayName.slice(0, 30),
             description: `Menú digital, reservas y tarjeta de fidelidad de ${displayName}`,
             start_url: startUrl,
             scope: '/',
