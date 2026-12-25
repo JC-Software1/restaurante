@@ -17,7 +17,11 @@ const DEFAULT_RESERVAS_CONFIG = {
   maxReservasPorHorario: 5,
   anticipacionMinimaHoras: 1,
   maxDiasAdelante: 30,
-  zonas: ['Salón principal', 'Terraza']
+  zonas: ['Salón principal', 'Terraza'],
+  colorFondo: '#171512',
+  colorSecundario: '#2A241C',
+  colorAcento: '#C9A227',
+  colorTexto: '#F6F2EA'
 };
 
 function escapeRegex(value) {
@@ -48,6 +52,8 @@ function normalizarReservasConfig(raw) {
     ? Array.from(new Set(src.zonas.map(z => String(z || '').trim().slice(0, 60)).filter(Boolean)))
     : DEFAULT_RESERVAS_CONFIG.zonas.slice();
 
+  const hexOr = (val, fallback) => /^#[0-9A-Fa-f]{6}$/.test(String(val || '').trim()) ? String(val).trim() : fallback;
+
   return {
     activa: src.activa !== undefined ? Boolean(src.activa) : DEFAULT_RESERVAS_CONFIG.activa,
     titulo: String(src.titulo || DEFAULT_RESERVAS_CONFIG.titulo).trim().slice(0, 80) || DEFAULT_RESERVAS_CONFIG.titulo,
@@ -59,7 +65,11 @@ function normalizarReservasConfig(raw) {
     maxReservasPorHorario: Math.max(1, Math.min(50, parseInt(src.maxReservasPorHorario, 10) || DEFAULT_RESERVAS_CONFIG.maxReservasPorHorario)),
     anticipacionMinimaHoras: Math.max(0, Math.min(72, src.anticipacionMinimaHoras !== undefined && src.anticipacionMinimaHoras !== '' ? parseInt(src.anticipacionMinimaHoras, 10) || 0 : DEFAULT_RESERVAS_CONFIG.anticipacionMinimaHoras)),
     maxDiasAdelante: Math.max(1, Math.min(180, parseInt(src.maxDiasAdelante, 10) || DEFAULT_RESERVAS_CONFIG.maxDiasAdelante)),
-    zonas
+    zonas,
+    colorFondo: hexOr(src.colorFondo, DEFAULT_RESERVAS_CONFIG.colorFondo),
+    colorSecundario: hexOr(src.colorSecundario, DEFAULT_RESERVAS_CONFIG.colorSecundario),
+    colorAcento: hexOr(src.colorAcento, DEFAULT_RESERVAS_CONFIG.colorAcento),
+    colorTexto: hexOr(src.colorTexto, DEFAULT_RESERVAS_CONFIG.colorTexto)
   };
 }
 
@@ -171,12 +181,17 @@ router.get('/publico/disponibilidad', async (req, res) => {
     const existentes = await Reserva.find({
       adminId: adminUser._id,
       fecha,
-      estado: { $in: ['pendiente', 'confirmada', 'en_mesa'] }
-    }).select('hora personas');
+      estado: { $in: ['pendiente', 'confirmada', 'en_mesa'] },
+      pagada: { $ne: true }
+    }).select('hora personas estado');
 
     const conteoPorHora = {};
+    const bloqueadaPorConfirmada = {};
     existentes.forEach(r => {
       conteoPorHora[r.hora] = (conteoPorHora[r.hora] || 0) + 1;
+      if (r.estado === 'confirmada' || r.estado === 'en_mesa') {
+        bloqueadaPorConfirmada[r.hora] = true;
+      }
     });
 
     const ahora = new Date();
@@ -188,12 +203,13 @@ router.get('/publico/disponibilidad', async (req, res) => {
       const ocupadas = conteoPorHora[hora] || 0;
       const cuposRestantes = Math.max(0, config.maxReservasPorHorario - ocupadas);
       const pasoAnticipacion = slotDate.getTime() >= minMs;
+      const reservadaConfirmada = Boolean(bloqueadaPorConfirmada[hora]);
       return {
         hora,
         ocupadas,
-        cuposRestantes,
-        disponible: cuposRestantes > 0 && pasoAnticipacion,
-        motivo: !pasoAnticipacion ? 'Muy pronto' : (cuposRestantes <= 0 ? 'Lleno' : '')
+        cuposRestantes: reservadaConfirmada ? 0 : cuposRestantes,
+        disponible: !reservadaConfirmada && cuposRestantes > 0 && pasoAnticipacion,
+        motivo: !pasoAnticipacion ? 'Muy pronto' : (reservadaConfirmada ? 'Reservado' : (cuposRestantes <= 0 ? 'Lleno' : ''))
       };
     });
 
@@ -249,11 +265,26 @@ router.post('/publico/crear', async (req, res) => {
       });
     }
 
+    const bloqueadaConfirmada = await Reserva.findOne({
+      adminId: adminUser._id,
+      fecha,
+      hora: horaNorm,
+      estado: { $in: ['confirmada', 'en_mesa'] },
+      pagada: { $ne: true }
+    }).select('_id');
+    if (bloqueadaConfirmada) {
+      return res.status(400).json({
+        success: false,
+        message: 'Esa hora ya fue reservada y está temporalmente deshabilitada. Por favor elige otra hora.'
+      });
+    }
+
     const ocupadas = await Reserva.countDocuments({
       adminId: adminUser._id,
       fecha,
       hora: horaNorm,
-      estado: { $in: ['pendiente', 'confirmada', 'en_mesa'] }
+      estado: { $in: ['pendiente', 'confirmada', 'en_mesa'] },
+      pagada: { $ne: true }
     });
     if (ocupadas >= config.maxReservasPorHorario) {
       return res.status(400).json({
@@ -376,8 +407,9 @@ router.get('/', protect, async (req, res) => {
       query.fecha = String(fecha);
     } else if (vista === 'hoy') {
       query.fecha = hoy;
+    } else if (vista === 'historial') {
+      query.estado = { $in: ['en_mesa', 'finalizada', 'cancelada', 'no_show'] };
     } else if (vista === 'proximas') {
-      query.fecha = { $gte: hoy };
       query.estado = { $in: ['pendiente', 'confirmada'] };
     }
 
@@ -438,8 +470,27 @@ router.patch('/:id/estado', protect, async (req, res) => {
   }
 });
 
-// "Ya llegó / Pasar a mesa" -> saca la reserva de activas y permite tomar pedido normal
-router.post('/:id/sentar', protect, async (req, res) => {
+// Reservas activas con mesa asignada (para estela dorada en pedidos.html)
+router.get('/activas-mesas', protect, async (req, res) => {
+  try {
+    const acceso = await resolverAccesoStaff(req, false);
+    if (!acceso.ok) return res.status(acceso.status).json({ success: false, message: acceso.message });
+
+    const reservas = await Reserva.find({
+      adminId: acceso.adminUser._id,
+      mesaAsignada: { $exists: true, $ne: '' },
+      estado: { $in: ['pendiente', 'confirmada', 'en_mesa'] },
+      pagada: { $ne: true }
+    }).select('_id codigo nombre telefono fecha hora personas zona ocasion notas mesaAsignada estado orderId').lean();
+
+    res.json({ success: true, data: reservas });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Error cargando mesas reservadas' });
+  }
+});
+
+// Asignar mesa a una reserva (muestra estela dorada en pedidos.html sin quitarla de activas)
+router.post('/:id/asignar-mesa', protect, async (req, res) => {
   try {
     const acceso = await resolverAccesoStaff(req, false);
     if (!acceso.ok) return res.status(acceso.status).json({ success: false, message: acceso.message });
@@ -449,18 +500,69 @@ router.post('/:id/sentar', protect, async (req, res) => {
 
     const mesaAsignada = String(req.body?.mesa || '').trim();
     if (!mesaAsignada) {
-      return res.status(400).json({ success: false, message: 'Selecciona la mesa donde se ubicará el cliente' });
+      return res.status(400).json({ success: false, message: 'Selecciona una mesa' });
     }
 
-    reserva.estado = 'en_mesa';
     reserva.mesaAsignada = mesaAsignada;
+    reserva.atendidoPor = acceso.staffUser.nombre || '';
+    await reserva.save();
+
+    res.json({
+      success: true,
+      message: `Mesa ${mesaAsignada} asignada a la reserva de ${reserva.nombre}. Aparecerá con borde dorado en Pedidos.`,
+      data: reserva
+    });
+  } catch (error) {
+    console.error('❌ Error asignando mesa a reserva:', error);
+    res.status(500).json({ success: false, message: 'No se pudo asignar la mesa' });
+  }
+});
+
+// "Ya llegó" -> NO pide mesa; la mueve al historial y mantiene la hora bloqueada hasta que se pague la cuenta
+router.post('/:id/ya-llego', protect, async (req, res) => {
+  try {
+    const acceso = await resolverAccesoStaff(req, false);
+    if (!acceso.ok) return res.status(acceso.status).json({ success: false, message: acceso.message });
+
+    const reserva = await Reserva.findOne({ _id: req.params.id, adminId: acceso.adminUser._id });
+    if (!reserva) return res.status(404).json({ success: false, message: 'Reserva no encontrada' });
+
+    reserva.estado = 'en_mesa';
     reserva.sentadoAt = new Date();
     reserva.atendidoPor = acceso.staffUser.nombre || '';
     await reserva.save();
 
     res.json({
       success: true,
-      message: `Cliente sentado en ${mesaAsignada}. Ahora puedes tomar su pedido normal.`,
+      message: `Llegada registrada para ${reserva.nombre}. La reserva pasó al historial.`,
+      data: reserva
+    });
+  } catch (error) {
+    console.error('❌ Error marcando llegada:', error);
+    res.status(500).json({ success: false, message: 'No se pudo registrar la llegada' });
+  }
+});
+
+// "Ya llegó / Pasar a mesa" (compatibilidad)
+router.post('/:id/sentar', protect, async (req, res) => {
+  try {
+    const acceso = await resolverAccesoStaff(req, false);
+    if (!acceso.ok) return res.status(acceso.status).json({ success: false, message: acceso.message });
+
+    const reserva = await Reserva.findOne({ _id: req.params.id, adminId: acceso.adminUser._id });
+    if (!reserva) return res.status(404).json({ success: false, message: 'Reserva no encontrada' });
+
+    const mesaAsignada = String(req.body?.mesa || '').trim();
+    if (mesaAsignada) reserva.mesaAsignada = mesaAsignada;
+
+    reserva.estado = 'en_mesa';
+    reserva.sentadoAt = new Date();
+    reserva.atendidoPor = acceso.staffUser.nombre || '';
+    await reserva.save();
+
+    res.json({
+      success: true,
+      message: mesaAsignada ? `Cliente sentado en ${mesaAsignada}.` : 'Llegada registrada.',
       data: reserva
     });
   } catch (error) {

@@ -1096,7 +1096,36 @@ router.post('/', protect, bloquearDemo, checkPermission('crearPedidos'), async (
       console.log('📝 Creando pedido normal. Usuario:', req.user.nombre, 'ID:', req.user._id);
       console.log('📝 Datos del mesero asignados:', orderData.mesero);
 
+      // ✅ Vincular automáticamente si la mesa tiene una reserva activa
+      let reservaActiva = null;
+      if (mesa && mesa.trim()) {
+        try {
+          const Reserva = require('../models/Reserva');
+          const normM = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+          const stripM = (s) => normM(s).replace(/^mesa\s+/, '').trim();
+          const candidatas = await Reserva.find({
+            adminId: req.mainAdminId,
+            mesaAsignada: { $exists: true, $ne: '' },
+            estado: { $in: ['pendiente', 'confirmada', 'en_mesa'] },
+            pagada: { $ne: true }
+          }).sort({ createdAt: -1 });
+          reservaActiva = candidatas.find(r => normM(r.mesaAsignada) === normM(mesa) || stripM(r.mesaAsignada) === stripM(mesa));
+          if (reservaActiva) {
+            orderData.reservaId = reservaActiva._id;
+            orderData.esReserva = true;
+          }
+        } catch (e) {
+          console.error('⚠️ Error buscando reserva activa para la mesa:', e.message);
+        }
+      }
+
       const order = await Order.create(orderData);
+      if (reservaActiva) {
+        try {
+          reservaActiva.orderId = order._id;
+          await reservaActiva.save();
+        } catch (e) {}
+      }
       await order.populate('items.producto', 'nombre categoria precio');
 
       try {
@@ -1335,6 +1364,21 @@ router.patch('/:id/estado', protect, checkPermission('editarPedidos'), async (re
 
       await currentOrder.save();
 
+      // ✅ Liberar hora de reserva automáticamente cuando la cuenta se marca pagada/entregada
+      if (estado === 'entregado') {
+        try {
+          const Reserva = require('../models/Reserva');
+          const filtroRes = currentOrder.reservaId
+            ? { _id: currentOrder.reservaId }
+            : { orderId: currentOrder._id, pagada: { $ne: true } };
+          await Reserva.updateMany(filtroRes, {
+            $set: { pagada: true, liberadaAt: new Date(), estado: 'finalizada' }
+          });
+        } catch (e) {
+          console.error('⚠️ Error liberando reserva tras entrega:', e.message);
+        }
+      }
+
       // ✅ ENVIAR PUSH NOTIFICATION AL LOCAL
       try {
         const user = await User.findById(currentOrder.userId);
@@ -1514,6 +1558,21 @@ router.post('/:id/pago-parcial', protect, checkPermission('editarPedidos'), asyn
       currentOrder.metodoPago = metodos.length === 1 ? metodos[0] : 'mixto';
 
       await currentOrder.save();
+
+      // ✅ Liberar hora de reserva automáticamente cuando el pago completa la orden
+      if (estaCompleta) {
+        try {
+          const Reserva = require('../models/Reserva');
+          const filtroRes = currentOrder.reservaId
+            ? { _id: currentOrder.reservaId }
+            : { orderId: currentOrder._id, pagada: { $ne: true } };
+          await Reserva.updateMany(filtroRes, {
+            $set: { pagada: true, liberadaAt: new Date(), estado: 'finalizada' }
+          });
+        } catch (e) {
+          console.error('⚠️ Error liberando reserva tras pago:', e.message);
+        }
+      }
       ordenesPagadas.push({
         _id: currentOrder._id,
         total: currentOrder.total,

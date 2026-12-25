@@ -84,7 +84,18 @@
         .pill-pendiente { background:#FEEBC8; color:#9C4221; }
         .pill-confirmada { background:#C6F6D5; color:#22543D; }
         .pill-en_mesa { background:rgba(201,162,39,0.22); color:#6B530E; }
+        .pill-finalizada { background:#E6FFFA; color:#234E52; }
         .pill-cancelada, .pill-no_show { background:#EDF2F7; color:#4A5568; }
+        .mesa-pick-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:10px; max-height:340px; overflow:auto; padding:6px 2px; }
+        .mesa-pick-btn { border:2px solid #E2DACB; border-radius:14px; padding:12px 6px; background:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; font-family:inherit; transition:transform 0.12s; }
+        .mesa-pick-btn:hover { transform:scale(1.04); }
+        .mesa-pick-btn.libre { border-color:#48BB78; background:#F0FFF4; }
+        .mesa-pick-btn.ocupada { border-color:#E53E3E; background:#FFF5F5; }
+        .mesa-pick-btn.reservada { border-color:#C9A227; background:#FFFFF0; box-shadow:0 0 0 2px rgba(201,162,39,0.3); }
+        .mesa-pick-dot { width:26px; height:26px; border-radius:50%; color:#fff; font-weight:800; font-size:0.75rem; display:flex; align-items:center; justify-content:center; }
+        .mesa-pick-btn.libre .mesa-pick-dot { background:#38A169; }
+        .mesa-pick-btn.ocupada .mesa-pick-dot { background:#E53E3E; }
+        .mesa-pick-btn.reservada .mesa-pick-dot { background:#C9A227; color:#1D1914; }
 
         .res-meta { display:flex; flex-direction:column; gap:5px; font-size:0.83rem; color:var(--muted); border-top:1px dashed var(--border); padding-top:10px; }
         .meta-row { display:flex; justify-content:space-between; gap:8px; }
@@ -172,15 +183,17 @@
 
         <div class="toolbar">
             <select id="filtroVista" class="filter-select" onchange="cargarReservas()">
-                <option value="proximas">Próximas (activas)</option>
+                <option value="proximas">Activas (Pendientes y Confirmadas)</option>
                 <option value="hoy">Solo hoy</option>
-                <option value="todas">Todas (incluye historial)</option>
+                <option value="historial">Historial (Llegaron / Finalizadas / Canceladas)</option>
+                <option value="todas">Todas</option>
             </select>
             <select id="filtroEstado" class="filter-select" onchange="cargarReservas()">
                 <option value="todas">Todos los estados</option>
                 <option value="pendiente">Pendientes</option>
                 <option value="confirmada">Confirmadas</option>
                 <option value="en_mesa">En mesa</option>
+                <option value="finalizada">Finalizada (Pagada)</option>
                 <option value="cancelada">Canceladas</option>
                 <option value="no_show">No asistió</option>
             </select>
@@ -198,6 +211,8 @@
         let currentUser = null;
         let reservasData = [];
         let mesasDisponibles = [];
+        let ordenesActivasMesas = [];
+        let reservasMesasActivas = [];
 
         function esc(s) {
             return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -229,9 +244,17 @@
         async function cargarMesas() {
             const token = localStorage.getItem('token');
             try {
-                const res = await fetch(`${API_URL}/mesas`, { headers: { 'Authorization': `Bearer ${token}` } });
-                const json = await res.json();
-                if (res.ok && json.success && Array.isArray(json.data)) mesasDisponibles = json.data;
+                const [resMesas, resOrd, resAct] = await Promise.all([
+                    fetch(`${API_URL}/mesas`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_URL}/orders?limit=80`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_URL}/reservas/activas-mesas`, { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+                const jm = await resMesas.json();
+                if (resMesas.ok && jm.success && Array.isArray(jm.data)) mesasDisponibles = jm.data;
+                const jo = await resOrd.json();
+                if (resOrd.ok && jo.success && Array.isArray(jo.data)) ordenesActivasMesas = jo.data;
+                const ja = await resAct.json();
+                if (resAct.ok && ja.success && Array.isArray(ja.data)) reservasMesasActivas = ja.data;
             } catch (_) {}
         }
 
@@ -272,7 +295,7 @@
         }
 
         function labelEstado(est) {
-            return { pendiente: 'Pendiente', confirmada: 'Confirmada', en_mesa: 'En mesa', cancelada: 'Cancelada', no_show: 'No asistió' }[est] || est;
+            return { pendiente: 'Pendiente', confirmada: 'Confirmada', en_mesa: 'En mesa (Historial)', finalizada: 'Pagada / Liberada', cancelada: 'Cancelada', no_show: 'No asistió' }[est] || est;
         }
 
         function renderReservas(lista) {
@@ -307,11 +330,12 @@
                         ${r.notas ? `<div class="res-notes">📝 ${esc(r.notas)}</div>` : ''}
                         <div class="res-actions">
                             ${r.estado === 'pendiente' ? `<button type="button" class="btn btn-success btn-sm" onclick="cambiarEstado('${r._id}','confirmada')">✓ Confirmar</button>` : ''}
-                            ${['pendiente','confirmada'].includes(r.estado) ? `<button type="button" class="btn btn-gold btn-sm" onclick="pasarAMesa('${r._id}','${esc(r.nombre).replace(/'/g,"\\'")}')">🪑 Ya llegó (Mesa)</button>` : ''}
+                            ${['pendiente','confirmada'].includes(r.estado) ? `<button type="button" class="btn btn-gold btn-sm" onclick="abrirSelectorMesa('${r._id}','${esc(r.nombre).replace(/'/g,"\\'")}','${esc(r.mesaAsignada||'').replace(/'/g,"\\'")}')">🪑 ${r.mesaAsignada ? 'Cambiar mesa' : 'Asignar mesa'}</button>` : ''}
+                            ${['pendiente','confirmada'].includes(r.estado) ? `<button type="button" class="btn btn-primary btn-sm" onclick="marcarYaLlego('${r._id}','${esc(r.nombre).replace(/'/g,"\\'")}')">✅ Ya llegó</button>` : ''}
                             ${waTel ? `<a href="https://wa.me/${waTel}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">WhatsApp</a>` : ''}
                             ${['pendiente','confirmada'].includes(r.estado) ? `<button type="button" class="btn btn-danger btn-sm" onclick="cambiarEstado('${r._id}','cancelada')">Cancelar</button>` : ''}
                             ${r.estado === 'confirmada' ? `<button type="button" class="btn btn-outline btn-sm" onclick="cambiarEstado('${r._id}','no_show')">No asistió</button>` : ''}
-                            ${isAdmin && ['cancelada','no_show','en_mesa'].includes(r.estado) ? `<button type="button" class="btn btn-danger btn-sm" onclick="eliminarReserva('${r._id}')">🗑️</button>` : ''}
+                            ${isAdmin && ['cancelada','no_show','en_mesa','finalizada'].includes(r.estado) ? `<button type="button" class="btn btn-danger btn-sm" onclick="eliminarReserva('${r._id}')">🗑️</button>` : ''}
                         </div>
                     </article>
                 `;
@@ -334,47 +358,86 @@
             }
         }
 
-        async function pasarAMesa(id, nombre) {
-            const optionsHtml = mesasDisponibles.map(m => `<option value="${esc(m.nombre)}">${esc(m.nombre)}</option>`).join('');
-            const res = await Swal.fire({
-                title: `Ya llegó: ${nombre}`,
-                html: `
-                    <p style="font-size:0.86rem;color:#6B614F;margin-bottom:10px;">Elige la mesa asignada. La reserva saldrá de pendientes y podrás tomar su pedido normal en Pedidos.</p>
-                    ${mesasDisponibles.length
-                        ? `<select id="mesaAsignarSelect" style="width:100%;padding:11px;border-radius:10px;border:1.5px solid #D7CFC2;font-size:0.95rem;">${optionsHtml}</select>`
-                        : `<input id="mesaAsignarSelect" type="text" placeholder="Ej: Mesa 4" style="width:100%;padding:11px;border-radius:10px;border:1.5px solid #D7CFC2;font-size:0.95rem;">`}`,
+        function normMesaNombre(v) {
+            return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/^mesa\s+/, '');
+        }
+
+        async function abrirSelectorMesa(reservaId, nombreCliente, mesaActual) {
+            await cargarMesas();
+            if (!mesasDisponibles.length) {
+                Swal.fire({ icon: 'info', text: 'Primero crea mesas en el apartado de Pedidos.', confirmButtonColor: '#1F1C17' });
+                return;
+            }
+            const gridHtml = mesasDisponibles.map(m => {
+                const ocupada = ordenesActivasMesas.some(o =>
+                    o.tipoEntrega !== 'domicilio' &&
+                    !['entregado', 'cancelado'].includes(o.estado) &&
+                    normMesaNombre(o.mesa) === normMesaNombre(m.nombre)
+                );
+                const reservada = reservasMesasActivas.some(rv =>
+                    rv._id !== reservaId &&
+                    normMesaNombre(rv.mesaAsignada) === normMesaNombre(m.nombre)
+                );
+                const cls = ocupada ? 'ocupada' : (reservada ? 'reservada' : 'libre');
+                const estadoTxt = ocupada ? 'Ocupada' : (reservada ? 'Reservada' : 'Disponible');
+                const numTxt = (m.nombre.match(/\d+/) || [m.nombre.charAt(0).toUpperCase()])[0];
+                return `<button type="button" class="mesa-pick-btn ${cls}" data-mesa="${esc(m.nombre)}" onclick="seleccionarMesaParaReserva('${reservaId}','${esc(m.nombre).replace(/'/g,"\\'")}')">
+                    <span class="mesa-pick-dot">${esc(numTxt)}</span>
+                    <span style="font-size:0.78rem;font-weight:800;color:#1D1914;">${esc(m.nombre)}</span>
+                    <span style="font-size:0.65rem;font-weight:700;color:#665D4F;">${estadoTxt}${mesaActual === m.nombre ? ' · Actual' : ''}</span>
+                </button>`;
+            }).join('');
+
+            Swal.fire({
+                title: `Asignar mesa · ${nombreCliente}`,
+                html: `<p style="font-size:0.82rem;color:#665D4F;margin-bottom:10px;">Verde: disponible · Rojo: ocupada · Dorado: ya reservada. La mesa seleccionada brillará en <strong>dorado</strong> en Pedidos.</p><div class="mesa-pick-grid">${gridHtml}</div>`,
+                showConfirmButton: false,
                 showCancelButton: true,
-                confirmButtonText: 'Asignar y pasar a Pedidos',
-                cancelButtonText: 'Cancelar',
-                confirmButtonColor: '#183A37',
-                preConfirm: async () => {
-                    const mesa = (document.getElementById('mesaAsignarSelect').value || '').trim();
-                    if (!mesa) { Swal.showValidationMessage('Selecciona o escribe una mesa'); return false; }
-                    const token = localStorage.getItem('token');
-                    const resp = await fetch(`${API_URL}/reservas/${id}/sentar`, {
-                        method: 'POST',
-                        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ mesa })
-                    });
-                    const data = await resp.json();
-                    if (!resp.ok || !data.success) { Swal.showValidationMessage(data.message || 'Error'); return false; }
-                    return { mesa };
-                }
+                cancelButtonText: 'Cerrar',
+                width: 560
             });
-            if (res.isConfirmed && res.value) {
-                await cargarReservas();
-                const ir = await Swal.fire({
-                    icon: 'success',
-                    title: `Cliente en ${res.value.mesa}`,
-                    text: '¿Quieres abrir Pedidos ahora para tomar su orden?',
-                    showCancelButton: true,
-                    confirmButtonText: 'Ir a Pedidos',
-                    cancelButtonText: 'Seguir aquí',
-                    confirmButtonColor: '#183A37'
+        }
+
+        async function seleccionarMesaParaReserva(reservaId, mesaNombre) {
+            const token = localStorage.getItem('token');
+            try {
+                const resp = await fetch(`${API_URL}/reservas/${reservaId}/asignar-mesa`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mesa: mesaNombre })
                 });
-                if (ir.isConfirmed) {
-                    window.location.href = `pedidos.html`;
-                }
+                const data = await resp.json();
+                if (!resp.ok || !data.success) throw new Error(data.message || 'No se pudo asignar');
+                Swal.fire({ icon: 'success', title: 'Mesa asignada', text: data.message, confirmButtonColor: '#1F1C17' });
+                await Promise.all([cargarMesas(), cargarReservas()]);
+            } catch (e) {
+                Swal.fire({ icon: 'error', text: e.message, confirmButtonColor: '#1F1C17' });
+            }
+        }
+
+        async function marcarYaLlego(id, nombre) {
+            const conf = await Swal.fire({
+                title: `¿Ya llegó ${nombre}?`,
+                text: 'La reserva saldrá de activas y quedará guardada en el Historial. Su horario seguirá bloqueado hasta que se pague la cuenta.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, ya llegó',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#1F1C17'
+            });
+            if (!conf.isConfirmed) return;
+            const token = localStorage.getItem('token');
+            try {
+                const resp = await fetch(`${API_URL}/reservas/${id}/ya-llego`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.success) throw new Error(data.message || 'Error');
+                Swal.fire({ icon: 'success', text: data.message, timer: 1800, showConfirmButton: false });
+                await Promise.all([cargarMesas(), cargarReservas()]);
+            } catch (e) {
+                Swal.fire({ icon: 'error', text: e.message, confirmButtonColor: '#1F1C17' });
             }
         }
 

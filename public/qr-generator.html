@@ -401,6 +401,34 @@
                         <div class="chips-wrap" id="zonasList"></div>
                     </div>
 
+                    <div class="divider"></div>
+
+                    <div class="form-group">
+                        <label class="form-label">Colores de la página de reservas</label>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;">
+                            <div>
+                                <label style="font-size:0.72rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Fondo</label>
+                                <input type="color" id="resColorFondo" value="#171512" style="width:100%;height:40px;border-radius:10px;border:1px solid var(--border);cursor:pointer;" oninput="actualizarPreviewColoresRes()">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Secundario</label>
+                                <input type="color" id="resColorSecundario" value="#2A241C" style="width:100%;height:40px;border-radius:10px;border:1px solid var(--border);cursor:pointer;" oninput="actualizarPreviewColoresRes()">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Acento</label>
+                                <input type="color" id="resColorAcento" value="#C9A227" style="width:100%;height:40px;border-radius:10px;border:1px solid var(--border);cursor:pointer;" oninput="actualizarPreviewColoresRes()">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Texto</label>
+                                <input type="color" id="resColorTexto" value="#F6F2EA" style="width:100%;height:40px;border-radius:10px;border:1px solid var(--border);cursor:pointer;" oninput="actualizarPreviewColoresRes()">
+                            </div>
+                        </div>
+                        <div id="resColorPreview" style="margin-top:12px;border-radius:14px;padding:14px;text-align:center;border:1.5px solid #C9A227;background:linear-gradient(135deg,#171512,#2A241C);color:#F6F2EA;">
+                            <div style="font-size:0.68rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#C9A227;">Vista previa del encabezado</div>
+                            <div id="resColorPreviewTitle" style="font-size:1.05rem;font-weight:800;margin-top:3px;">Reserva tu mesa</div>
+                        </div>
+                    </div>
+
                     <button type="button" class="btn btn-primary" style="width:100%;" id="btnGuardarConfigRes" onclick="guardarConfigReservas()">Guardar configuración de reservas</button>
                 </div>
             </div>
@@ -580,6 +608,22 @@
             renderZonas();
         }
 
+        function actualizarPreviewColoresRes() {
+            const p = document.getElementById('resColorPreview');
+            if (!p) return;
+            const c1 = document.getElementById('resColorFondo').value || '#171512';
+            const c2 = document.getElementById('resColorSecundario').value || '#2A241C';
+            const ca = document.getElementById('resColorAcento').value || '#C9A227';
+            const ct = document.getElementById('resColorTexto').value || '#F6F2EA';
+            p.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+            p.style.borderColor = ca;
+            p.style.color = ct;
+            const tag = p.firstElementChild;
+            if (tag) tag.style.color = ca;
+            const titleEl = document.getElementById('resColorPreviewTitle');
+            if (titleEl) titleEl.textContent = (document.getElementById('resTitulo').value || 'Reserva tu mesa').trim();
+        }
+
         async function cargarConfigReservas() {
             const token = localStorage.getItem('token');
             if (!token) return;
@@ -598,12 +642,17 @@
                 document.getElementById('resMaxCupos').value = cfg.maxReservasPorHorario || 5;
                 document.getElementById('resAnticipacion').value = cfg.anticipacionMinimaHoras !== undefined ? cfg.anticipacionMinimaHoras : 1;
                 document.getElementById('resMaxDias').value = cfg.maxDiasAdelante || 30;
+                document.getElementById('resColorFondo').value = cfg.colorFondo || '#171512';
+                document.getElementById('resColorSecundario').value = cfg.colorSecundario || '#2A241C';
+                document.getElementById('resColorAcento').value = cfg.colorAcento || '#C9A227';
+                document.getElementById('resColorTexto').value = cfg.colorTexto || '#F6F2EA';
                 diasAbiertos = Array.isArray(cfg.diasAbiertos) ? cfg.diasAbiertos : [0,1,2,3,4,5,6];
                 horariosDisponibles = Array.isArray(cfg.horarios) ? cfg.horarios : [];
                 zonasDisponibles = Array.isArray(cfg.zonas) ? cfg.zonas : [];
                 renderDias();
                 renderHorarios();
                 renderZonas();
+                actualizarPreviewColoresRes();
             } catch (e) {
                 console.error('Error cargando config reservas:', e);
             }
@@ -631,7 +680,11 @@
                         maxReservasPorHorario: parseInt(document.getElementById('resMaxCupos').value, 10) || 5,
                         anticipacionMinimaHoras: parseInt(document.getElementById('resAnticipacion').value, 10) || 0,
                         maxDiasAdelante: parseInt(document.getElementById('resMaxDias').value, 10) || 30,
-                        zonas: zonasDisponibles
+                        zonas: zonasDisponibles,
+                        colorFondo: document.getElementById('resColorFondo').value,
+                        colorSecundario: document.getElementById('resColorSecundario').value,
+                        colorAcento: document.getElementById('resColorAcento').value,
+                        colorTexto: document.getElementById('resColorTexto').value
                     })
                 });
                 const json = await res.json();

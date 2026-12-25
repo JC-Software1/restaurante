@@ -233,7 +233,11 @@ const userSchema = new mongoose.Schema({
     zonas: {
       type: [String],
       default: ['Salón principal', 'Terraza']
-    }
+    },
+    colorFondo: { type: String, default: '#171512', maxlength: 20 },
+    colorSecundario: { type: String, default: '#2A241C', maxlength: 20 },
+    colorAcento: { type: String, default: '#C9A227', maxlength: 20 },
+    colorTexto: { type: String, default: '#F6F2EA', maxlength: 20 }
   }
 }, {
   timestamps: true,

@@ -82,8 +82,16 @@ const reservaSchema = new mongoose.Schema({
   },
   estado: {
     type: String,
-    enum: ['pendiente', 'confirmada', 'en_mesa', 'cancelada', 'no_show'],
+    enum: ['pendiente', 'confirmada', 'en_mesa', 'finalizada', 'cancelada', 'no_show'],
     default: 'pendiente'
+  },
+  pagada: {
+    type: Boolean,
+    default: false
+  },
+  liberadaAt: {
+    type: Date,
+    default: null
   },
   mesaAsignada: {
     type: String,

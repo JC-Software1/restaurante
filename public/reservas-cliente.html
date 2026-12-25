@@ -170,6 +170,23 @@
                 const json = await res.json();
                 if (!res.ok || !json.success) throw new Error(json.message || 'Restaurante no encontrado');
                 pubData = json.data;
+                const c = pubData.config || {};
+                const bg1 = c.colorFondo || '#171512';
+                const bg2 = c.colorSecundario || '#2A241C';
+                const acc = c.colorAcento || '#C9A227';
+                const txt = c.colorTexto || '#F6F2EA';
+                const dynStyle = document.createElement('style');
+                dynStyle.textContent = `
+                    .hero { background: linear-gradient(145deg, ${bg1} 0%, ${bg2} 100%) !important; color: ${txt} !important; border-color: ${acc} !important; }
+                    .hero-tag { color: ${acc} !important; }
+                    .hero-logo { border-color: ${acc} !important; }
+                    .btn-submit, .slot-btn.selected, .stepper button { background: linear-gradient(135deg, ${bg1} 0%, ${bg2} 100%) !important; color: ${txt} !important; border-color: ${bg1} !important; }
+                    .zone-chip.selected { background: ${acc} !important; border-color: ${acc} !important; color: #171512 !important; }
+                    .confirm-code { border-color: ${acc} !important; color: ${bg1} !important; }
+                    .form-label { color: ${bg1} !important; }
+                    @media (min-width: 760px) { .wrap { max-width: 620px; } .slots-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+                `;
+                document.head.appendChild(dynStyle);
                 document.title = `Reservas · ${pubData.nombreRestaurante}`;
                 renderFormulario();
             } catch (e) {

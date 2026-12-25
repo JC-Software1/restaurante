@@ -1809,6 +1809,26 @@
             background: #2b6cb0;
         }
 
+        .mesa-circle.reservada .mesa-icon {
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.8), 0 0 20px rgba(201, 162, 39, 0.65);
+            animation: pulseReservaGlow 1.9s ease-in-out infinite;
+        }
+
+        @keyframes pulseReservaGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.5), 0 0 12px rgba(201, 162, 39, 0.42);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(201, 162, 39, 0.96), 0 0 26px rgba(235, 198, 72, 0.85);
+            }
+        }
+
+        .mesa-solicitud-pill.reserva {
+            background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%);
+            color: #1D1914;
+        }
+
         .mesa-name {
             font-size: 12px;
             font-weight: 700;
@@ -4978,6 +4998,10 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                             }
                         }
 
+                        if (typeof loadReservasActivasMesas === 'function') {
+                            loadReservasActivasMesas();
+                        }
+
                         if (typeof isTableView !== 'undefined' && isTableView) {
                             const faltaMesa = newOrders.some(o =>
                                 o.tipoEntrega !== 'domicilio' &&
@@ -6279,10 +6303,16 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                     : [];
                 const hasCuenta = solicitudesMesa.some(s => s.tipo === 'pedir_cuenta');
                 const hasMesero = solicitudesMesa.some(s => s.tipo === 'llamar_mesero');
-                const solicitudClasses = `${hasMesero ? ' solicitud-mesero' : ''}${hasCuenta ? ' solicitud-cuenta' : ''}`;
+                const reservaMesa = (window.reservasActivasMesas || []).find(rv =>
+                    rv.mesaAsignada && coincidenMesas(rv.mesaAsignada, mesa.nombre)
+                );
+                const solicitudClasses = `${hasMesero ? ' solicitud-mesero' : ''}${hasCuenta ? ' solicitud-cuenta' : ''}${reservaMesa ? ' reservada' : ''}`;
+                const reservaPill = reservaMesa
+                    ? `<div class="mesa-solicitud-pill reserva">📅 Reservada · ${reservaMesa.hora || ''}</div>`
+                    : '';
                 const solicitudPill = hasCuenta
                     ? '<div class="mesa-solicitud-pill cuenta">🧾 Pide cuenta</div>'
-                    : (hasMesero ? '<div class="mesa-solicitud-pill mesero">🔔 Llama mesero</div>' : '');
+                    : (hasMesero ? '<div class="mesa-solicitud-pill mesero">🔔 Llama mesero</div>' : reservaPill);
 
                 const isOcupada = pedidosActivos.length > 0;
                 const estadoClass = isOcupada ? 'ocupada' : 'libre';
@@ -7490,6 +7520,27 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
         // Listen for connect/disconnect events from the module
         window.addEventListener('bt-printer-connected', () => updateBtFabUI());
         window.addEventListener('bt-printer-disconnected', () => updateBtFabUI());
+
+        window.reservasActivasMesas = [];
+        async function loadReservasActivasMesas() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            try {
+                const res = await fetch(`${API_URL}/reservas/activas-mesas`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const json = await res.json();
+                if (res.ok && json.success && Array.isArray(json.data)) {
+                    window.reservasActivasMesas = json.data;
+                    if (typeof isTableView !== 'undefined' && isTableView && typeof mesasData !== 'undefined' && mesasData.length > 0) {
+                        renderMesas(mesasData);
+                    }
+                }
+            } catch (_) {}
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(loadReservasActivasMesas, 800);
+        });
         window.addEventListener('jc-solicitudes-updated', () => {
             if (typeof isTableView !== 'undefined' && isTableView && typeof mesasData !== 'undefined' && mesasData.length > 0) {
                 renderMesas(mesasData);

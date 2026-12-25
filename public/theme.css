@@ -4,29 +4,29 @@
    ============================================================ */
 
 :root {
-    --jc-green: #183A37;
-    --jc-green-2: #24524C;
+    --jc-green: #1F1C17;
+    --jc-green-2: #332E26;
     --jc-gold: #C9A227;
     --jc-gold-2: #A9881D;
-    --jc-cream: #F5EFE1;
-    --jc-cream-2: #EDE3CD;
-    --jc-coffee: #2B2118;
-    --jc-coffee-2: #4A3F31;
+    --jc-cream: #F6F2EA;
+    --jc-cream-2: #ECE5D6;
+    --jc-coffee: #1C1915;
+    --jc-coffee-2: #4A4235;
 
-    --bg: #F5EFE1;
-    --bg-soft: #EDE3CD;
-    --bg-strong: #E4D8BC;
+    --bg: #F6F2EA;
+    --bg-soft: #ECE5D6;
+    --bg-strong: #E1D6C1;
     --card: #FFFFFF;
-    --card-2: #FBF7EE;
-    --text: #2B2118;
-    --text-muted: #6B614F;
-    --text-soft: #8A7F6B;
-    --border: #D8CDB3;
-    --border-soft: #E6DDC8;
+    --card-2: #FAF7F1;
+    --text: #1D1914;
+    --text-muted: #665D4F;
+    --text-soft: #8A806E;
+    --border: #DED5C3;
+    --border-soft: #EAE3D5;
 
-    --primary: #183A37;
-    --primary-2: #24524C;
-    --primary-soft: rgba(24, 58, 55, 0.12);
+    --primary: #1F1C17;
+    --primary-2: #332E26;
+    --primary-soft: rgba(31, 28, 23, 0.08);
     --accent: #C9A227;
     --accent-2: #A9881D;
     --accent-soft: rgba(201, 162, 39, 0.16);
@@ -40,11 +40,11 @@
     --warning: #B7791F;
     --warning-soft: rgba(183, 121, 31, 0.16);
 
-    --sidebar-bg: linear-gradient(180deg, #183A37 0%, #2B2118 100%);
-    --sidebar-item-hover: rgba(245, 239, 225, 0.09);
+    --sidebar-bg: linear-gradient(180deg, #151310 0%, #24201A 100%);
+    --sidebar-item-hover: rgba(246, 242, 234, 0.08);
     --sidebar-item-active: rgba(201, 162, 39, 0.18);
-    --sidebar-text: rgba(245, 239, 225, 0.85);
-    --sidebar-text-muted: rgba(245, 239, 225, 0.45);
+    --sidebar-text: rgba(246, 242, 234, 0.86);
+    --sidebar-text-muted: rgba(246, 242, 234, 0.45);
 
     --shadow-sm: 0 1px 3px rgba(43, 33, 24, 0.08);
     --shadow-md: 0 4px 16px rgba(43, 33, 24, 0.10);
@@ -68,15 +68,34 @@ body {
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* --- Sidebar --- */
+/* --- Sidebar unificado (Negro carbón / Dorado / Beige) --- */
 .sidebar {
-    background: var(--sidebar-bg);
-    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+    background: linear-gradient(180deg, #151310 0%, #24201A 100%) !important;
+    border-right: 1px solid rgba(201, 162, 39, 0.18);
+    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.3) !important;
 }
 
 .sidebar-header {
-    background: rgba(0, 0, 0, 0.22);
-    border-bottom-color: rgba(245, 239, 225, 0.10);
+    background: rgba(0, 0, 0, 0.28) !important;
+    border-bottom: 1px solid rgba(201, 162, 39, 0.18) !important;
+}
+
+.menu-toggle {
+    background: linear-gradient(135deg, #151310 0%, #2B251D 100%) !important;
+    color: #F6F2EA !important;
+    border: 1px solid rgba(201, 162, 39, 0.35) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+}
+
+.page-hero {
+    background: linear-gradient(135deg, #151310 0%, #27221B 100%) !important;
+    border-color: rgba(201, 162, 39, 0.38) !important;
+}
+
+@media (min-width: 1180px) {
+    .main-content {
+        max-width: 1420px;
+    }
 }
 
 .brand-icon,

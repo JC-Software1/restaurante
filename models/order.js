@@ -207,6 +207,16 @@ const orderSchema = new mongoose.Schema({
   hubOrderGroup: {
     type: String,
     default: null
+  },
+  // ✅ Vínculo con Reserva (mantiene estado hasta que se pague la cuenta)
+  reservaId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Reserva',
+    default: null
+  },
+  esReserva: {
+    type: Boolean,
+    default: false
   }
 }, {
   timestamps: true,

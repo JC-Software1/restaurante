@@ -400,7 +400,19 @@
     }
   }
 
+  function ensureThemeStylesheet() {
+    const page = (location.pathname.split('/').pop() || '').toLowerCase();
+    const skip = new Set(['', 'index.html', 'register.html', 'menu-cliente.html', 'hacer-pedido.html', 'seguimiento.html', 'reservas-cliente.html', 'tarjeta-fidelidad.html']);
+    if (skip.has(page)) return;
+    if (document.querySelector('link[href*="theme.css"]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/theme.css';
+    document.head.appendChild(link);
+  }
+
   function render() {
+    ensureThemeStylesheet();
     ensureStyles();
     removeDemoReferralUI();
     initSidebarEnhancements();
