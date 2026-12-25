@@ -804,7 +804,7 @@
                         </div>
                         <h3 class="option-title">Tarjeta de fidelidad</h3>
                         <p class="option-description">Conoce los beneficios y acumula puntos en tus visitas</p>
-                        <span class="option-arrow">Ver tarjeta →</span>
+                        <span class="option-arrow">${obtenerCodigoFidelidadGuardado() ? 'Guardada ✓ · Ver' : 'Ver tarjeta →'}</span>
                     </div>
 
                     <div class="option-card" data-accion="reservar-mesa" onclick="irAReservas()">
@@ -1089,6 +1089,33 @@
             }
         }
 
+        function getFidelidadKey() {
+            return 'jc_fidelidad_codigo_' + String(restaurante || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        }
+
+        function guardarCodigoFidelidad(codigo) {
+            if (!codigo) return;
+            const key = getFidelidadKey();
+            try { localStorage.setItem(key, codigo); } catch (_) {}
+            try {
+                document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(codigo)}; max-age=31536000; path=/; SameSite=Lax`;
+            } catch (_) {}
+        }
+
+        function obtenerCodigoFidelidadGuardado() {
+            const key = getFidelidadKey();
+            try {
+                const ls = localStorage.getItem(key);
+                if (ls) return ls.trim();
+            } catch (_) {}
+            try {
+                const prefix = encodeURIComponent(key) + '=';
+                const match = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith(prefix));
+                if (match) return decodeURIComponent(match.slice(prefix.length)).trim();
+            } catch (_) {}
+            return '';
+        }
+
         async function abrirTarjetaFidelidad() {
             const cfg = configPublico.fidelidadConfig || {};
             if (cfg.activa === false) {
@@ -1096,8 +1123,7 @@
                 return;
             }
 
-            const keyStorage = 'jc_fidelidad_codigo_' + encodeURIComponent(String(restaurante || '').toLowerCase().trim());
-            const codigoGuardado = localStorage.getItem(keyStorage);
+            const codigoGuardado = obtenerCodigoFidelidadGuardado();
 
             if (codigoGuardado) {
                 window.location.href = `tarjeta-fidelidad.html?codigo=${encodeURIComponent(codigoGuardado)}`;
@@ -1222,7 +1248,7 @@
 
             if (result.isConfirmed && result.value && result.value.cliente) {
                 const codigo = result.value.cliente.codigoUnico;
-                localStorage.setItem(keyStorage, codigo);
+                guardarCodigoFidelidad(codigo);
                 window.location.href = `tarjeta-fidelidad.html?codigo=${encodeURIComponent(codigo)}`;
             }
         }
@@ -1374,25 +1400,30 @@
         async function setupPWA() {
             try {
                 const manifestLink = document.querySelector('link[rel="manifest"]');
-                const response = await fetch('/manifest.json');
-                const manifest = await response.json();
-
-                const nombre = configPublico.nombreRestaurante || restaurante;
-                if (mesa) {
-                    manifest.name = `${nombre} - Mesa ${mesa}`;
-                    manifest.short_name = `${nombre} - ${mesa}`;
-                } else {
-                    manifest.name = nombre;
-                    manifest.short_name = nombre;
+                const q = new URLSearchParams();
+                if (restaurante) q.append('restaurante', restaurante);
+                if (sede) q.append('sede', sede);
+                if (mesa) q.append('mesa', mesa);
+                if (manifestLink) {
+                    manifestLink.setAttribute('href', `${API_URL}/auth/manifest?${q.toString()}`);
                 }
 
-                manifest.start_url = window.location.href;
-                if (configPublico.logoUrl) {
-                    manifest.icons = [{ src: configPublico.logoUrl, sizes: '512x512', type: 'image/png' }];
+                // Asegurar apple-touch-icon e icon con el logo PNG del restaurante configurado en Ajustes
+                let logo = configPublico.logoUrl || '';
+                if (logo && logo.includes('res.cloudinary.com') && logo.includes('/upload/')) {
+                    logo = logo.replace('/upload/', '/upload/w_512,h_512,c_pad,b_white,f_png/');
                 }
-
-                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-                manifestLink.setAttribute('href', URL.createObjectURL(blob));
+                if (logo) {
+                    ['icon', 'apple-touch-icon'].forEach(rel => {
+                        let el = document.querySelector(`link[rel="${rel}"]`);
+                        if (!el) {
+                            el = document.createElement('link');
+                            el.setAttribute('rel', rel);
+                            document.head.appendChild(el);
+                        }
+                        el.setAttribute('href', logo);
+                    });
+                }
             } catch (e) {
                 console.error('Error configurando PWA:', e);
             }

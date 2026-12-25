@@ -165,26 +165,30 @@
 
         function configurarManifestPWA(data) {
             try {
-                const nombre = `${data.restaurante.nombreRestaurante} · Tarjeta`;
-                const manifest = {
-                    name: nombre,
-                    short_name: data.restaurante.nombreRestaurante,
-                    start_url: window.location.href,
-                    display: 'standalone',
-                    background_color: data.config.colorFondo || '#183A37',
-                    theme_color: data.config.colorFondo || '#183A37',
-                    icons: [
-                        {
-                            src: data.restaurante.logoUrl || '/icon-512.png',
-                            sizes: '512x512',
-                            type: 'image/png'
-                        }
-                    ]
-                };
-                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                const q = new URLSearchParams({
+                    restaurante: data.restaurante.nombreRestaurante || '',
+                    codigo: data.cliente.codigoUnico || ''
+                });
+                if (data.restaurante.sede) q.append('sede', data.restaurante.sede);
                 const link = document.querySelector('link[rel="manifest"]');
-                if (link) link.setAttribute('href', URL.createObjectURL(blob));
-                document.title = nombre;
+                if (link) link.setAttribute('href', `${API_URL}/auth/manifest?${q.toString()}`);
+
+                let logo = data.restaurante.logoUrl || '';
+                if (logo && logo.includes('res.cloudinary.com') && logo.includes('/upload/')) {
+                    logo = logo.replace('/upload/', '/upload/w_512,h_512,c_pad,b_white,f_png/');
+                }
+                if (logo) {
+                    ['icon', 'apple-touch-icon'].forEach(rel => {
+                        let el = document.querySelector(`link[rel="${rel}"]`);
+                        if (!el) {
+                            el = document.createElement('link');
+                            el.setAttribute('rel', rel);
+                            document.head.appendChild(el);
+                        }
+                        el.setAttribute('href', logo);
+                    });
+                }
+                document.title = `${data.restaurante.nombreRestaurante} · Tarjeta`;
             } catch (_) {}
         }
 
@@ -209,8 +213,9 @@
 
                 tarjetaActual = json.data;
                 const { cliente, restaurante, config, cardUrl, googleWallet } = tarjetaActual;
-                const keyStorage = 'jc_fidelidad_codigo_' + encodeURIComponent(String(restaurante.nombreRestaurante || '').toLowerCase().trim());
+                const keyStorage = 'jc_fidelidad_codigo_' + String(restaurante.nombreRestaurante || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
                 try { localStorage.setItem(keyStorage, cliente.codigoUnico); } catch (_) {}
+                try { document.cookie = `${encodeURIComponent(keyStorage)}=${encodeURIComponent(cliente.codigoUnico)}; max-age=31536000; path=/; SameSite=Lax`; } catch (_) {}
 
                 chip.textContent = cliente.listoParaPremio ? '🎁 ¡Premio listo!' : `${cliente.sellosActuales}/${cliente.sellosTotalesTarjeta} sellos`;
                 configurarManifestPWA(tarjetaActual);
@@ -232,7 +237,6 @@
                     buttons.push(`<a class="btn-wallet btn-google-wallet" href="${googleWallet.saveUrl}" target="_blank" rel="noopener noreferrer">💳 Agregar a Google Wallet</a>`);
                 }
                 buttons.push(`<button type="button" class="btn-wallet btn-download" onclick="descargarPng()">⬇️ Guardar tarjeta como imagen (PNG)</button>`);
-                buttons.push(`<button type="button" class="btn-wallet btn-install" onclick="guardarEnPantallaInicio()">📲 Guardar en mi teléfono (Acceso directo)</button>`);
                 buttons.push(`<button type="button" class="btn-wallet btn-refresh" onclick="cargarTarjeta()">🔄 Actualizar sellos</button>`);
 
                 actions.innerHTML = buttons.join('');
@@ -265,25 +269,6 @@
                 codigoUnico: tarjetaActual.cliente.codigoUnico,
                 sellosActuales: tarjetaActual.cliente.sellosActuales,
                 qrElementId: 'publicCardQr'
-            });
-        }
-
-        async function guardarEnPantallaInicio() {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                await deferredPrompt.userChoice;
-                deferredPrompt = null;
-                return;
-            }
-            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-            Swal.fire({
-                title: isIOS ? 'Guardar en iPhone' : 'Guardar en tu teléfono',
-                html: isIOS
-                    ? 'Toca el botón <strong>Compartir (□↑)</strong> en Safari y elige <strong>"Agregar a pantalla de inicio"</strong>.<br><br>Tu tarjeta quedará como una app con el logo del restaurante.'
-                    : 'Abre el menú del navegador (⋮) y toca <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.',
-                icon: 'info',
-                confirmButtonText: 'Entendido',
-                confirmButtonColor: '#183A37'
             });
         }
 

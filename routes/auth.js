@@ -1702,6 +1702,72 @@ router.get('/publico', async (req, res) => {
     }
 });
 
+// Manifest PWA dinámico (real HTTP URL para que WebAPK / Android e iOS usen el logo del restaurante)
+router.get('/manifest', async (req, res) => {
+    try {
+        const nombre = String(req.query.restaurante || '').trim();
+        const sede = String(req.query.sede || '').trim();
+        const mesa = String(req.query.mesa || '').trim();
+        const codigo = String(req.query.codigo || '').trim().toUpperCase();
+
+        let logoUrl = '';
+        let displayName = nombre || 'CAJOMA';
+        if (nombre) {
+            const escapado = nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const nombreRegex = new RegExp(`^${escapado}$`, 'i');
+            let user = null;
+            if (sede) {
+                const sedeRegex = new RegExp(`^${sede.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+                user = await User.findOne({ nombreRestaurante: nombreRegex, rol: 'admin', sede: sedeRegex }).sort({ createdAt: 1 });
+            }
+            if (!user) {
+                user = await User.findOne({ nombreRestaurante: nombreRegex, rol: 'admin' }).sort({ createdAt: 1 });
+            }
+            if (user) {
+                displayName = user.nombreRestaurante || displayName;
+                logoUrl = (user.matiasConfig && user.matiasConfig.logoUrl) || '';
+            }
+        }
+
+        const toPngSized = (url, size) => {
+            if (!url) return `/icon-${size}.png`;
+            if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
+                return url.replace('/upload/', `/upload/w_${size},h_${size},c_pad,b_white,f_png/`);
+            }
+            return url;
+        };
+
+        const qStart = new URLSearchParams();
+        if (nombre) qStart.append('restaurante', nombre);
+        if (sede) qStart.append('sede', sede);
+        if (mesa) qStart.append('mesa', mesa);
+        else qStart.append('tipo', 'general');
+        const startUrl = codigo
+            ? `/tarjeta-fidelidad.html?codigo=${encodeURIComponent(codigo)}`
+            : `/menu-cliente.html?${qStart.toString()}`;
+
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.json({
+            name: codigo ? `${displayName} · Tarjeta` : (mesa ? `${displayName} · Mesa ${mesa}` : displayName),
+            short_name: displayName.slice(0, 14),
+            description: `Menú digital, reservas y tarjeta de fidelidad de ${displayName}`,
+            start_url: startUrl,
+            scope: '/',
+            display: 'standalone',
+            background_color: '#F6F2EA',
+            theme_color: '#171512',
+            icons: [
+                { src: toPngSized(logoUrl, 192), sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                { src: toPngSized(logoUrl, 512), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
+        });
+    } catch (error) {
+        console.error('Error generando manifest dinámico:', error);
+        res.status(500).json({ name: 'CAJOMA', short_name: 'CAJOMA', start_url: '/', display: 'standalone' });
+    }
+});
+
 // Eliminar usuarios masivamente + toda la información de sus restaurantes (solo superadmin)
 router.post('/superadmin/eliminar-usuarios', async (req, res) => {
     try {

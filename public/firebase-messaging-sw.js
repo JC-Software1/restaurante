@@ -29,8 +29,8 @@ messaging.onBackgroundMessage((payload) => {
 
     const notificationOptions = {
         body: body,
-        icon: '/icon-192.png',
-        badge: '/icon-192.png',
+        icon: '/logo.svg',
+        badge: '/logo.svg',
         vibrate: [220, 100, 220, 100, 220],
         tag: tag,
         renotify: true,

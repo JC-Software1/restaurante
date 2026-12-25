@@ -139,8 +139,8 @@
             if (reg && typeof reg.showNotification === 'function' && Notification.permission === 'granted') {
                 await reg.showNotification(title, {
                     body: body,
-                    icon: '/icon-192.png',
-                    badge: '/icon-192.png',
+                    icon: '/logo.svg',
+                    badge: '/logo.svg',
                     vibrate: [220, 100, 220],
                     tag: 'jc-fg-' + ((data && (data.orderId || data.tipo_solicitud || data.estado)) || Date.now()),
                     renotify: true,
