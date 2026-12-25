@@ -411,6 +411,67 @@
     document.head.appendChild(link);
   }
 
+  function unifySidebarNav() {
+    const page = (location.pathname.split('/').pop() || '').toLowerCase();
+    const skip = new Set(['', 'index.html', 'register.html', 'menu-cliente.html', 'hacer-pedido.html', 'seguimiento.html', 'reservas-cliente.html', 'tarjeta-fidelidad.html', 'superadmin.html']);
+    if (skip.has(page)) return;
+
+    const sidebarNav = document.querySelector('.sidebar-nav');
+    if (!sidebarNav) return;
+
+    const user = getUser();
+    const isAdmin = !!(user && user.rol === 'admin');
+    const isMesero = !!(user && user.rol === 'mesero');
+    const isCajero = !!(user && user.rol === 'cajero');
+    const isDemo = isDemoUser();
+    const canSellos = isAdmin || (isCajero && user && user.permisos && user.permisos.sumarSellos === true);
+
+    const principalItems = [
+      { href: 'productos.html', icon: '🍽️', label: 'Platos' },
+      { href: 'pedidos.html', icon: '📋', label: 'Pedidos' },
+      { href: 'gastos.html', icon: '🧾', label: 'Gastos' },
+      { href: 'qr-generator.html', icon: '🔗', label: 'Enlaces especiales' },
+      ...(isAdmin || isCajero ? [{ href: 'reservas.html', icon: '📅', label: 'Reservas' }] : []),
+      { href: 'reportes.html', icon: '📊', label: 'Reportes' },
+      { href: 'facturas.html', icon: '📄', label: 'Facturas' },
+      { href: 'cocina.html', icon: '👨‍🍳', label: 'Cocina' },
+      { href: 'catalogo-productos.html', icon: '📖', label: 'Catálogo' },
+      { href: 'alimentos.html', icon: '🥫', label: 'Alimentos' },
+      ...(!isDemo ? [{ href: 'referidos.html', icon: '🎁', label: 'Referidos' }] : []),
+      ...(!isAdmin && canSellos ? [{ href: 'clientes-fieles.html', icon: '⭐', label: 'Clientes fieles' }] : [])
+    ];
+
+    const adminItems = [
+      { href: 'administrador.html', icon: '👥', label: 'Usuarios' },
+      { href: 'liquidacion.html', icon: '💰', label: 'Liquidación' },
+      { href: 'historial-liquidaciones.html', icon: '📜', label: 'Historial' },
+      { href: 'solicitudes.html', icon: '🙋', label: 'Solicitudes' },
+      { href: 'clientes-fieles.html', icon: '⭐', label: 'Clientes fieles' },
+      { href: 'ajustes.html', icon: '⚙️', label: 'Ajustes' }
+    ];
+
+    const renderItem = (item) => {
+      const active = page === item.href.toLowerCase() ? ' active' : '';
+      return `<a href="${item.href}" class="nav-item${active}"><span class="nav-icon">${item.icon}</span><span>${item.label}</span></a>`;
+    };
+
+    if (isMesero) {
+      sidebarNav.innerHTML = `<div class="nav-section">${renderItem({ href: 'pedidos.html', icon: '📋', label: 'Pedidos' })}</div>`;
+      return;
+    }
+
+    sidebarNav.innerHTML = `
+      <div class="nav-section">
+        <div class="nav-section-title">Principal</div>
+        ${principalItems.map(renderItem).join('')}
+      </div>
+      <div class="nav-section" id="adminSection" style="display:${isAdmin ? 'block' : 'none'};">
+        <div class="nav-section-title">Administración</div>
+        ${adminItems.map(renderItem).join('')}
+      </div>
+    `;
+  }
+
   function render() {
     ensureThemeStylesheet();
     ensureStyles();
@@ -418,8 +479,7 @@
     initSidebarEnhancements();
     initBrandLogoSync();
     loadFcmPushModule();
-    renameQrNavLink();
-    ensureReservasNavLink();
+    unifySidebarNav();
     initLoyaltySidebarAccess();
 
     const page = (location.pathname.split('/').pop() || '').toLowerCase();

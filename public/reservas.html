@@ -58,9 +58,9 @@
         .kpi-label { font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--muted); }
         .kpi-value { font-size:1.95rem; font-weight:800; color:var(--primary); margin-top:6px; }
 
-        .toolbar { background:#fff; border:1px solid var(--border); border-radius:16px; padding:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
-        .search-input, .filter-select { padding:10px 13px; border-radius:11px; border:1.5px solid var(--border); background:#FAF7F1; font-size:0.88rem; font-family:inherit; outline:none; }
-        .search-input { flex:1; min-width:200px; }
+        .toolbar { background:#fff; border:1px solid var(--border); border-radius:16px; padding:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px; width:100%; max-width:100%; overflow:hidden; }
+        .search-input, .filter-select { padding:10px 13px; border-radius:11px; border:1.5px solid var(--border); background:#FAF7F1; font-size:0.88rem; font-family:inherit; outline:none; max-width:100%; min-width:0; }
+        .search-input { flex:1 1 200px; }
         .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:none; border-radius:11px; padding:10px 15px; font-weight:700; font-size:0.84rem; font-family:inherit; cursor:pointer; text-decoration:none; }
         .btn-primary { background:linear-gradient(135deg,#183A37 0%,#0F2523 100%); color:#F5EFE1; }
         .btn-gold { background:linear-gradient(135deg,#C9A227 0%,#DFBE4E 100%); color:#2B2118; }
@@ -105,7 +105,7 @@
         .empty { grid-column:1 / -1; background:#fff; border:1px dashed var(--border); border-radius:18px; padding:48px 20px; text-align:center; color:var(--muted); }
 
         @media (max-width: 900px) { .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-        @media (max-width: 600px) { .main-content { padding:78px 14px 96px; } .grid { grid-template-columns:1fr; } }
+        @media (max-width: 600px) { .main-content { padding:78px 14px 96px; } .grid { grid-template-columns:1fr; } .toolbar { flex-direction:column; align-items:stretch; } .toolbar .filter-select, .toolbar .search-input { width:100%; flex:1 1 auto; } }
     </style>
 </head>
 <body>
@@ -183,9 +183,9 @@
 
         <div class="toolbar">
             <select id="filtroVista" class="filter-select" onchange="cargarReservas()">
-                <option value="proximas">Activas (Pendientes y Confirmadas)</option>
+                <option value="proximas">Activas (Pend. / Conf.)</option>
                 <option value="hoy">Solo hoy</option>
-                <option value="historial">Historial (Llegaron / Finalizadas / Canceladas)</option>
+                <option value="historial">Historial</option>
                 <option value="todas">Todas</option>
             </select>
             <select id="filtroEstado" class="filter-select" onchange="cargarReservas()">
