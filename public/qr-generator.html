@@ -1,556 +1,682 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Generador de Códigos QR</title>
+    <meta name="theme-color" content="#183A37">
+    <title>Enlaces Especiales - CAJOMA</title>
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <link rel="apple-touch-icon" href="/logo.svg">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem;
-        }
-
-        .container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 900px;
-            width: 100%;
-            overflow: hidden;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
-            padding: 2rem;
-            text-align: center;
-            color: white;
-        }
-
-        .header h1 {
-            font-size: 28px;
-            font-weight: 800;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-        }
-
-        .header p {
-            font-size: 14px;
-            color: rgba(255, 255, 255, 0.8);
-        }
-
-        .content {
-            padding: 2rem;
-        }
-
-        .layout {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 2rem;
-        }
-
-        .section {
-            background: #f7fafc;
-            border-radius: 12px;
-            padding: 1.5rem;
-            border: 1px solid #e2e8f0;
-        }
-
-        .section h2 {
-            font-size: 18px;
-            font-weight: 700;
-            color: #1a202c;
-            margin-bottom: 1.5rem;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-
-        .form-label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 6px;
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 12px 14px;
-            border: 2px solid #e2e8f0;
-            border-radius: 8px;
-            font-size: 14px;
-            font-family: inherit;
-            transition: all 0.2s;
-            background: white;
-        }
-
-        .form-input:focus {
-            outline: none;
-            border-color: #C9A227;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-
-        .btn-generate {
-            width: 100%;
-            padding: 14px;
-            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .btn-generate:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .qr-preview {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 300px;
-        }
-
-        #qrcode {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            margin-bottom: 1rem;
-        }
-
-        #qrcode canvas {
-            display: block !important;
-        }
-
-        .qr-info {
-            text-align: center;
-            color: #718096;
-            font-size: 14px;
-            margin-bottom: 1rem;
-        }
-
-        .qr-details {
-            background: white;
-            padding: 1rem;
-            border-radius: 8px;
-            margin-bottom: 1rem;
-            width: 100%;
-            max-width: 280px;
-        }
-
-        .qr-details div {
-            display: flex;
-            justify-content: space-between;
-            padding: 6px 0;
-            font-size: 13px;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .qr-details div:last-child {
-            border-bottom: none;
-        }
-
-        .qr-details strong {
-            color: #2d3748;
-        }
-
-        .qr-details span {
-            color: #C9A227;
-            font-weight: 600;
-        }
-
-        .btn-download {
-            padding: 10px 24px;
-            background: #48bb78;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .btn-download:hover {
-            background: #38a169;
-            transform: translateY(-2px);
-        }
-
-        .empty-qr {
-            text-align: center;
-            color: #a0aec0;
-        }
-
-        .empty-qr .icon {
-            font-size: 64px;
-            margin-bottom: 1rem;
-            opacity: 0.3;
-        }
-
-        .nav-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 20px;
-            background: rgba(102, 126, 234, 0.1);
-            color: #C9A227;
-            border-radius: 8px;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 600;
-            transition: all 0.2s;
-            margin-bottom: 1rem;
-        }
-
-        .nav-link:hover {
-            background: rgba(102, 126, 234, 0.2);
-            transform: translateX(-4px);
-        }
-
-        @media (max-width: 768px) {
-            .layout {
-                grid-template-columns: 1fr;
-            }
-
-            .header h1 {
-                font-size: 22px;
-            }
-        }
-    </style>
-    <link rel="stylesheet" href="/theme.css">
-    <script src="/theme.js" defer></script>
-    <script src="/icons.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="/performance-mode.js" defer></script>
-    <script src="/referidos-promo.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-</head>
+    <link rel="stylesheet" href="theme.css">
+    <script src="icons.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --primary: #183A37;
+            --primary-dark: #0F2523;
+            --accent: #C9A227;
+            --cream: #F5EFE1;
+            --bg: #F5EFE1;
+            --card: #FFFFFF;
+            --border: #E2DACB;
+            --text: #2B2118;
+            --muted: #6B614F;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
 
+        /* Sidebar CAJOMA */
+        .sidebar { position: fixed; left: 0; top: 0; width: 280px; height: 100vh; background: var(--sidebar-bg, linear-gradient(180deg, #183A37 0%, #2B2118 100%)); display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 20px rgba(0,0,0,0.25); transform: translateX(-280px); transition: transform 0.3s ease; }
+        .sidebar.active { transform: translateX(0); }
+        .sidebar-header { padding: 1.5rem; border-bottom: 1px solid rgba(245,239,225,0.1); background: rgba(0,0,0,0.22); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .sidebar-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+        .brand-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: #181818; flex-shrink: 0; }
+        .brand-text h2.brand-cajoma { font-size: 20px; font-weight: 800; letter-spacing: 1.2px; color: #fff; margin: 0; line-height: 1.1; }
+        .brand-text p.brand-restobar { font-size: 11px; font-weight: 500; letter-spacing: 1.6px; color: rgba(255,255,255,0.75); margin: 3px 0 0; text-transform: lowercase; }
+        .btn-logout-header { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgba(224,97,79,0.35); background: rgba(192,57,43,0.16); color: #E58F82; cursor: pointer; }
+        .sidebar-nav { flex: 1; padding: 1rem 0; overflow-y: auto; }
+        .nav-section { margin-bottom: 1.5rem; }
+        .nav-section-title { padding: 0.5rem 1.5rem; font-size: 11px; font-weight: 700; color: rgba(245,239,225,0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 1.5rem; color: rgba(245,239,225,0.85); text-decoration: none; font-size: 14px; font-weight: 600; position: relative; transition: background-color 0.15s ease, color 0.15s ease, padding-left 0.15s ease; }
+        .nav-item:hover { background: rgba(245,239,225,0.09); color: #fff; padding-left: 1.75rem; }
+        .nav-item.active { background: rgba(201,162,39,0.18); color: #fff; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #C9A227 0%, #A9881D 100%); }
+        .nav-icon { width: 24px; display: inline-flex; align-items: center; justify-content: center; opacity: 0.85; }
+        .sidebar-footer { padding: 1.25rem 1.5rem; border-top: 1px solid rgba(245,239,225,0.1); background: rgba(0,0,0,0.22); }
+        .user-info { display: flex; align-items: center; gap: 12px; color: #fff; }
+        .user-avatar-sidebar { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%); color: #2B2118; font-size: 16px; font-weight: 800; }
+        .user-details h4 { font-size: 14px; font-weight: 700; margin: 0; }
+        .user-details p { font-size: 11px; color: rgba(245,239,225,0.65); margin: 2px 0 0; text-transform: capitalize; }
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.52); backdrop-filter: blur(2px); z-index: 999; display: none; }
+        .sidebar-overlay.active { display: block; }
+        .menu-toggle { position: fixed; left: 20px; top: 20px; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 14px; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: #F5EFE1; cursor: pointer; z-index: 1001; box-shadow: 0 4px 14px rgba(24,58,55,0.45); font-size: 20px; }
+
+        /* Contenido */
+        .main-content { max-width: 1180px; margin: 0 auto; padding: 84px 22px 96px; }
+        .page-hero {
+            background: linear-gradient(135deg, #183A37 0%, #0F2523 100%);
+            border: 1px solid rgba(201,162,39,0.35);
+            border-radius: 22px;
+            padding: 24px 28px;
+            color: #F5EFE1;
+            margin-bottom: 20px;
+            box-shadow: 0 14px 36px rgba(24,58,55,0.16);
+        }
+        .hero-badge { display: inline-flex; padding: 4px 11px; border-radius: 999px; background: rgba(201,162,39,0.18); border: 1px solid rgba(201,162,39,0.45); color: #E8CF74; font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; margin-bottom: 8px; }
+        .page-title { font-size: 1.8rem; font-weight: 800; color: #fff; }
+        .page-subtitle { color: rgba(245,239,225,0.8); font-size: 0.92rem; margin-top: 6px; }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 20px; border-radius: 14px;
+            border: 1.5px solid var(--border); background: #fff; color: var(--primary);
+            font-weight: 700; font-size: 0.92rem; font-family: inherit; cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .tab-btn.active {
+            background: var(--primary); color: var(--cream); border-color: var(--primary);
+            box-shadow: 0 8px 20px rgba(24,58,55,0.2);
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+            padding: 22px; box-shadow: 0 8px 24px rgba(24,58,55,0.06);
+        }
+        .card-title { font-size: 1.12rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+        .card-desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; line-height: 1.45; }
+
+        .form-group { margin-bottom: 14px; }
+        .form-label { display: block; font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--primary); margin-bottom: 6px; }
+        .form-input, .form-select, .form-textarea {
+            width: 100%; padding: 11px 13px; border-radius: 11px;
+            border: 1.5px solid var(--border); background: #FAF7F1; color: var(--text);
+            font-size: 0.92rem; font-family: inherit; outline: none;
+        }
+        .form-textarea { min-height: 76px; resize: vertical; line-height: 1.45; }
+        .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(24,58,55,0.1); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .qr-frame {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: #FAF7F1; border: 1.5px dashed #CFC5B2; border-radius: 18px;
+            padding: 24px 18px; text-align: center;
+        }
+        .qr-box {
+            background: #fff; padding: 14px; border-radius: 16px;
+            border: 1px solid var(--border); box-shadow: 0 10px 26px rgba(24,58,55,0.1);
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 228px; min-height: 228px;
+        }
+        .qr-box img, .qr-box canvas { display: block; max-width: 200px; max-height: 200px; }
+        .qr-label { font-size: 0.88rem; font-weight: 700; color: var(--primary); margin-top: 12px; }
+        .qr-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+        .link-copy-box {
+            margin-top: 14px; width: 100%; display: flex; gap: 8px; align-items: center;
+            background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 6px 6px 6px 12px;
+        }
+        .link-copy-input {
+            flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+            font-size: 0.82rem; font-family: monospace; color: var(--primary);
+        }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            border: none; border-radius: 11px; padding: 11px 16px;
+            font-weight: 700; font-size: 0.86rem; font-family: inherit; cursor: pointer;
+            text-decoration: none; transition: transform 0.15s ease;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: linear-gradient(135deg, #183A37 0%, #0F2523 100%); color: #F5EFE1; }
+        .btn-gold { background: linear-gradient(135deg, #C9A227 0%, #DFBE4E 100%); color: #2B2118; }
+        .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--border); }
+        .btn-sm { padding: 8px 12px; font-size: 0.8rem; border-radius: 9px; }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; justify-content: center; }
+
+        /* Chips de días y horarios */
+        .days-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+        .day-chip {
+            padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--border);
+            background: #FAF7F1; color: var(--muted); font-size: 0.8rem; font-weight: 700;
+            cursor: pointer; user-select: none;
+        }
+        .day-chip.active { background: var(--primary); color: #F5EFE1; border-color: var(--primary); }
+
+        .chips-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+        .tag-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 10px; border-radius: 999px;
+            background: rgba(24,58,55,0.08); border: 1px solid rgba(24,58,55,0.18);
+            color: var(--primary); font-size: 0.8rem; font-weight: 700;
+        }
+        .tag-chip button {
+            border: none; background: transparent; color: #C0392B; font-weight: 800;
+            cursor: pointer; font-size: 0.9rem; line-height: 1; padding: 0 2px;
+        }
+        .inline-add { display: flex; gap: 8px; }
+        .divider { height: 1px; background: var(--border); margin: 18px 0; }
+
+        @media (max-width: 900px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .main-content { padding: 78px 14px 96px; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
 <body>
-    <div class="container">
-        <div class="header">
-            <div style="display:flex;align-items:center;gap:14px;justify-content:center;margin-bottom:10px;">
-                <img src="/logo.svg" alt="CAJOMA" style="width:52px;height:52px;border-radius:12px;object-fit:cover;background:#181818;">
-                <div style="text-align:left;">
-                    <div style="font-family:'Montserrat',sans-serif;font-size:28px;font-weight:800;letter-spacing:1.2px;color:#183A37;line-height:1.1;">CAJOMA</div>
-                    <div style="font-family:'Montserrat',sans-serif;font-size:12px;font-weight:500;letter-spacing:1.8px;color:#666;text-transform:lowercase;margin-top:3px;">restobar</div>
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menú">☰</button>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="pedidos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
+                <div class="brand-text">
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
+                </div>
+            </a>
+            <button class="btn-logout-header" onclick="logout()" title="Cerrar sesión" aria-label="Cerrar sesión">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">Principal</div>
+                <a href="productos.html" class="nav-item"><span class="nav-icon">🍽️</span><span>Platos</span></a>
+                <a href="pedidos.html" class="nav-item"><span class="nav-icon">📋</span><span>Pedidos</span></a>
+                <a href="gastos.html" class="nav-item"><span class="nav-icon">🧾</span><span>Gastos</span></a>
+                <a href="qr-generator.html" class="nav-item active"><span class="nav-icon">🔗</span><span>Enlaces especiales</span></a>
+                <a href="reservas.html" class="nav-item"><span class="nav-icon">📅</span><span>Reservas</span></a>
+                <a href="reportes.html" class="nav-item"><span class="nav-icon">📊</span><span>Reportes</span></a>
+                <a href="facturas.html" class="nav-item"><span class="nav-icon">📄</span><span>Facturas</span></a>
+                <a href="cocina.html" class="nav-item"><span class="nav-icon">👨‍🍳</span><span>Cocina</span></a>
+                <a href="catalogo-productos.html" class="nav-item"><span class="nav-icon">📖</span><span>Catálogo</span></a>
+                <a href="alimentos.html" class="nav-item"><span class="nav-icon">🥫</span><span>Alimentos</span></a>
+                <a href="referidos.html" class="nav-item"><span class="nav-icon">🎁</span><span>Referidos</span></a>
+            </div>
+            <div class="nav-section" id="adminSection" style="display: none;">
+                <div class="nav-section-title">Administración</div>
+                <a href="administrador.html" class="nav-item"><span class="nav-icon">👥</span><span>Usuarios</span></a>
+                <a href="liquidacion.html" class="nav-item"><span class="nav-icon">💰</span><span>Liquidación</span></a>
+                <a href="historial-liquidaciones.html" class="nav-item"><span class="nav-icon">📜</span><span>Historial</span></a>
+                <a href="solicitudes.html" class="nav-item"><span class="nav-icon">🙋</span><span>Solicitudes</span></a>
+                <a href="clientes-fieles.html" class="nav-item"><span class="nav-icon">⭐</span><span>Clientes fieles</span></a>
+                <a href="ajustes.html" class="nav-item"><span class="nav-icon">⚙️</span><span>Ajustes</span></a>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar-sidebar" id="sidebarUserAvatar">U</div>
+                <div class="user-details">
+                    <h4 id="sidebarUserName">Usuario</h4>
+                    <p id="sidebarUserRole">Rol</p>
                 </div>
             </div>
-            <h1 style="font-size:22px;">📱 Generador de Códigos QR</h1>
-            <p>Crea códigos QR para que tus clientes sigan sus pedidos</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <section class="page-hero">
+            <div class="hero-badge">QR y Accesos Públicos</div>
+            <h1 class="page-title">Enlaces especiales</h1>
+            <p class="page-subtitle">Genera códigos QR y enlaces listos para compartir de tu menú digital y tu página pública de reservas.</p>
+        </section>
+
+        <div class="tabs">
+            <button type="button" class="tab-btn active" id="tabBtnQR" onclick="cambiarTab('qr')">📱 Códigos QR de Menú</button>
+            <button type="button" class="tab-btn" id="tabBtnReservas" onclick="cambiarTab('reservas')">📅 Enlace de Reservas</button>
         </div>
 
-        <div class="content">
-            <a href="pedidos.html" class="nav-link">
-                <span>←</span>
-                <span>Volver a Pedidos</span>
-            </a>
-            <a href="referidos.html" class="nav-link" style="margin-left:0.5rem;">
-                <span>🎁</span>
-                <span>Ver mis referidos</span>
-            </a>
-
-            <div class="layout">
-                <!-- Formulario -->
-                <div class="section">
-                    <h2>📝 Información de la Mesa</h2>
+        <!-- TAB 1: CÓDIGOS QR DE MENÚ -->
+        <section class="tab-panel active" id="panelQR">
+            <div class="grid-2">
+                <div class="card">
+                    <h2 class="card-title">Configurar QR de menú</h2>
+                    <p class="card-desc">Crea un código QR general para tus redes o uno específico por cada mesa del restaurante.</p>
 
                     <div class="form-group">
-                        <label class="form-label">Tipo de Código QR</label>
-                        <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                                <input type="radio" name="tipoQr" value="mesa" checked onchange="toggleTipoQr('mesa')">
-                                Por Mesa
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                                <input type="radio" name="tipoQr" value="general" onchange="toggleTipoQr('general')">
-                                General (Restaurante)
-                            </label>
-                        </div>
+                        <label class="form-label" for="qrTipo">Tipo de QR</label>
+                        <select id="qrTipo" class="form-select" onchange="toggleCampoMesa(); generarQRMenu();">
+                            <option value="mesa">Por Mesa (pide a la mesa específica)</option>
+                            <option value="general">General (menú digital / redes / mostrador)</option>
+                        </select>
                     </div>
-
-                    <form id="qrForm">
-                        <div class="form-group">
-                            <label class="form-label" for="nombreRestaurante">Nombre del Restaurante *</label>
-                            <input type="text" id="nombreRestaurante" class="form-input"
-                                placeholder="Ej: Restaurante El Sabor" required>
-                        </div>
-
-                        <div id="mesaGroup" class="form-group">
-                            <label class="form-label" for="numeroMesa">Nombre/Número de Mesa *</label>
-                            <input type="text" id="numeroMesa" class="form-input" placeholder="Ej: 5, Mesa A, VIP1"
-                                maxlength="20" required>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="sede">Sede (Opcional)</label>
-                            <input type="text" id="sede" class="form-input" placeholder="Ej: Centro, Norte, etc.">
-                        </div>
-
-                        <button type="submit" class="btn-generate">
-                            🎨 Generar Código QR
-                        </button>
-                    </form>
+                    <div class="form-group">
+                        <label class="form-label" for="qrRestaurante">Restaurante</label>
+                        <input type="text" id="qrRestaurante" class="form-input" placeholder="Nombre del restaurante" oninput="generarQRMenu()">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="qrSede">Sede (opcional)</label>
+                        <input type="text" id="qrSede" class="form-input" placeholder="Ej: Principal" oninput="generarQRMenu()">
+                    </div>
+                    <div class="form-group" id="grupoMesa">
+                        <label class="form-label" for="qrMesa">Número o nombre de mesa</label>
+                        <input type="text" id="qrMesa" class="form-input" value="1" placeholder="Ej: 1, Mesa 5, Terraza 2" oninput="generarQRMenu()">
+                    </div>
+                    <button type="button" class="btn btn-primary" style="width:100%;" onclick="generarQRMenu()">Generar código QR</button>
                 </div>
 
-                <!-- Preview del QR -->
-                <div class="section">
-                    <h2>🔍 Vista Previa</h2>
+                <div class="card">
+                    <h2 class="card-title">QR del Menú</h2>
+                    <p class="card-desc">Descárgalo en alta calidad o copia el enlace para compartirlo por WhatsApp o Instagram.</p>
+                    <div class="qr-frame">
+                        <div class="qr-box" id="menuQrBox"></div>
+                        <div class="qr-label" id="menuQrLabel">Menú Digital</div>
+                        <div class="qr-sub" id="menuQrSub">Escanea para abrir el menú</div>
 
-                    <div class="qr-preview" id="qrPreview">
-                        <div class="empty-qr">
-                            <div class="icon">📱</div>
-                            <p>Complete el formulario para generar el código QR</p>
+                        <div class="link-copy-box">
+                            <input type="text" id="menuQrLink" class="link-copy-input" readonly>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="copiarTexto('menuQrLink')">Copiar</button>
+                        </div>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-gold btn-sm" onclick="descargarQR('menuQrBox', 'qr-menu.png')">⬇️ Descargar PNG</button>
+                            <a id="menuQrOpen" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Abrir enlace ↗</a>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </section>
+
+        <!-- TAB 2: ENLACE DE RESERVAS -->
+        <section class="tab-panel" id="panelReservas">
+            <div class="grid-2">
+                <div class="card">
+                    <h2 class="card-title">QR y enlace público de reservas</h2>
+                    <p class="card-desc">Compártelo en Instagram, Google Maps, WhatsApp o imprímelo para que tus clientes reserven en línea.</p>
+                    <div class="qr-frame">
+                        <div class="qr-box" id="reservaQrBox"></div>
+                        <div class="qr-label" id="reservaQrLabel">Reservar mesa</div>
+                        <div class="qr-sub" id="reservaQrSub">Escanea para hacer una reserva</div>
+
+                        <div class="link-copy-box">
+                            <input type="text" id="reservaQrLink" class="link-copy-input" readonly>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="copiarTexto('reservaQrLink')">Copiar</button>
+                        </div>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-gold btn-sm" onclick="descargarQR('reservaQrBox', 'qr-reservas.png')">⬇️ Descargar PNG</button>
+                            <a id="reservaQrOpen" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Ver página ↗</a>
+                            <a href="reservas.html" class="btn btn-primary btn-sm">Gestionar reservas →</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">Configuración de reservas</h2>
+                    <p class="card-desc">Define los días, horarios disponibles, límites y textos que verá el cliente al reservar.</p>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="resActiva">Estado</label>
+                            <select id="resActiva" class="form-select">
+                                <option value="true">Activas (recibiendo reservas)</option>
+                                <option value="false">Pausadas temporalmente</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="resTitulo">Título en la página</label>
+                            <input type="text" id="resTitulo" class="form-input" maxlength="80" placeholder="Reserva tu mesa">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="resBienvenida">Mensaje de bienvenida (editable)</label>
+                        <textarea id="resBienvenida" class="form-textarea" maxlength="260" placeholder="Elige la fecha, la hora y el número de personas..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="resPolitica">Política o indicaciones (editable)</label>
+                        <textarea id="resPolitica" class="form-textarea" maxlength="300" placeholder="Ej: Guardamos tu mesa por 15 minutos después de la hora reservada."></textarea>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="form-group">
+                        <label class="form-label">Días abiertos para reservas</label>
+                        <div class="days-grid" id="daysGrid">
+                            <button type="button" class="day-chip" data-day="1" onclick="toggleDia(1)">Lun</button>
+                            <button type="button" class="day-chip" data-day="2" onclick="toggleDia(2)">Mar</button>
+                            <button type="button" class="day-chip" data-day="3" onclick="toggleDia(3)">Mié</button>
+                            <button type="button" class="day-chip" data-day="4" onclick="toggleDia(4)">Jue</button>
+                            <button type="button" class="day-chip" data-day="5" onclick="toggleDia(5)">Vie</button>
+                            <button type="button" class="day-chip" data-day="6" onclick="toggleDia(6)">Sáb</button>
+                            <button type="button" class="day-chip" data-day="0" onclick="toggleDia(0)">Dom</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Horarios disponibles</label>
+                        <div class="inline-add">
+                            <input type="time" id="nuevoHorario" class="form-input" style="max-width:160px;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="agregarHorario()">＋ Agregar hora</button>
+                        </div>
+                        <div class="chips-wrap" id="horariosList"></div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="resMaxPersonas">Máx. personas por reserva</label>
+                            <input type="number" id="resMaxPersonas" class="form-input" min="1" max="50" value="12">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="resMaxCupos">Máx. reservas por hora</label>
+                            <input type="number" id="resMaxCupos" class="form-input" min="1" max="50" value="5">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="resAnticipacion">Anticipación mínima (horas)</label>
+                            <input type="number" id="resAnticipacion" class="form-input" min="0" max="72" value="1">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="resMaxDias">Reservar hasta (días adelante)</label>
+                            <input type="number" id="resMaxDias" class="form-input" min="1" max="180" value="30">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Zonas disponibles (opcional)</label>
+                        <div class="inline-add">
+                            <input type="text" id="nuevaZona" class="form-input" placeholder="Ej: Terraza, Salón principal, Barra">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="agregarZona()">＋ Agregar</button>
+                        </div>
+                        <div class="chips-wrap" id="zonasList"></div>
+                    </div>
+
+                    <button type="button" class="btn btn-primary" style="width:100%;" id="btnGuardarConfigRes" onclick="guardarConfigReservas()">Guardar configuración de reservas</button>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <script>
-        let currentQR = null;
         const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
         let currentUser = null;
+        let diasAbiertos = [0, 1, 2, 3, 4, 5, 6];
+        let horariosDisponibles = ['12:00', '12:30', '13:00', '19:00', '19:30', '20:00'];
+        let zonasDisponibles = ['Salón principal', 'Terraza'];
 
-        // Cargar datos del usuario al iniciar
-        window.addEventListener('DOMContentLoaded', async () => {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                window.location.href = 'index.html';
-                return;
-            }
-
-            try {
-                const response = await fetch(`${API_URL}/auth/me`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-
-                if (!response.ok) throw new Error('No autorizado');
-
-                const data = await response.json();
-                currentUser = data.data;
-
-                if (data.data) {
-                    localStorage.setItem('usuario', JSON.stringify(data.data));
-                }
-
-                // Auto-rellenar el nombre del restaurante y sede
-                document.getElementById('nombreRestaurante').value = currentUser.nombreRestaurante || '';
-                document.getElementById('sede').value = currentUser.sede || '';
-
-                // Opcional: Deshabilitar estos campos para que no se puedan editar
-                document.getElementById('nombreRestaurante').readOnly = true;
-                document.getElementById('sede').readOnly = true;
-
-            } catch (error) {
-                console.error('Error:', error);
-                localStorage.removeItem('token');
-                window.location.href = 'index.html';
-            }
-        });
-
-        function toggleTipoQr(tipo) {
-            const mesaGroup = document.getElementById('mesaGroup');
-            const numeroMesaInput = document.getElementById('numeroMesa');
-
-            if (tipo === 'general') {
-                mesaGroup.style.display = 'none';
-                numeroMesaInput.required = false;
-            } else {
-                mesaGroup.style.display = 'block';
-                numeroMesaInput.required = true;
-            }
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
         }
 
-        document.getElementById('qrForm').addEventListener('submit', function (e) {
-            e.preventDefault();
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            window.location.href = 'index.html';
+        }
 
-            const nombreRestaurante = document.getElementById('nombreRestaurante').value.trim();
-            const tipoQr = document.querySelector('input[name="tipoQr"]:checked').value;
-            const numeroMesa = tipoQr === 'mesa' ? document.getElementById('numeroMesa').value : null;
-            const sede = document.getElementById('sede').value.trim();
+        function cambiarTab(tab) {
+            const isQR = tab === 'qr';
+            document.getElementById('tabBtnQR').classList.toggle('active', isQR);
+            document.getElementById('tabBtnReservas').classList.toggle('active', !isQR);
+            document.getElementById('panelQR').classList.toggle('active', isQR);
+            document.getElementById('panelReservas').classList.toggle('active', !isQR);
+            if (!isQR) generarQRReservas();
+        }
 
-            if (!nombreRestaurante || (tipoQr === 'mesa' && !numeroMesa)) {
-                Swal.fire({ icon: (('Por favor complete los campos obligatorios').toLowerCase().includes("error") || ('Por favor complete los campos obligatorios').toLowerCase().includes("falla") || ('Por favor complete los campos obligatorios').toLowerCase().includes("incorrect")) ? "error" : "success", text: 'Por favor complete los campos obligatorios', timer: 3000, showConfirmButton: false });
+        function toggleCampoMesa() {
+            const tipo = document.getElementById('qrTipo').value;
+            document.getElementById('grupoMesa').style.display = tipo === 'mesa' ? 'block' : 'none';
+        }
+
+        function buildBaseOrigin() {
+            return window.location.origin;
+        }
+
+        function generarQRMenu() {
+            const tipo = document.getElementById('qrTipo').value;
+            const restaurante = (document.getElementById('qrRestaurante').value || '').trim();
+            const sede = (document.getElementById('qrSede').value || '').trim();
+            const mesa = (document.getElementById('qrMesa').value || '').trim();
+
+            const box = document.getElementById('menuQrBox');
+            box.innerHTML = '';
+            if (!restaurante) {
+                box.innerHTML = '<span style="color:#6B614F;font-size:0.84rem;">Ingresa el nombre del restaurante</span>';
                 return;
             }
 
-            generateQR(nombreRestaurante, numeroMesa, sede, tipoQr);
-        });
-
-        function generateQR(restaurante, mesa, sede, tipoQr) {
-            // Limpiar QR anterior
-            const qrPreview = document.getElementById('qrPreview');
-            qrPreview.innerHTML = '';
-
-            // Obtener la URL base actual
-            const baseUrl = window.location.origin + '/';
-
-
-            // Crear URL con parámetros
-            const params = new URLSearchParams({
-                restaurante: restaurante
-            });
-
-            if (mesa) {
+            const params = new URLSearchParams({ restaurante });
+            if (sede) params.append('sede', sede);
+            if (tipo === 'mesa' && mesa) {
                 params.append('mesa', mesa);
+                document.getElementById('menuQrLabel').textContent = `${restaurante} · Mesa ${mesa}`;
+                document.getElementById('menuQrSub').textContent = sede ? `Sede: ${sede}` : 'Escanea para pedir en esta mesa';
             } else {
                 params.append('tipo', 'general');
+                document.getElementById('menuQrLabel').textContent = `${restaurante} · Menú General`;
+                document.getElementById('menuQrSub').textContent = sede ? `Sede: ${sede}` : 'Ideal para redes sociales o mostrador';
             }
 
-            if (sede) {
-                params.append('sede', sede);
-            }
+            const url = `${buildBaseOrigin()}/menu-cliente.html?${params.toString()}`;
+            document.getElementById('menuQrLink').value = url;
+            document.getElementById('menuQrOpen').href = url;
+            new QRCode(box, { text: url, width: 200, height: 200, colorDark: '#183A37', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+        }
 
-            const url = `${baseUrl}menu-cliente.html?${params.toString()}`;
+        function generarQRReservas() {
+            const restaurante = (document.getElementById('qrRestaurante').value || (currentUser && currentUser.nombreRestaurante) || '').trim();
+            const sede = (document.getElementById('qrSede').value || (currentUser && currentUser.sede) || '').trim();
+            const box = document.getElementById('reservaQrBox');
+            box.innerHTML = '';
+            if (!restaurante) return;
 
-            // Crear contenedor del QR
-            const qrContainer = document.createElement('div');
-            qrContainer.id = 'qrcode';
-            qrPreview.appendChild(qrContainer);
+            const params = new URLSearchParams({ restaurante });
+            if (sede) params.append('sede', sede);
+            const url = `${buildBaseOrigin()}/reservas-cliente.html?${params.toString()}`;
 
-            // Generar QR
-            currentQR = new QRCode(qrContainer, {
-                text: url,
-                width: 256,
-                height: 256,
-                colorDark: "#1a202c",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
+            document.getElementById('reservaQrLabel').textContent = `Reservas · ${restaurante}`;
+            document.getElementById('reservaQrSub').textContent = sede ? `Sede: ${sede}` : 'Comparte este enlace o imprime el QR';
+            document.getElementById('reservaQrLink').value = url;
+            document.getElementById('reservaQrOpen').href = url;
+            new QRCode(box, { text: url, width: 200, height: 200, colorDark: '#183A37', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+        }
+
+        function copiarTexto(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input || !input.value) return;
+            navigator.clipboard?.writeText(input.value).then(() => {
+                Swal.fire({ icon: 'success', title: 'Enlace copiado', timer: 1200, showConfirmButton: false });
+            }).catch(() => {
+                input.select();
+                document.execCommand('copy');
+                Swal.fire({ icon: 'success', title: 'Enlace copiado', timer: 1200, showConfirmButton: false });
             });
-
-            // Mostrar detalles
-            const details = document.createElement('div');
-            details.className = 'qr-details';
-            details.innerHTML = `
-                <div>
-                    <strong>Restaurante:</strong>
-                    <span>${restaurante}</span>
-                </div>
-                ${mesa ? `
-                <div>
-                    <strong>Mesa:</strong>
-                    <span>#${mesa}</span>
-                </div>
-                ` : `
-                <div>
-                    <strong>Tipo:</strong>
-                    <span>General (Sin mesa fija)</span>
-                </div>
-                `}
-                ${sede ? `
-                <div>
-                    <strong>Sede:</strong>
-                    <span>${sede}</span>
-                </div>
-                ` : ''}
-            `;
-            qrPreview.appendChild(details);
-
-            // Botón de descarga
-            const btnDownload = document.createElement('button');
-            btnDownload.className = 'btn-download';
-            btnDownload.innerHTML = '💾 Descargar QR';
-            btnDownload.onclick = () => downloadQR(restaurante, mesa, sede, tipoQr);
-            qrPreview.appendChild(btnDownload);
         }
 
-        function downloadQR(restaurante, mesa, sede, tipoQr) {
-            const canvas = document.querySelector('#qrcode canvas');
-            if (!canvas) return;
+        function descargarQR(boxId, filename) {
+            const canvas = document.querySelector(`#${boxId} canvas`);
+            const img = document.querySelector(`#${boxId} img`);
+            const src = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+            if (!src) return;
+            const a = document.createElement('a');
+            a.href = src;
+            a.download = filename;
+            a.click();
+        }
 
-            // Crear un canvas más grande con información adicional
-            const finalCanvas = document.createElement('canvas');
-            const ctx = finalCanvas.getContext('2d');
+        function renderDias() {
+            document.querySelectorAll('#daysGrid .day-chip').forEach(btn => {
+                const d = Number(btn.getAttribute('data-day'));
+                btn.classList.toggle('active', diasAbiertos.includes(d));
+            });
+        }
 
-            // Tamaño del canvas final
-            finalCanvas.width = 400;
-            finalCanvas.height = 550;
-
-            // Fondo blanco
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-
-            // Título
-            ctx.fillStyle = '#1a202c';
-            ctx.font = 'bold 24px Inter, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(restaurante, 200, 40);
-
-            // Subtítulo
-            ctx.font = '16px Inter, sans-serif';
-            ctx.fillStyle = '#718096';
-            ctx.fillText('Escanea para ver el menú', 200, 70);
-
-            // Dibujar el QR en el centro
-            const qrSize = 280;
-            const qrX = (finalCanvas.width - qrSize) / 2;
-            const qrY = 100;
-            ctx.drawImage(canvas, qrX, qrY, qrSize, qrSize);
-
-            // Información de la mesa
-            if (tipoQr === 'mesa') {
-                ctx.font = 'bold 32px Inter, sans-serif';
-                ctx.fillStyle = '#667eea';
-                ctx.fillText(`Mesa ${mesa}`, 200, 430);
+        function toggleDia(d) {
+            if (diasAbiertos.includes(d)) {
+                diasAbiertos = diasAbiertos.filter(x => x !== d);
             } else {
-                ctx.font = 'bold 28px Inter, sans-serif';
-                ctx.fillStyle = '#667eea';
-                ctx.fillText(`QR General`, 200, 430);
+                diasAbiertos.push(d);
             }
-
-            if (sede) {
-                ctx.font = '18px Inter, sans-serif';
-                ctx.fillStyle = '#4a5568';
-                ctx.fillText(sede, 200, 460);
-            }
-
-            // Instrucciones
-            ctx.font = '12px Inter, sans-serif';
-            ctx.fillStyle = '#a0aec0';
-            ctx.fillText('Escanea este código con tu cámara', 200, 510);
-            ctx.fillText('para ver el menú y hacer pedidos', 200, 530);
-
-            // Descargar
-            const link = document.createElement('a');
-            const fileName = tipoQr === 'mesa' ? `QR_Mesa${mesa}${sede ? '_' + sede.replace(/\s+/g, '_') : ''}.png` : `QR_General_${restaurante}${sede ? '_' + sede.replace(/\s+/g, '_') : ''}.png`;
-            link.download = fileName;
-            link.href = finalCanvas.toDataURL('image/png');
-            link.click();
+            renderDias();
         }
+
+        function renderHorarios() {
+            horariosDisponibles = Array.from(new Set(horariosDisponibles)).sort();
+            const wrap = document.getElementById('horariosList');
+            if (!horariosDisponibles.length) {
+                wrap.innerHTML = '<span style="font-size:0.8rem;color:#6B614F;">Agrega al menos una hora disponible.</span>';
+                return;
+            }
+            wrap.innerHTML = horariosDisponibles.map(h =>
+                `<span class="tag-chip">${h}<button type="button" onclick="quitarHorario('${h}')" title="Quitar">×</button></span>`
+            ).join('');
+        }
+
+        function agregarHorario() {
+            const val = (document.getElementById('nuevoHorario').value || '').trim();
+            if (!val) return;
+            if (!horariosDisponibles.includes(val)) horariosDisponibles.push(val);
+            document.getElementById('nuevoHorario').value = '';
+            renderHorarios();
+        }
+
+        function quitarHorario(h) {
+            horariosDisponibles = horariosDisponibles.filter(x => x !== h);
+            renderHorarios();
+        }
+
+        function renderZonas() {
+            const wrap = document.getElementById('zonasList');
+            if (!zonasDisponibles.length) {
+                wrap.innerHTML = '<span style="font-size:0.8rem;color:#6B614F;">Sin zonas específicas (opcional).</span>';
+                return;
+            }
+            wrap.innerHTML = zonasDisponibles.map((z, i) =>
+                `<span class="tag-chip">${z.replace(/</g, '&lt;')}<button type="button" onclick="quitarZona(${i})" title="Quitar">×</button></span>`
+            ).join('');
+        }
+
+        function agregarZona() {
+            const val = (document.getElementById('nuevaZona').value || '').trim();
+            if (!val) return;
+            if (!zonasDisponibles.includes(val)) zonasDisponibles.push(val);
+            document.getElementById('nuevaZona').value = '';
+            renderZonas();
+        }
+
+        function quitarZona(i) {
+            zonasDisponibles.splice(i, 1);
+            renderZonas();
+        }
+
+        async function cargarConfigReservas() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            try {
+                const res = await fetch(`${API_URL}/reservas/config`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success || !json.data) return;
+                const cfg = json.data.config || {};
+                document.getElementById('resActiva').value = cfg.activa === false ? 'false' : 'true';
+                document.getElementById('resTitulo').value = cfg.titulo || 'Reserva tu mesa';
+                document.getElementById('resBienvenida').value = cfg.mensajeBienvenida || '';
+                document.getElementById('resPolitica').value = cfg.politicaTexto || '';
+                document.getElementById('resMaxPersonas').value = cfg.maxPersonasPorReserva || 12;
+                document.getElementById('resMaxCupos').value = cfg.maxReservasPorHorario || 5;
+                document.getElementById('resAnticipacion').value = cfg.anticipacionMinimaHoras !== undefined ? cfg.anticipacionMinimaHoras : 1;
+                document.getElementById('resMaxDias').value = cfg.maxDiasAdelante || 30;
+                diasAbiertos = Array.isArray(cfg.diasAbiertos) ? cfg.diasAbiertos : [0,1,2,3,4,5,6];
+                horariosDisponibles = Array.isArray(cfg.horarios) ? cfg.horarios : [];
+                zonasDisponibles = Array.isArray(cfg.zonas) ? cfg.zonas : [];
+                renderDias();
+                renderHorarios();
+                renderZonas();
+            } catch (e) {
+                console.error('Error cargando config reservas:', e);
+            }
+        }
+
+        async function guardarConfigReservas() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            if (!horariosDisponibles.length) {
+                Swal.fire({ icon: 'warning', text: 'Agrega al menos un horario disponible.', confirmButtonColor: '#183A37' });
+                return;
+            }
+            try {
+                const res = await fetch(`${API_URL}/reservas/config`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        activa: document.getElementById('resActiva').value === 'true',
+                        titulo: document.getElementById('resTitulo').value.trim(),
+                        mensajeBienvenida: document.getElementById('resBienvenida').value.trim(),
+                        politicaTexto: document.getElementById('resPolitica').value.trim(),
+                        diasAbiertos,
+                        horarios: horariosDisponibles,
+                        maxPersonasPorReserva: parseInt(document.getElementById('resMaxPersonas').value, 10) || 12,
+                        maxReservasPorHorario: parseInt(document.getElementById('resMaxCupos').value, 10) || 5,
+                        anticipacionMinimaHoras: parseInt(document.getElementById('resAnticipacion').value, 10) || 0,
+                        maxDiasAdelante: parseInt(document.getElementById('resMaxDias').value, 10) || 30,
+                        zonas: zonasDisponibles
+                    })
+                });
+                const json = await res.json();
+                if (res.ok && json.success) {
+                    Swal.fire({ icon: 'success', title: 'Guardado', text: 'La página pública de reservas ya se actualizó.', confirmButtonColor: '#183A37' });
+                } else {
+                    Swal.fire({ icon: 'error', text: json.message || 'No se pudo guardar', confirmButtonColor: '#183A37' });
+                }
+            } catch (e) {
+                Swal.fire({ icon: 'error', text: 'Error de conexión al guardar', confirmButtonColor: '#183A37' });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const raw = localStorage.getItem('usuario') || sessionStorage.getItem('usuario');
+                if (raw) {
+                    currentUser = JSON.parse(raw);
+                    document.getElementById('sidebarUserName').textContent = currentUser.nombre || 'Usuario';
+                    document.getElementById('sidebarUserAvatar').textContent = (currentUser.nombre || 'U').charAt(0).toUpperCase();
+                    document.getElementById('sidebarUserRole').textContent = currentUser.rol || '';
+                    if (currentUser.rol === 'admin') {
+                        document.getElementById('adminSection').style.display = 'block';
+                    } else {
+                        const btn = document.getElementById('btnGuardarConfigRes');
+                        if (btn) btn.style.display = 'none';
+                    }
+                    document.getElementById('qrRestaurante').value = currentUser.nombreRestaurante || '';
+                    document.getElementById('qrSede').value = currentUser.sede || '';
+                }
+            } catch (_) {}
+
+            renderDias();
+            renderHorarios();
+            renderZonas();
+            generarQRMenu();
+            generarQRReservas();
+            await cargarConfigReservas();
+
+            if (window.location.hash === '#reservas') {
+                cambiarTab('reservas');
+            }
+        });
     </script>
     <script src="scripts/tech-support-alert.js"></script>
     <script src="/floating-actions.js" defer></script>
 </body>
-
 </html>

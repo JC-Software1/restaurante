@@ -282,7 +282,11 @@
     const sidebarNav = document.querySelector('.sidebar-nav');
     if (!sidebarNav) return;
 
-    const existing = sidebarNav.querySelector('a[href="clientes-fieles.html"]');
+    const allExisting = Array.from(sidebarNav.querySelectorAll('a[href="clientes-fieles.html"]'));
+    if (allExisting.length > 1) {
+      allExisting.slice(1).forEach((el) => el.remove());
+    }
+    const existing = allExisting[0] || null;
     if (!canAccess) {
       if (existing) existing.style.display = 'none';
       return;
@@ -350,12 +354,60 @@
     }
   }
 
+  function renameQrNavLink() {
+    document.querySelectorAll('.sidebar-nav a[href="qr-generator.html"]').forEach((link) => {
+      const spans = link.querySelectorAll('span');
+      if (spans.length >= 2) {
+        spans[spans.length - 1].textContent = 'Enlaces especiales';
+      }
+    });
+  }
+
+  function ensureReservasNavLink() {
+    const user = getUser();
+    const sidebarNav = document.querySelector('.sidebar-nav');
+    if (!sidebarNav) return;
+
+    const canAccess = !!(user && (user.rol === 'admin' || user.rol === 'cajero'));
+    const allExisting = Array.from(sidebarNav.querySelectorAll('a[href="reservas.html"]'));
+    if (allExisting.length > 1) allExisting.slice(1).forEach((el) => el.remove());
+    const existing = allExisting[0] || null;
+
+    if (!canAccess) {
+      if (existing) existing.style.display = 'none';
+      return;
+    }
+    if (existing) {
+      existing.style.display = '';
+      return;
+    }
+
+    const link = document.createElement('a');
+    link.href = 'reservas.html';
+    link.className = 'nav-item' + ((location.pathname.split('/').pop() || '').toLowerCase() === 'reservas.html' ? ' active' : '');
+    link.innerHTML = '<span class="nav-icon">📅</span><span>Reservas</span>';
+
+    const qrLink = sidebarNav.querySelector('a[href="qr-generator.html"]');
+    if (qrLink && qrLink.parentNode) {
+      qrLink.parentNode.insertBefore(link, qrLink.nextSibling);
+    } else {
+      const firstSection = sidebarNav.querySelector('.nav-section') || sidebarNav;
+      firstSection.appendChild(link);
+    }
+
+    if (window.jcIcon && typeof window.jcIcon.replaceNavIcons === 'function') {
+      window.jcIcon.replaceNavIcons();
+    }
+  }
+
   function render() {
     ensureStyles();
     removeDemoReferralUI();
     initSidebarEnhancements();
     initBrandLogoSync();
     loadFcmPushModule();
+    renameQrNavLink();
+    ensureReservasNavLink();
     initLoyaltySidebarAccess();
 
     const page = (location.pathname.split('/').pop() || '').toLowerCase();

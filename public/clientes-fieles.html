@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#183A37">
     <title>Clientes Fieles - CAJOMA</title>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="sidebar.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="theme.css">
     <script src="icons.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
@@ -15,46 +18,256 @@
             --primary: #183A37;
             --primary-dark: #0F2523;
             --accent: #C9A227;
+            --accent-hover: #A9881D;
             --cream: #F5EFE1;
-            --bg: #F6F2EA;
+            --bg: #F5EFE1;
             --card: #FFFFFF;
             --border: #E2DACB;
-            --text: #1F2421;
-            --muted: #667085;
+            --text: #2B2118;
+            --muted: #6B614F;
             --danger: #C0392B;
             --success: #2F855A;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
+            overflow-x: hidden;
         }
-        .layout { display: flex; min-height: 100vh; }
-        .main-content {
+
+        /* ================= SIDEBAR (Mismo diseño CAJOMA) ================= */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--sidebar-bg, linear-gradient(180deg, #183A37 0%, #2B2118 100%));
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+            transform: translateX(-280px);
+            transition: transform 0.3s ease;
+        }
+        .sidebar.active { transform: translateX(0); }
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(245, 239, 225, 0.1);
+            background: rgba(0, 0, 0, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #fff;
+        }
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #181818;
+            flex-shrink: 0;
+        }
+        .brand-text h2.brand-cajoma {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            color: #FFFFFF;
+            margin: 0;
+            line-height: 1.1;
+        }
+        .brand-text p.brand-restobar {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 1.6px;
+            color: rgba(255, 255, 255, 0.75);
+            margin: 3px 0 0;
+            text-transform: lowercase;
+        }
+        .btn-logout-header {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            border: 1px solid rgba(224, 97, 79, 0.35);
+            background: rgba(192, 57, 43, 0.16);
+            color: #E58F82;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        }
+        .btn-logout-header:hover {
+            background: #C0392B;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+        .sidebar-nav {
             flex: 1;
-            padding: 26px 28px 60px;
-            margin-left: 260px;
-            min-width: 0;
+            padding: 1rem 0;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(245, 239, 225, 0.16) transparent;
         }
-        .page-header {
+        .nav-section { margin-bottom: 1.5rem; }
+        .nav-section-title {
+            padding: 0.5rem 1.5rem;
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(245, 239, 225, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 1.5rem;
+            color: rgba(245, 239, 225, 0.85);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            position: relative;
+            transition: background-color 0.15s ease, color 0.15s ease, padding-left 0.15s ease;
+        }
+        .nav-item:hover {
+            background: rgba(245, 239, 225, 0.09);
+            color: #fff;
+            padding-left: 1.75rem;
+        }
+        .nav-item.active {
+            background: rgba(201, 162, 39, 0.18);
+            color: #fff;
+        }
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, #C9A227 0%, #A9881D 100%);
+            box-shadow: 2px 0 10px rgba(201, 162, 39, 0.45);
+        }
+        .nav-icon {
+            width: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.85;
+        }
+        .sidebar-footer {
+            padding: 1.25rem 1.5rem;
+            border-top: 1px solid rgba(245, 239, 225, 0.1);
+            background: rgba(0, 0, 0, 0.22);
+            flex-shrink: 0;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+        }
+        .user-avatar-sidebar {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%);
+            color: #2B2118;
+            font-size: 16px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+        .user-details h4 { font-size: 14px; font-weight: 700; margin: 0; }
+        .user-details p { font-size: 11px; color: rgba(245, 239, 225, 0.65); margin: 2px 0 0; text-transform: capitalize; }
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.52);
+            backdrop-filter: blur(2px);
+            z-index: 999;
+            display: none;
+        }
+        .sidebar-overlay.active { display: block; }
+        .menu-toggle {
+            position: fixed;
+            left: 20px;
+            top: 20px;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #F5EFE1;
+            cursor: pointer;
+            z-index: 1001;
+            box-shadow: 0 4px 14px rgba(24, 58, 55, 0.45);
+            font-size: 20px;
+        }
+
+        /* ================= CONTENIDO PRINCIPAL ================= */
+        .main-content {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 84px 24px 96px;
+        }
+        .page-hero {
+            background: linear-gradient(135deg, #183A37 0%, #0F2523 100%);
+            border: 1px solid rgba(201, 162, 39, 0.35);
+            border-radius: 22px;
+            padding: 26px 28px;
+            color: #F5EFE1;
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 14px;
+            gap: 18px;
+            box-shadow: 0 14px 36px rgba(24, 58, 55, 0.16);
             margin-bottom: 22px;
         }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: rgba(201, 162, 39, 0.18);
+            border: 1px solid rgba(201, 162, 39, 0.45);
+            color: #E8CF74;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
         .page-title {
-            font-size: 1.7rem;
+            font-size: 1.85rem;
             font-weight: 800;
-            color: var(--primary);
+            color: #FFFFFF;
+            line-height: 1.15;
         }
         .page-subtitle {
-            color: var(--muted);
+            color: rgba(245, 239, 225, 0.8);
             font-size: 0.92rem;
-            margin-top: 4px;
+            margin-top: 6px;
         }
         .header-actions {
             display: flex;
@@ -64,26 +277,49 @@
         .btn {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
             border: none;
             border-radius: 12px;
-            padding: 10px 16px;
+            padding: 11px 16px;
             font-weight: 700;
-            font-size: 0.88rem;
+            font-size: 0.86rem;
+            font-family: inherit;
             cursor: pointer;
             text-decoration: none;
-            transition: transform 0.15s ease, opacity 0.15s ease;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
         }
-        .btn:active { transform: scale(0.97); }
-        .btn-primary { background: var(--primary); color: var(--cream); }
-        .btn-gold { background: var(--accent); color: #1f1a0d; }
-        .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
-        .btn-danger { background: #fdecec; color: var(--danger); border: 1px solid #f5c2c0; }
-        .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 9px; }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0) scale(0.98); }
+        .btn-gold {
+            background: linear-gradient(135deg, #C9A227 0%, #DFBE4E 100%);
+            color: #2B2118;
+            box-shadow: 0 6px 18px rgba(201, 162, 39, 0.3);
+        }
+        .btn-hero-outline {
+            background: rgba(255, 255, 255, 0.1);
+            color: #F5EFE1;
+            border: 1px solid rgba(245, 239, 225, 0.28);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #183A37 0%, #0F2523 100%);
+            color: #F5EFE1;
+        }
+        .btn-outline {
+            background: #FFFFFF;
+            color: var(--primary);
+            border: 1.5px solid var(--border);
+        }
+        .btn-danger {
+            background: #FDF2F2;
+            color: var(--danger);
+            border: 1px solid #F5C2C0;
+        }
+        .btn-sm { padding: 8px 12px; font-size: 0.8rem; border-radius: 10px; }
 
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 14px;
             margin-bottom: 20px;
         }
@@ -91,43 +327,72 @@
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 16px;
-            padding: 16px 18px;
-            box-shadow: 0 6px 18px rgba(24, 58, 55, 0.05);
+            padding: 18px 20px;
+            box-shadow: 0 8px 22px rgba(24, 58, 55, 0.05);
+            position: relative;
+            overflow: hidden;
         }
+        .kpi-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--primary);
+        }
+        .kpi-card.gold::after { background: var(--accent); }
+        .kpi-card.blue::after { background: #2B6CB0; }
         .kpi-label {
-            font-size: 0.78rem;
+            font-size: 0.74rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.6px;
             color: var(--muted);
         }
         .kpi-value {
-            font-size: 1.75rem;
+            font-size: 1.95rem;
             font-weight: 800;
             color: var(--primary);
             margin-top: 6px;
+            line-height: 1.1;
         }
+        .kpi-card.gold .kpi-value { color: #9A7612; }
+        .kpi-card.blue .kpi-value { color: #2B6CB0; }
 
         .toolbar {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
-            margin-bottom: 16px;
+            align-items: center;
+            margin-bottom: 18px;
+            box-shadow: 0 6px 16px rgba(24, 58, 55, 0.04);
         }
         .search-input {
             flex: 1;
-            min-width: 240px;
+            min-width: 220px;
             padding: 11px 14px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: #fff;
-            font-size: 0.92rem;
+            border-radius: 11px;
+            border: 1.5px solid var(--border);
+            background: #FAF7F1;
+            color: var(--text);
+            font-size: 0.9rem;
             font-family: inherit;
+            outline: none;
+        }
+        .search-input:focus {
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(24, 58, 55, 0.1);
         }
 
         .clients-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
             gap: 16px;
         }
         .client-card {
@@ -135,62 +400,105 @@
             border: 1px solid var(--border);
             border-radius: 18px;
             padding: 18px;
-            box-shadow: 0 8px 22px rgba(24, 58, 55, 0.06);
+            box-shadow: 0 8px 22px rgba(24, 58, 55, 0.05);
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 14px;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .client-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px rgba(24, 58, 55, 0.09);
         }
         .client-card.listo {
             border-color: var(--accent);
-            box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.28), 0 10px 24px rgba(24, 58, 55, 0.08);
+            box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.28), 0 12px 26px rgba(24, 58, 55, 0.08);
         }
         .client-top {
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
+            align-items: center;
             gap: 10px;
         }
+        .client-identity {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .client-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #183A37 0%, #2B2118 100%);
+            color: #E8CF74;
+            font-weight: 800;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
         .client-name {
-            font-size: 1.08rem;
+            font-size: 1.02rem;
             font-weight: 800;
             color: var(--primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .client-phone {
+            font-size: 0.79rem;
+            color: var(--muted);
+            margin-top: 2px;
         }
         .client-code {
             font-family: monospace;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             font-weight: 700;
-            color: #6b530e;
+            color: #6B530E;
             background: rgba(201, 162, 39, 0.16);
-            padding: 3px 8px;
+            border: 1px solid rgba(201, 162, 39, 0.35);
+            padding: 4px 9px;
             border-radius: 999px;
             white-space: nowrap;
+            flex-shrink: 0;
         }
         .client-meta {
             display: flex;
             flex-direction: column;
-            gap: 4px;
-            font-size: 0.83rem;
+            gap: 6px;
+            font-size: 0.82rem;
             color: var(--muted);
+            padding-top: 10px;
+            border-top: 1px dashed var(--border);
         }
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .meta-row strong { color: var(--text); font-weight: 700; }
         .bday-badge {
             display: inline-block;
-            background: #ebf8ff;
-            color: #2b6cb0;
+            background: #EBF8FF;
+            color: #2B6CB0;
             font-weight: 700;
-            font-size: 0.74rem;
+            font-size: 0.7rem;
             padding: 2px 8px;
             border-radius: 999px;
             margin-left: 6px;
         }
         .bday-badge.hoy {
-            background: #fefcbf;
-            color: #975a16;
+            background: #FEFCBF;
+            color: #975A16;
         }
         .stamps-box {
-            background: #f9f6f0;
+            background: #FAF7F1;
             border: 1px solid var(--border);
-            border-radius: 13px;
-            padding: 12px;
+            border-radius: 14px;
+            padding: 13px;
         }
         .stamps-stats {
             display: grid;
@@ -199,26 +507,18 @@
             text-align: center;
             margin-bottom: 10px;
         }
-        .stat-num {
-            font-size: 1.15rem;
-            font-weight: 800;
-            color: var(--primary);
-        }
-        .stat-lbl {
-            font-size: 0.7rem;
-            color: var(--muted);
-            font-weight: 600;
-        }
+        .stat-num { font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+        .stat-lbl { font-size: 0.68rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
         .progress-track {
             height: 8px;
             border-radius: 999px;
-            background: #e2dacb;
+            background: #E2DACB;
             overflow: hidden;
         }
         .progress-fill {
             height: 100%;
             border-radius: 999px;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
+            background: linear-gradient(90deg, #183A37 0%, #C9A227 100%);
             transition: width 0.3s ease;
         }
         .client-actions {
@@ -226,124 +526,121 @@
             gap: 8px;
             flex-wrap: wrap;
         }
+        .client-actions .btn-main-action { flex: 1; min-width: 130px; }
         .empty-state {
             background: var(--card);
             border: 1px dashed var(--border);
-            border-radius: 16px;
-            padding: 48px 20px;
+            border-radius: 18px;
+            padding: 52px 24px;
             text-align: center;
             color: var(--muted);
             grid-column: 1 / -1;
+            line-height: 1.6;
         }
-        .menu-toggle {
-            display: none;
-            position: fixed;
-            top: 14px;
-            left: 14px;
-            z-index: 1200;
-            background: var(--primary);
-            color: var(--cream);
-            border: none;
-            border-radius: 10px;
-            padding: 9px 11px;
-            cursor: pointer;
-            font-size: 1.15rem;
+        @media (max-width: 960px) {
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        @media (max-width: 900px) {
-            .main-content { margin-left: 0; padding: 70px 14px 40px; }
-            .menu-toggle { display: inline-flex; }
+        @media (max-width: 600px) {
+            .main-content { padding: 78px 14px 96px; }
+            .page-hero { padding: 20px; }
+            .page-title { font-size: 1.45rem; }
+            .clients-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
-    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menú">☰</button>
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Abrir menú">☰</button>
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
 
-    <div class="layout">
-        <aside class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <div class="sidebar-brand">
-                    <img src="/logo.svg" alt="Logo" class="brand-logo">
-                    <span class="brand-name">CAJOMA</span>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="pedidos.html" class="sidebar-brand">
+                <img src="/logo.svg" alt="CAJOMA" class="brand-logo">
+                <div class="brand-text">
+                    <h2 class="brand-cajoma">CAJOMA</h2>
+                    <p class="brand-restobar">restobar</p>
+                </div>
+            </a>
+            <button class="btn-logout-header" onclick="logout()" title="Cerrar sesión" aria-label="Cerrar sesión">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">Principal</div>
+                <a href="productos.html" class="nav-item"><span class="nav-icon">🍽️</span><span>Platos</span></a>
+                <a href="pedidos.html" class="nav-item"><span class="nav-icon">📋</span><span>Pedidos</span></a>
+                <a href="gastos.html" class="nav-item"><span class="nav-icon">🧾</span><span>Gastos</span></a>
+                <a href="qr-generator.html" class="nav-item"><span class="nav-icon">📱</span><span>Códigos QR</span></a>
+                <a href="reportes.html" class="nav-item"><span class="nav-icon">📊</span><span>Reportes</span></a>
+                <a href="facturas.html" class="nav-item"><span class="nav-icon">📄</span><span>Facturas</span></a>
+                <a href="cocina.html" class="nav-item"><span class="nav-icon">👨‍🍳</span><span>Cocina</span></a>
+                <a href="catalogo-productos.html" class="nav-item"><span class="nav-icon">📖</span><span>Catálogo</span></a>
+                <a href="alimentos.html" class="nav-item"><span class="nav-icon">🥫</span><span>Alimentos</span></a>
+                <a href="referidos.html" class="nav-item"><span class="nav-icon">🎁</span><span>Referidos</span></a>
+            </div>
+            <div class="nav-section" id="adminSection" style="display: none;">
+                <div class="nav-section-title">Administración</div>
+                <a href="administrador.html" class="nav-item"><span class="nav-icon">👥</span><span>Usuarios</span></a>
+                <a href="liquidacion.html" class="nav-item"><span class="nav-icon">💰</span><span>Liquidación</span></a>
+                <a href="historial-liquidaciones.html" class="nav-item"><span class="nav-icon">📜</span><span>Historial</span></a>
+                <a href="solicitudes.html" class="nav-item"><span class="nav-icon">🙋</span><span>Solicitudes</span></a>
+                <a href="clientes-fieles.html" class="nav-item active"><span class="nav-icon">⭐</span><span>Clientes fieles</span></a>
+                <a href="ajustes.html" class="nav-item"><span class="nav-icon">⚙️</span><span>Ajustes</span></a>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar-sidebar" id="sidebarUserAvatar">U</div>
+                <div class="user-details">
+                    <h4 id="sidebarUserName">Usuario</h4>
+                    <p id="sidebarUserRole">Rol</p>
                 </div>
             </div>
-            <nav class="sidebar-nav">
-                <div class="nav-section">
-                    <div class="nav-section-title">Principal</div>
-                    <a href="productos.html" class="nav-item"><span class="nav-icon">🍽️</span><span>Platos</span></a>
-                    <a href="pedidos.html" class="nav-item"><span class="nav-icon">📋</span><span>Pedidos</span></a>
-                    <a href="gastos.html" class="nav-item"><span class="nav-icon">🧾</span><span>Gastos</span></a>
-                    <a href="qr-generator.html" class="nav-item"><span class="nav-icon">📱</span><span>Códigos QR</span></a>
-                    <a href="reportes.html" class="nav-item"><span class="nav-icon">📊</span><span>Reportes</span></a>
-                    <a href="facturas.html" class="nav-item"><span class="nav-icon">📄</span><span>Facturas</span></a>
-                    <a href="cocina.html" class="nav-item"><span class="nav-icon">👨‍🍳</span><span>Cocina</span></a>
-                    <a href="catalogo-productos.html" class="nav-item"><span class="nav-icon">📖</span><span>Catálogo</span></a>
-                    <a href="alimentos.html" class="nav-item"><span class="nav-icon">🥫</span><span>Alimentos</span></a>
-                    <a href="referidos.html" class="nav-item"><span class="nav-icon">🎁</span><span>Referidos</span></a>
-                </div>
-                <div class="nav-section" id="adminSection" style="display: none;">
-                    <div class="nav-section-title">Administración</div>
-                    <a href="administrador.html" class="nav-item"><span class="nav-icon">👥</span><span>Usuarios</span></a>
-                    <a href="liquidacion.html" class="nav-item"><span class="nav-icon">💰</span><span>Liquidación</span></a>
-                    <a href="historial-liquidaciones.html" class="nav-item"><span class="nav-icon">📜</span><span>Historial</span></a>
-                    <a href="solicitudes.html" class="nav-item"><span class="nav-icon">🙋</span><span>Solicitudes</span></a>
-                    <a href="clientes-fieles.html" class="nav-item active"><span class="nav-icon">⭐</span><span>Clientes fieles</span></a>
-                    <a href="ajustes.html" class="nav-item"><span class="nav-icon">⚙️</span><span>Ajustes</span></a>
-                </div>
-            </nav>
-            <div class="sidebar-footer">
-                <div class="user-card">
-                    <div class="user-avatar" id="sidebarUserAvatar">U</div>
-                    <div class="user-info">
-                        <div class="user-name" id="sidebarUserName">Usuario</div>
-                        <div class="user-role" id="sidebarUserRole">Rol</div>
-                    </div>
-                </div>
-                <button class="btn-logout" onclick="logout()">Cerrar Sesión</button>
-            </div>
-        </aside>
+        </div>
+    </aside>
 
-        <main class="main-content">
-            <div class="page-header">
-                <div>
-                    <h1 class="page-title">Clientes Fieles</h1>
-                    <p class="page-subtitle">Gestiona tus clientes, marca sellos en cada visita y canjea premios.</p>
-                </div>
-                <div class="header-actions">
-                    <a href="ajustes.html#card-fidelidad" class="btn btn-outline" id="btnEditarDiseno">🎨 Editar diseño</a>
-                    <button type="button" class="btn btn-primary" onclick="abrirModalNuevoCliente()">＋ Registrar cliente</button>
-                </div>
+    <main class="main-content">
+        <section class="page-hero">
+            <div>
+                <div class="hero-badge">Programa de Fidelidad</div>
+                <h1 class="page-title">Clientes Fieles</h1>
+                <p class="page-subtitle">Gestiona tus clientes, marca sellos en cada visita y canjea premios al completar la tarjeta.</p>
             </div>
+            <div class="header-actions">
+                <a href="ajustes.html#card-fidelidad" class="btn btn-hero-outline" id="btnEditarDiseno">🎨 Editar diseño</a>
+                <button type="button" class="btn btn-gold" onclick="abrirModalNuevoCliente()">＋ Registrar cliente</button>
+            </div>
+        </section>
 
-            <div class="kpi-grid">
-                <div class="kpi-card">
-                    <div class="kpi-label">Total Clientes</div>
-                    <div class="kpi-value" id="kpiTotal">0</div>
-                </div>
-                <div class="kpi-card">
-                    <div class="kpi-label">Listos para Premio</div>
-                    <div class="kpi-value" id="kpiPremio" style="color:#b7791f;">0</div>
-                </div>
-                <div class="kpi-card">
-                    <div class="kpi-label">Cumpleaños este mes</div>
-                    <div class="kpi-value" id="kpiCumple" style="color:#2b6cb0;">0</div>
-                </div>
-                <div class="kpi-card">
-                    <div class="kpi-label">Sellos históricos</div>
-                    <div class="kpi-value" id="kpiSellos">0</div>
-                </div>
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Clientes</div>
+                <div class="kpi-value" id="kpiTotal">0</div>
             </div>
+            <div class="kpi-card gold">
+                <div class="kpi-label">Listos para Premio</div>
+                <div class="kpi-value" id="kpiPremio">0</div>
+            </div>
+            <div class="kpi-card blue">
+                <div class="kpi-label">Cumpleaños este mes</div>
+                <div class="kpi-value" id="kpiCumple">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Sellos históricos</div>
+                <div class="kpi-value" id="kpiSellos">0</div>
+            </div>
+        </section>
 
-            <div class="toolbar">
-                <input type="text" id="buscarCliente" class="search-input" placeholder="Buscar por nombre, teléfono o código (ej: CF-XXXXXX)..." oninput="filtrarLocal()">
-                <button type="button" class="btn btn-outline" onclick="cargarClientes()">🔄 Actualizar</button>
-            </div>
+        <div class="toolbar">
+            <input type="text" id="buscarCliente" class="search-input" placeholder="Buscar por nombre, teléfono o código (ej: CF-XXXXXX)..." oninput="filtrarLocal()">
+            <button type="button" class="btn btn-outline" onclick="cargarClientes()">🔄 Actualizar</button>
+        </div>
 
-            <div class="clients-grid" id="clientesGrid">
-                <div class="empty-state">Cargando clientes fieles...</div>
-            </div>
-        </main>
-    </div>
+        <section class="clients-grid" id="clientesGrid">
+            <div class="empty-state">Cargando clientes fieles...</div>
+        </section>
+    </main>
 
     <script src="scripts/fidelidad-card.js"></script>
     <script>
@@ -368,9 +665,24 @@
         }
 
         function logout() {
-            localStorage.removeItem('token');
-            localStorage.removeItem('usuario');
-            window.location.href = 'index.html';
+            Swal.fire({
+                title: '¿Cerrar sesión?',
+                text: 'Se cerrará tu sesión actual en CAJOMA.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Cerrar sesión',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#C0392B',
+                cancelButtonColor: '#6B614F'
+            }).then((r) => {
+                if (r.isConfirmed) {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('usuario');
+                    sessionStorage.removeItem('token');
+                    sessionStorage.removeItem('usuario');
+                    window.location.href = 'index.html';
+                }
+            });
         }
 
         function formatFechaCorta(dateStr) {
@@ -386,6 +698,11 @@
             if (parts.length !== 3) return ymd;
             const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
             return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
+        }
+
+        function getInitials(nombre) {
+            const parts = String(nombre || 'C').trim().split(/\s+/).filter(Boolean);
+            return parts.slice(0, 2).map(p => p.charAt(0).toUpperCase()).join('') || 'C';
         }
 
         async function initPage() {
@@ -477,29 +794,43 @@
         function renderClientes(lista) {
             const grid = document.getElementById('clientesGrid');
             if (!lista.length) {
-                grid.innerHTML = '<div class="empty-state">No hay clientes fieles registrados todavía.<br>Cuando un cliente pulse "Tarjeta de fidelidad" en el menú QR aparecerá aquí automáticamente.</div>';
+                grid.innerHTML = '<div class="empty-state"><strong>Aún no hay clientes fieles registrados.</strong><br>Cuando un cliente pulse "Tarjeta de fidelidad" en el menú QR aparecerá aquí automáticamente.</div>';
                 return;
             }
             const isAdmin = currentUser && currentUser.rol === 'admin';
             grid.innerHTML = lista.map(c => {
                 const pct = Math.min(100, Math.round((c.sellosActuales / (c.totalSellos || 1)) * 100));
                 const bdayTag = c.esCumpleHoy
-                    ? '<span class="bday-badge hoy">🎂 ¡Cumple hoy!</span>'
-                    : (c.esCumpleMes ? '<span class="bday-badge">Cumple este mes</span>' : '');
+                    ? '<span class="bday-badge hoy">¡Cumple hoy!</span>'
+                    : (c.esCumpleMes ? '<span class="bday-badge">Este mes</span>' : '');
                 return `
                     <article class="client-card ${c.listoParaPremio ? 'listo' : ''}">
                         <div class="client-top">
-                            <div>
-                                <div class="client-name">${escapeHtml(c.nombre)}</div>
-                                <div style="font-size:0.8rem;color:#667085;margin-top:2px;">${c.telefono ? '📱 ' + escapeHtml(c.telefono) : 'Sin teléfono'}</div>
+                            <div class="client-identity">
+                                <div class="client-avatar">${escapeHtml(getInitials(c.nombre))}</div>
+                                <div style="min-width:0;">
+                                    <div class="client-name">${escapeHtml(c.nombre)}</div>
+                                    <div class="client-phone">${c.telefono ? escapeHtml(c.telefono) : 'Sin teléfono registrado'}</div>
+                                </div>
                             </div>
                             <span class="client-code">${escapeHtml(c.codigoUnico)}</span>
                         </div>
+
                         <div class="client-meta">
-                            <div>📅 Cliente fiel desde: <strong>${formatFechaCorta(c.fechaFiel || c.createdAt)}</strong></div>
-                            <div>🎂 Cumpleaños: <strong>${escapeHtml(formatCumple(c.fechaNacimiento))}</strong>${bdayTag}</div>
-                            <div>🎁 Premios canjeados: <strong>${Number(c.premiosCanjeados || 0)}</strong></div>
+                            <div class="meta-row">
+                                <span>Cliente fiel desde</span>
+                                <strong>${formatFechaCorta(c.fechaFiel || c.createdAt)}</strong>
+                            </div>
+                            <div class="meta-row">
+                                <span>Cumpleaños</span>
+                                <span><strong>${escapeHtml(formatCumple(c.fechaNacimiento))}</strong>${bdayTag}</span>
+                            </div>
+                            <div class="meta-row">
+                                <span>Premios canjeados</span>
+                                <strong>${Number(c.premiosCanjeados || 0)}</strong>
+                            </div>
                         </div>
+
                         <div class="stamps-box">
                             <div class="stamps-stats">
                                 <div>
@@ -508,10 +839,10 @@
                                 </div>
                                 <div>
                                     <div class="stat-num">${c.totalSellos}</div>
-                                    <div class="stat-lbl">Total tarjeta</div>
+                                    <div class="stat-lbl">Total</div>
                                 </div>
                                 <div>
-                                    <div class="stat-num" style="color:${c.listoParaPremio ? '#b7791f' : '#183A37'};">${c.listoParaPremio ? '¡LISTO!' : c.sellosFaltantes}</div>
+                                    <div class="stat-num" style="color:${c.listoParaPremio ? '#9A7612' : '#183A37'};">${c.listoParaPremio ? '¡LISTO!' : c.sellosFaltantes}</div>
                                     <div class="stat-lbl">${c.listoParaPremio ? 'Premio' : 'Faltan'}</div>
                                 </div>
                             </div>
@@ -519,13 +850,14 @@
                                 <div class="progress-fill" style="width:${pct}%;"></div>
                             </div>
                         </div>
+
                         <div class="client-actions">
                             ${c.listoParaPremio
-                                ? `<button type="button" class="btn btn-gold btn-sm" onclick="canjearPremio('${c._id}', '${escapeHtml(c.nombre).replace(/'/g, "\\'")}')">🎁 Canjear premio</button>`
-                                : `<button type="button" class="btn btn-primary btn-sm" onclick="modificarSello('${c._id}', 1)">＋ Marcar sello</button>`}
-                            ${c.sellosActuales > 0 ? `<button type="button" class="btn btn-outline btn-sm" onclick="modificarSello('${c._id}', -1)">−1</button>` : ''}
-                            <button type="button" class="btn btn-outline btn-sm" onclick="verTarjetaCliente('${c._id}')">💳 Ver tarjeta</button>
-                            ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm" onclick="eliminarCliente('${c._id}', '${escapeHtml(c.nombre).replace(/'/g, "\\'")}')">🗑️</button>` : ''}
+                                ? `<button type="button" class="btn btn-gold btn-sm btn-main-action" onclick="canjearPremio('${c._id}', '${escapeHtml(c.nombre).replace(/'/g, "\\'")}')">🎁 Canjear premio</button>`
+                                : `<button type="button" class="btn btn-primary btn-sm btn-main-action" onclick="modificarSello('${c._id}', 1)">＋ Marcar sello</button>`}
+                            ${c.sellosActuales > 0 ? `<button type="button" class="btn btn-outline btn-sm" onclick="modificarSello('${c._id}', -1)" title="Restar 1 sello">−1</button>` : ''}
+                            <button type="button" class="btn btn-outline btn-sm" onclick="verTarjetaCliente('${c._id}')">Ver tarjeta</button>
+                            ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm" onclick="eliminarCliente('${c._id}', '${escapeHtml(c.nombre).replace(/'/g, "\\'")}')" title="Eliminar cliente">Eliminar</button>` : ''}
                         </div>
                     </article>
                 `;
@@ -583,7 +915,7 @@
             Swal.fire({
                 title: `Tarjeta de ${c.nombre}`,
                 html: `<div id="modalPreviewCard" style="margin:6px 0 12px;"></div>
-                       <a href="${cardUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;font-weight:700;color:#183A37;">Abrir enlace de billetera →</a>`,
+                       <a href="${cardUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;font-weight:700;color:#183A37;text-decoration:none;border-bottom:1.5px solid #C9A227;padding-bottom:2px;">Abrir enlace de billetera →</a>`,
                 confirmButtonText: 'Cerrar',
                 confirmButtonColor: '#183A37',
                 width: 470,
@@ -604,30 +936,43 @@
 
         async function abrirModalNuevoCliente() {
             const res = await Swal.fire({
-                title: 'Registrar cliente fiel',
+                title: '',
                 html: `
-                    <div style="text-align:left;display:flex;flex-direction:column;gap:10px;">
-                        <div>
-                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;">Nombre *</label>
-                            <input id="ncNombre" class="swal2-input" style="margin:4px 0 0;width:100%;" placeholder="Nombre completo">
+                    <div style="text-align:left;font-family:inherit;">
+                        <div style="padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#183A37 0%,#0F2523 100%);color:#F5EFE1;border:1px solid rgba(201,162,39,0.45);margin-bottom:16px;">
+                            <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.9px;text-transform:uppercase;color:#C9A227;">Nuevo Cliente Fiel</div>
+                            <div style="font-size:1.05rem;font-weight:800;margin-top:2px;">Registrar tarjeta manualmente</div>
                         </div>
-                        <div>
-                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;">Teléfono / WhatsApp (opcional)</label>
-                            <input id="ncTel" class="swal2-input" style="margin:4px 0 0;width:100%;" placeholder="Ej: 3001234567">
-                        </div>
-                        <div>
-                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;">Fecha de nacimiento (opcional)</label>
-                            <input id="ncNac" type="date" class="swal2-input" style="margin:4px 0 0;width:100%;">
-                        </div>
-                        <div>
-                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;">Sellos iniciales</label>
-                            <input id="ncSellos" type="number" min="0" max="20" value="0" class="swal2-input" style="margin:4px 0 0;width:100%;">
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            <div>
+                                <label style="display:block;font-size:0.76rem;font-weight:800;color:#183A37;text-transform:uppercase;margin-bottom:5px;">Nombre *</label>
+                                <input id="ncNombre" type="text" placeholder="Nombre completo" style="width:100%;padding:11px 13px;border-radius:11px;border:1.5px solid #D7CFC2;background:#FAF7F1;font-size:0.92rem;font-family:inherit;">
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:0.76rem;font-weight:800;color:#183A37;text-transform:uppercase;margin-bottom:5px;">Teléfono / WhatsApp <span style="font-weight:600;color:#6B614F;text-transform:none;">(opcional)</span></label>
+                                <input id="ncTel" type="tel" placeholder="Ej: 3001234567" style="width:100%;padding:11px 13px;border-radius:11px;border:1.5px solid #D7CFC2;background:#FAF7F1;font-size:0.92rem;font-family:inherit;">
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                                <div>
+                                    <label style="display:block;font-size:0.76rem;font-weight:800;color:#183A37;text-transform:uppercase;margin-bottom:5px;">Nacimiento <span style="font-weight:600;color:#6B614F;text-transform:none;">(opc.)</span></label>
+                                    <input id="ncNac" type="date" style="width:100%;padding:11px 10px;border-radius:11px;border:1.5px solid #D7CFC2;background:#FAF7F1;font-size:0.88rem;font-family:inherit;">
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:0.76rem;font-weight:800;color:#183A37;text-transform:uppercase;margin-bottom:5px;">Sellos iniciales</label>
+                                    <input id="ncSellos" type="number" min="0" max="20" value="0" style="width:100%;padding:11px 12px;border-radius:11px;border:1.5px solid #D7CFC2;background:#FAF7F1;font-size:0.92rem;font-family:inherit;">
+                                </div>
+                            </div>
                         </div>
                     </div>`,
                 showCancelButton: true,
-                confirmButtonText: 'Registrar',
+                confirmButtonText: 'Registrar cliente',
                 cancelButtonText: 'Cancelar',
                 confirmButtonColor: '#183A37',
+                cancelButtonColor: '#E2DACB',
+                didOpen: () => {
+                    const cancelBtn = Swal.getCancelButton();
+                    if (cancelBtn) cancelBtn.style.color = '#2B2118';
+                },
                 preConfirm: async () => {
                     const nombre = (document.getElementById('ncNombre').value || '').trim();
                     if (nombre.length < 2) {

@@ -18,6 +18,7 @@ const solicitudesRoutes = require('./routes/solicitudes'); // ✅ Solicitudes de
 const facturacionRoutes = require('./routes/facturacion'); // ✅ Facturación Electrónica
 const iaRoutes = require('./routes/ia'); // ✅ Importación de carta con IA
 const fidelidadRoutes = require('./routes/fidelidad'); // ✅ Tarjeta de fidelidad y clientes fieles
+const reservasRoutes = require('./routes/reservas'); // ✅ Reservas en línea
 const { protect } = require('./middleware/auth');
 const { middlewareRutasDemo } = require('./middleware/demoLimit');
 
@@ -97,6 +98,7 @@ app.use('/api/mandao', protect, mandaoRoutes); // ✅ Integración Mandao
 app.use('/api/push', pushRoutes); // ✅ Notificaciones push (público)
 app.use('/api/solicitudes', solicitudesRoutes); // ✅ Solicitudes de mesa (público/personal)
 app.use('/api/fidelidad', fidelidadRoutes); // ✅ Tarjeta de fidelidad (público + admin/cajero)
+app.use('/api/reservas', reservasRoutes); // ✅ Reservas en línea (público + admin/cajero)
 
 // ✅ Endpoint para detectar capacidad del dispositivo (público, sin auth)
 app.get('/api/device-capability', (req, res) => {

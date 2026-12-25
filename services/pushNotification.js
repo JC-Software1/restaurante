@@ -497,11 +497,57 @@ function getServiceAccountCredentials() {
     return null;
 }
 
+async function notificarNuevaReservaStaff(reserva) {
+    if (!reserva || !reserva.restaurante) return { success: false, sent: 0 };
+
+    const User = require('../models/User');
+    const PushToken = require('../models/PushToken');
+    const restauranteLimpio = String(reserva.restaurante).trim();
+
+    const filter = {
+        nombreRestaurante: new RegExp(`^${escapeRegex(restauranteLimpio)}$`, 'i'),
+        rol: { $in: ['admin', 'cajero'] },
+        activo: true
+    };
+    if (reserva.sede) filter.sede = reserva.sede;
+
+    const usuarios = await User.find(filter).select('_id');
+    if (usuarios.length === 0) return { success: true, sent: 0, total: 0 };
+
+    const tokens = await PushToken.find({
+        userId: { $in: usuarios.map(u => u._id) },
+        active: true
+    });
+    if (!tokens || tokens.length === 0) return { success: true, sent: 0, total: 0 };
+
+    const titulo = `Nueva reserva · ${reserva.personas} persona(s)`;
+    const cuerpo = `${reserva.nombre} · ${reserva.fecha} a las ${reserva.hora}${reserva.zona ? ` · ${reserva.zona}` : ''}`;
+
+    let sent = 0;
+    for (const tokenDoc of tokens) {
+        const result = await sendPushNotification(tokenDoc.token, titulo, cuerpo, {
+            emoji: '📅',
+            estado: 'nueva_reserva',
+            reservaId: reserva._id ? String(reserva._id) : '',
+            codigo: reserva.codigo || '',
+            restaurante: restauranteLimpio,
+            click_action: '/reservas.html'
+        });
+        if (result.success) sent++;
+        tokenDoc.lastUsed = new Date();
+        await tokenDoc.save();
+    }
+
+    console.log(`✅ Push nueva reserva enviados: ${sent}/${tokens.length} (${reserva.codigo})`);
+    return { success: true, sent, total: tokens.length };
+}
+
 module.exports = {
     initializeFirebase,
     sendPushNotification,
     notifyOrderStatusChange,
     notificarSolicitudMesa,
     notificarNuevoPedidoStaff,
+    notificarNuevaReservaStaff,
     getServiceAccountCredentials
 };

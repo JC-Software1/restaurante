@@ -663,6 +663,15 @@
                         <p class="option-description">Conoce los beneficios y acumula puntos en tus visitas</p>
                         <span class="option-arrow">Ver tarjeta →</span>
                     </div>
+
+                    <div class="option-card" data-accion="reservar-mesa" onclick="irAReservas()">
+                        <div class="option-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 15l2 2 4-4"/></svg>
+                        </div>
+                        <h3 class="option-title">Reservar mesa</h3>
+                        <p class="option-description">Aparta tu mesa con fecha, hora y número de personas</p>
+                        <span class="option-arrow">Reservar →</span>
+                    </div>
                 </div>
             `;
         }
@@ -939,30 +948,88 @@
             }
 
             const nombreRest = escapeHtmlCliente(configPublico.nombreRestaurante || restaurante || 'este restaurante');
+            const premioTexto = escapeHtmlCliente(cfg.premioTexto || 'Premios especiales por tus visitas');
+            const totalSellos = Number(cfg.totalSellos || 10);
+            const logoHtml = configPublico.logoUrl
+                ? `<img src="${escapeHtmlCliente(configPublico.logoUrl)}" alt="${nombreRest}" style="width:54px;height:54px;border-radius:14px;object-fit:cover;border:2px solid #C9A227;box-shadow:0 6px 16px rgba(24,58,55,0.2);flex-shrink:0;">`
+                : `<div style="width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#183A37,#0F2523);border:2px solid #C9A227;color:#C9A227;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;">⭐</div>`;
+
             const result = await Swal.fire({
-                title: 'Tu Tarjeta de Fidelidad',
+                title: '',
                 html: `
-                    <p style="font-size:0.9rem;color:#4a5568;margin-bottom:14px;">
-                        Únete a <strong>${nombreRest}</strong> y acumula sellos para ganar: <strong>${escapeHtmlCliente(cfg.premioTexto || 'Premios especiales')}</strong>.
-                    </p>
-                    <div style="text-align:left;display:flex;flex-direction:column;gap:10px;">
-                        <div>
-                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;display:block;margin-bottom:4px;">Tu nombre *</label>
-                            <input id="fidClienteNombre" class="swal2-input" style="margin:0;width:100%;font-size:0.95rem;" placeholder="Ej: Juan Pérez" maxlength="80">
+                    <div style="text-align:left;font-family:inherit;">
+                        <div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:linear-gradient(135deg,#183A37 0%,#0F2523 100%);color:#F5EFE1;border:1px solid rgba(201,162,39,0.45);margin-bottom:16px;">
+                            ${logoHtml}
+                            <div style="min-width:0;">
+                                <div style="font-size:0.7rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#C9A227;">Tarjeta de Fidelidad</div>
+                                <div style="font-size:1.05rem;font-weight:800;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${nombreRest}</div>
+                                <div style="font-size:0.78rem;opacity:0.86;margin-top:3px;">${totalSellos} sellos · ${premioTexto}</div>
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;display:block;margin-bottom:4px;">Teléfono / WhatsApp (opcional, evita duplicados)</label>
-                            <input id="fidClienteTelefono" type="tel" class="swal2-input" style="margin:0;width:100%;font-size:0.95rem;" placeholder="Ej: 3001234567" maxlength="20">
-                        </div>
-                        <div>
-                            <label style="font-size:0.8rem;font-weight:700;color:#183A37;display:block;margin-bottom:4px;">Fecha de nacimiento (opcional)</label>
-                            <input id="fidClienteNacimiento" type="date" class="swal2-input" style="margin:0;width:100%;font-size:0.95rem;">
+
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            <div>
+                                <label for="fidClienteNombre" style="display:block;font-size:0.78rem;font-weight:800;color:#183A37;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px;">
+                                    Tu nombre <span style="color:#C0392B;">*</span>
+                                </label>
+                                <input id="fidClienteNombre" type="text" placeholder="Ej: Juan Pérez" maxlength="80"
+                                    style="width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid #D7CFC2;background:#FAF7F1;color:#1F2421;font-size:0.95rem;font-family:inherit;outline:none;transition:border-color 0.2s,box-shadow 0.2s;"
+                                    onfocus="this.style.borderColor='#183A37';this.style.boxShadow='0 0 0 3px rgba(24,58,55,0.12)';"
+                                    onblur="this.style.borderColor='#D7CFC2';this.style.boxShadow='none';">
+                            </div>
+
+                            <div>
+                                <label for="fidClienteTelefono" style="display:block;font-size:0.78rem;font-weight:800;color:#183A37;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px;">
+                                    Teléfono / WhatsApp <span style="font-weight:600;color:#718096;text-transform:none;">(opcional)</span>
+                                </label>
+                                <input id="fidClienteTelefono" type="tel" placeholder="Ej: 3001234567" maxlength="20"
+                                    style="width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid #D7CFC2;background:#FAF7F1;color:#1F2421;font-size:0.95rem;font-family:inherit;outline:none;transition:border-color 0.2s,box-shadow 0.2s;"
+                                    onfocus="this.style.borderColor='#183A37';this.style.boxShadow='0 0 0 3px rgba(24,58,55,0.12)';"
+                                    onblur="this.style.borderColor='#D7CFC2';this.style.boxShadow='none';">
+                                <div style="font-size:0.73rem;color:#718096;margin-top:4px;">Ayuda a recuperar tus sellos si cambias de celular.</div>
+                            </div>
+
+                            <div>
+                                <label for="fidClienteNacimiento" style="display:block;font-size:0.78rem;font-weight:800;color:#183A37;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px;">
+                                    Fecha de nacimiento <span style="font-weight:600;color:#718096;text-transform:none;">(opcional)</span>
+                                </label>
+                                <input id="fidClienteNacimiento" type="date"
+                                    style="width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid #D7CFC2;background:#FAF7F1;color:#1F2421;font-size:0.95rem;font-family:inherit;outline:none;transition:border-color 0.2s,box-shadow 0.2s;"
+                                    onfocus="this.style.borderColor='#183A37';this.style.boxShadow='0 0 0 3px rgba(24,58,55,0.12)';"
+                                    onblur="this.style.borderColor='#D7CFC2';this.style.boxShadow='none';">
+                            </div>
                         </div>
                     </div>`,
+                background: '#FFFFFF',
+                padding: '1.35rem',
+                width: 410,
                 showCancelButton: true,
                 confirmButtonText: 'Crear y guardar mi tarjeta',
                 cancelButtonText: 'Cancelar',
                 confirmButtonColor: '#183A37',
+                cancelButtonColor: '#E2DACB',
+                buttonsStyling: true,
+                didOpen: () => {
+                    const cancelBtn = Swal.getCancelButton();
+                    if (cancelBtn) cancelBtn.style.color = '#2B2118';
+                    const confirmBtn = Swal.getConfirmButton();
+                    if (confirmBtn) {
+                        confirmBtn.style.borderRadius = '12px';
+                        confirmBtn.style.fontWeight = '700';
+                        confirmBtn.style.padding = '11px 18px';
+                    }
+                    if (cancelBtn) {
+                        cancelBtn.style.borderRadius = '12px';
+                        cancelBtn.style.fontWeight = '700';
+                        cancelBtn.style.padding = '11px 18px';
+                    }
+                    const popup = Swal.getPopup();
+                    if (popup) {
+                        popup.style.borderRadius = '22px';
+                        popup.style.border = '1px solid #E2DACB';
+                        popup.style.boxShadow = '0 24px 60px rgba(24,58,55,0.22)';
+                    }
+                },
                 showLoaderOnConfirm: true,
                 preConfirm: async () => {
                     const nombre = (document.getElementById('fidClienteNombre')?.value || '').trim();
@@ -1101,6 +1168,17 @@
             }
 
             window.location.href = `seguimiento.html?${params.toString()}`;
+        }
+
+        function irAReservas() {
+            const cfg = configPublico.reservasConfig || {};
+            if (cfg.activa === false) {
+                mostrarToast('Este restaurante tiene pausadas las reservas en línea por ahora.');
+                return;
+            }
+            const p = new URLSearchParams({ restaurante });
+            if (sede) p.append('sede', sede);
+            window.location.href = `reservas-cliente.html?${p.toString()}`;
         }
 
         function irAMenu() {

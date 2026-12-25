@@ -201,6 +201,39 @@ const userSchema = new mongoose.Schema({
       default: 'medio'
     },
     mostrarProgresoBarra: { type: Boolean, default: true }
+  },
+
+  reservasConfig: {
+    activa: { type: Boolean, default: true },
+    titulo: { type: String, default: 'Reserva tu mesa', trim: true, maxlength: 80 },
+    mensajeBienvenida: {
+      type: String,
+      default: 'Elige la fecha, la hora y el número de personas. Te esperamos con gusto.',
+      trim: true,
+      maxlength: 260
+    },
+    politicaTexto: {
+      type: String,
+      default: 'Guardamos tu mesa por 15 minutos después de la hora reservada. Si necesitas cancelar o cambiar la hora, avísanos con anticipación.',
+      trim: true,
+      maxlength: 300
+    },
+    diasAbiertos: {
+      type: [Number],
+      default: [0, 1, 2, 3, 4, 5, 6]
+    },
+    horarios: {
+      type: [String],
+      default: ['12:00', '12:30', '13:00', '13:30', '14:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00']
+    },
+    maxPersonasPorReserva: { type: Number, default: 12, min: 1, max: 50 },
+    maxReservasPorHorario: { type: Number, default: 5, min: 1, max: 50 },
+    anticipacionMinimaHoras: { type: Number, default: 1, min: 0, max: 72 },
+    maxDiasAdelante: { type: Number, default: 30, min: 1, max: 180 },
+    zonas: {
+      type: [String],
+      default: ['Salón principal', 'Terraza']
+    }
   }
 }, {
   timestamps: true,

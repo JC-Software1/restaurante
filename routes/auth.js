@@ -1680,6 +1680,7 @@ router.get('/publico', async (req, res) => {
 
         const cfg = user.configuracionCliente || {};
         const { normalizarFidelidadConfig } = require('./fidelidad');
+        const { normalizarReservasConfig } = require('./reservas');
         res.json({
             success: true,
             data: {
@@ -1691,7 +1692,8 @@ router.get('/publico', async (req, res) => {
                 tiktok: normalizarEnlacePublico(cfg.tiktok),
                 whatsappPublico: String(cfg.whatsappPublico || '').replace(/\D/g, ''),
                 googleResenas: normalizarEnlacePublico(cfg.googleResenas),
-                fidelidadConfig: normalizarFidelidadConfig(user.fidelidadConfig)
+                fidelidadConfig: normalizarFidelidadConfig(user.fidelidadConfig),
+                reservasConfig: normalizarReservasConfig(user.reservasConfig)
             }
         });
     } catch (error) {
