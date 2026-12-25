@@ -6,8 +6,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Menú del Cliente</title>
 
-    <meta name="theme-color" content="#183A37">
-    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#171512">
+    <link rel="manifest" id="dynamicManifest">
+    <script>
+        (function () {
+            var p = new URLSearchParams(window.location.search);
+            var r = p.get('restaurante') || '';
+            var s = p.get('sede') || '';
+            var m = p.get('mesa') || '';
+            var q = new URLSearchParams();
+            if (r) q.append('restaurante', r);
+            if (s) q.append('sede', s);
+            if (m) q.append('mesa', m);
+            var link = document.getElementById('dynamicManifest');
+            if (link && r) {
+                link.setAttribute('href', 'https://restaurante-1-1bo2.onrender.com/api/auth/manifest?' + q.toString());
+            }
+            if (r) {
+                document.title = r;
+                ['apple-mobile-web-app-title', 'application-name'].forEach(function (n) {
+                    var el = document.createElement('meta');
+                    el.setAttribute('name', n);
+                    el.setAttribute('content', r);
+                    document.head.appendChild(el);
+                });
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
