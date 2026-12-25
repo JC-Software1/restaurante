@@ -1204,6 +1204,29 @@
                             </div>
                         </div>
 
+                        <div style="background:#FAF7F1;border:1.5px solid rgba(201,162,39,0.5);border-radius:14px;padding:12px;margin-bottom:14px;">
+                            <label for="fidCodigoExistente" style="display:block;font-size:0.78rem;font-weight:800;color:#1F1C17;margin-bottom:6px;">
+                                ¿Ya tienes tarjeta de fidelidad?
+                            </label>
+                            <div style="display:flex;gap:8px;align-items:center;">
+                                <input id="fidCodigoExistente" type="text" placeholder="Ej: CF-2FPG7Z" maxlength="16" autocomplete="off"
+                                    style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1.5px solid #D7CFC2;background:#FFFFFF;color:#1F1C17;font-size:0.9rem;font-weight:700;font-family:monospace;text-transform:uppercase;outline:none;"
+                                    onfocus="this.style.borderColor='#C9A227';"
+                                    onblur="this.style.borderColor='#D7CFC2';">
+                                <button type="button" id="btnCargarTarjetaExistente"
+                                    style="padding:10px 13px;border-radius:10px;border:none;background:linear-gradient(135deg,#C9A227 0%,#A9881D 100%);color:#1D1914;font-size:0.8rem;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap;">
+                                    Cargar
+                                </button>
+                            </div>
+                            <div id="fidCodigoError" style="display:none;color:#C0392B;font-size:0.74rem;font-weight:700;margin-top:6px;"></div>
+                        </div>
+
+                        <div style="display:flex;align-items:center;gap:8px;margin:0 0 12px;color:#8A806E;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;">
+                            <span style="flex:1;height:1px;background:#E2DACB;"></span>
+                            <span>O crea una nueva</span>
+                            <span style="flex:1;height:1px;background:#E2DACB;"></span>
+                        </div>
+
                         <div style="display:flex;flex-direction:column;gap:12px;">
                             <div>
                                 <label for="fidClienteNombre" style="display:block;font-size:0.78rem;font-weight:800;color:#183A37;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px;">
@@ -1266,9 +1289,68 @@
                         popup.style.border = '1px solid #E2DACB';
                         popup.style.boxShadow = '0 24px 60px rgba(24,58,55,0.22)';
                     }
+
+                    const inputCod = document.getElementById('fidCodigoExistente');
+                    const btnCargar = document.getElementById('btnCargarTarjetaExistente');
+                    const errCod = document.getElementById('fidCodigoError');
+
+                    const cargarPorCodigo = async () => {
+                        const codigo = (inputCod?.value || '').trim().toUpperCase();
+                        if (errCod) { errCod.style.display = 'none'; errCod.textContent = ''; }
+                        if (!codigo || codigo.length < 4) {
+                            if (errCod) {
+                                errCod.textContent = 'Ingresa tu código (ej: CF-2FPG7Z)';
+                                errCod.style.display = 'block';
+                            }
+                            return;
+                        }
+                        if (btnCargar) { btnCargar.disabled = true; btnCargar.textContent = '...'; }
+                        try {
+                            const res = await fetch(`${API_URL}/fidelidad/publico/tarjeta/${encodeURIComponent(codigo)}`);
+                            const data = await res.json();
+                            if (!res.ok || !data.success || !data.data?.cliente?.codigoUnico) {
+                                throw new Error(data.message || 'No encontramos una tarjeta con ese código');
+                            }
+                            const codigoReal = data.data.cliente.codigoUnico;
+                            guardarCodigoFidelidad(codigoReal);
+                            Swal.close();
+                            window.location.href = `tarjeta-fidelidad.html?codigo=${encodeURIComponent(codigoReal)}`;
+                        } catch (e) {
+                            if (errCod) {
+                                errCod.textContent = e.message || 'No se pudo cargar tu tarjeta';
+                                errCod.style.display = 'block';
+                            }
+                            if (btnCargar) { btnCargar.disabled = false; btnCargar.textContent = 'Cargar'; }
+                        }
+                    };
+
+                    if (btnCargar) btnCargar.addEventListener('click', cargarPorCodigo);
+                    if (inputCod) {
+                        inputCod.addEventListener('keydown', (ev) => {
+                            if (ev.key === 'Enter') {
+                                ev.preventDefault();
+                                cargarPorCodigo();
+                            }
+                        });
+                    }
                 },
                 showLoaderOnConfirm: true,
                 preConfirm: async () => {
+                    const codigoExistente = (document.getElementById('fidCodigoExistente')?.value || '').trim().toUpperCase();
+                    if (codigoExistente) {
+                        try {
+                            const res = await fetch(`${API_URL}/fidelidad/publico/tarjeta/${encodeURIComponent(codigoExistente)}`);
+                            const data = await res.json();
+                            if (!res.ok || !data.success || !data.data?.cliente?.codigoUnico) {
+                                throw new Error(data.message || 'No encontramos una tarjeta con ese código');
+                            }
+                            return data.data;
+                        } catch (err) {
+                            Swal.showValidationMessage(err.message || 'Código inválido');
+                            return false;
+                        }
+                    }
+
                     const nombre = (document.getElementById('fidClienteNombre')?.value || '').trim();
                     const telefono = (document.getElementById('fidClienteTelefono')?.value || '').trim();
                     const fechaNacimiento = (document.getElementById('fidClienteNacimiento')?.value || '').trim();

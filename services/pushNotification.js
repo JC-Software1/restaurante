@@ -413,29 +413,42 @@ async function notificarNuevoPedidoStaff(order, excludeUserId = null) {
     const User = require('../models/User');
     const PushToken = require('../models/PushToken');
 
-    const owner = await User.findById(order.userId).select('nombreRestaurante sede');
+    const owner = await User.findById(order.userId).select('nombreRestaurante sede rol');
     if (!owner || !owner.nombreRestaurante) return { success: false, sent: 0 };
 
+    const restRegex = new RegExp(`^${escapeRegex(String(owner.nombreRestaurante).trim())}$`, 'i');
     const userFilter = {
-        nombreRestaurante: owner.nombreRestaurante,
+        nombreRestaurante: restRegex,
         rol: { $in: ['admin', 'mesero', 'cajero', 'cocina'] },
         activo: true
     };
-    if (owner.sede) userFilter.sede = owner.sede;
+    if (owner.sede && String(owner.sede).trim()) {
+        const sedeRegex = new RegExp(`^${escapeRegex(String(owner.sede).trim())}$`, 'i');
+        userFilter.$or = [
+            { sede: sedeRegex },
+            { rol: 'admin', sede: { $in: ['', null] } }
+        ];
+    }
 
-    const staffUsers = await User.find(userFilter).select('_id');
+    const staffUsers = await User.find(userFilter).select('_id rol');
     const staffIds = staffUsers
         .map(u => u._id)
         .filter(id => !excludeUserId || id.toString() !== excludeUserId.toString());
 
-    if (staffIds.length === 0) return { success: true, sent: 0 };
+    if (staffIds.length === 0) {
+        console.log(`⚠️ Sin destinatarios staff para push de nuevo pedido (${owner.nombreRestaurante})`);
+        return { success: true, sent: 0, total: 0 };
+    }
 
     const tokens = await PushToken.find({
         userId: { $in: staffIds },
         active: true
     });
 
-    if (!tokens || tokens.length === 0) return { success: true, sent: 0 };
+    if (!tokens || tokens.length === 0) {
+        console.log(`⚠️ Sin tokens push activos para nuevo pedido (${owner.nombreRestaurante})`);
+        return { success: true, sent: 0, total: 0 };
+    }
 
     const esParaLlevar = order.tipoEntrega === 'domicilio';
     const itemsCount = Array.isArray(order.items)
@@ -462,6 +475,7 @@ async function notificarNuevoPedidoStaff(order, excludeUserId = null) {
         await tokenDoc.save();
     }
 
+    console.log(`✅ Push nuevo pedido enviados: ${sent}/${tokens.length} (${owner.nombreRestaurante} · ${order.mesa || ''})`);
     return { success: true, sent, total: tokens.length };
 }
 
@@ -509,16 +523,31 @@ async function notificarNuevaReservaStaff(reserva) {
         rol: { $in: ['admin', 'cajero'] },
         activo: true
     };
-    if (reserva.sede) filter.sede = reserva.sede;
+    if (reserva.sede && String(reserva.sede).trim()) {
+        const sedeRegex = new RegExp(`^${escapeRegex(String(reserva.sede).trim())}$`, 'i');
+        filter.$or = [
+            { sede: sedeRegex },
+            { rol: 'admin', sede: { $in: ['', null] } }
+        ];
+    }
 
     const usuarios = await User.find(filter).select('_id');
-    if (usuarios.length === 0) return { success: true, sent: 0, total: 0 };
+    const userIdsSet = new Set(usuarios.map(u => String(u._id)));
+    if (reserva.adminId) {
+        userIdsSet.add(String(reserva.adminId));
+    }
+
+    const userIds = Array.from(userIdsSet);
+    if (userIds.length === 0) return { success: true, sent: 0, total: 0 };
 
     const tokens = await PushToken.find({
-        userId: { $in: usuarios.map(u => u._id) },
+        userId: { $in: userIds },
         active: true
     });
-    if (!tokens || tokens.length === 0) return { success: true, sent: 0, total: 0 };
+    if (!tokens || tokens.length === 0) {
+        console.log(`⚠️ Sin tokens push activos para nueva reserva (${restauranteLimpio})`);
+        return { success: true, sent: 0, total: 0 };
+    }
 
     const titulo = `Nueva reserva · ${reserva.personas} persona(s)`;
     const cuerpo = `${reserva.nombre} · ${reserva.fecha} a las ${reserva.hora}${reserva.zona ? ` · ${reserva.zona}` : ''}`;
