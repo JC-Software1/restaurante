@@ -2,7 +2,7 @@
   const WA_NUMBER = '573016726199';
   const WA_TEXT = encodeURIComponent('Hola CAJOMA, necesito ayuda.');
   const WA_LINK = `https://wa.me/${WA_NUMBER}?text=${WA_TEXT}`;
-  const API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
+  const API_URL = 'https://restaurante-8cji.onrender.com/api';
 
   let demoLimitModalAbierto = false;
 

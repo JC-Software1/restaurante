@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    var API_URL = 'https://restaurante-1-1bo2.onrender.com/api';
+    var API_URL = 'https://restaurante-8cji.onrender.com/api';
     var STYLE_ID = 'jc-solicitudes-alert-styles';
     var MODAL_ID = 'jcSolicitudModalOverlay';
 
