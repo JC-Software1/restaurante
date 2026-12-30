@@ -26,12 +26,12 @@ function buildEmisorInfo(admin) {
     };
 }
 
-function buildOrderSnapshot(order) {
+function buildOrderSnapshot(order, metodoPagoOverride) {
     return {
         _id: order._id,
         mesa: order.mesa || '',
         total: Number(order.total || 0),
-        metodoPago: order.metodoPago || '',
+        metodoPago: metodoPagoOverride || order.metodoPago || '',
         createdAt: order.createdAt,
         clienteNombre: order.clienteNombre || '',
         clienteCcNit: order.clienteCcNit || '',
@@ -48,7 +48,7 @@ function buildOrderSnapshot(order) {
 // 1. Emitir factura (Electrónica o POS)
 router.post('/emitir', protect, async (req, res) => {
     try {
-        const { orderId, tipo, clienteNombre, clienteCcNit, clienteEmail } = req.body; // tipo: 'electronica' o 'pos'
+        const { orderId, tipo, clienteNombre, clienteCcNit, clienteEmail, metodoPago } = req.body; // tipo: 'electronica' o 'pos'
         
         const query = { _id: orderId };
         if (req.userIdsRestaurante && req.userIdsRestaurante.length > 0) {
@@ -96,11 +96,16 @@ router.post('/emitir', protect, async (req, res) => {
         if (clienteEmail) order.clienteEmail = clienteEmail.trim();
         await order.save();
 
+        const metodoPagoFactura = ['efectivo', 'transferencia', 'mixto'].includes(metodoPago)
+            ? metodoPago
+            : order.metodoPago;
+        const orderParaEmitir = Object.assign(order.toObject(), { metodoPago: metodoPagoFactura });
+
         let result;
         if (tipo === 'electronica') {
-            result = await emitirFactura(order, adminId);
+            result = await emitirFactura(orderParaEmitir, adminId);
         } else if (tipo === 'pos') {
-            result = await emitirPos(order, adminId);
+            result = await emitirPos(orderParaEmitir, adminId);
         } else {
             return res.status(400).json({ success: false, message: 'Tipo de documento no válido' });
         }
@@ -144,7 +149,7 @@ router.post('/emitir', protect, async (req, res) => {
                 clienteCcNit: order.clienteCcNit || null,
                 clienteEmail: order.clienteEmail || null,
                 emisor,
-                order: buildOrderSnapshot(order),
+                order: buildOrderSnapshot(order, metodoPagoFactura),
                 data: result.data
             });
         }

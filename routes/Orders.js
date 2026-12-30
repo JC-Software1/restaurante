@@ -1419,22 +1419,40 @@ router.patch('/:id/estado', protect, checkPermission('editarPedidos'), async (re
 // ✅ NUEVA RUTA: Registrar pago parcial/completo
 router.post('/:id/pago-parcial', protect, checkPermission('editarPedidos'), async (req, res) => {
   try {
-    const { metodo, monto, clienteNombre, clienteCcNit, clienteEmail } = req.body;
+    const { metodo, monto, pagos, clienteNombre, clienteCcNit, clienteEmail } = req.body;
     const validMethods = ['efectivo', 'transferencia'];
 
-    if (!metodo || !validMethods.includes(metodo)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Método de pago inválido. Debe ser "efectivo" o "transferencia"'
-      });
+    const pagosNormalizados = [];
+    if (Array.isArray(pagos) && pagos.length > 0) {
+      for (const p of pagos) {
+        const m = Number(p && p.monto);
+        if (!p || !validMethods.includes(p.metodo) || !Number.isFinite(m) || m <= 0) {
+          return res.status(400).json({
+            success: false,
+            message: 'Cada parte del pago mixto debe tener método "efectivo" o "transferencia" y un monto mayor a 0'
+          });
+        }
+        pagosNormalizados.push({ metodo: p.metodo, monto: m });
+      }
+    } else {
+      if (!metodo || !validMethods.includes(metodo)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Método de pago inválido. Debe ser "efectivo" o "transferencia"'
+        });
+      }
+
+      const m = Number(monto);
+      if (!m || m <= 0 || !Number.isFinite(m)) {
+        return res.status(400).json({
+          success: false,
+          message: 'El monto debe ser mayor a 0'
+        });
+      }
+      pagosNormalizados.push({ metodo, monto: m });
     }
 
-    if (!monto || monto <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'El monto debe ser mayor a 0'
-      });
-    }
+    const montoTotalPago = pagosNormalizados.reduce((sum, p) => sum + p.monto, 0);
 
     const order = await Order.findById(req.params.id);
 
@@ -1492,28 +1510,29 @@ router.post('/:id/pago-parcial', protect, checkPermission('editarPedidos'), asyn
     const combinedPagado = ordersToPay.reduce((sum, o) => sum + (o.totalPagado || 0), 0);
     const saldoRestanteCombinado = combinedTotal - combinedPagado;
 
-    console.log(`💰 Pago: monto=$${monto}, totalCombinado=$${combinedTotal}, yaPagado=$${combinedPagado}, saldo=$${saldoRestanteCombinado}`);
+    console.log(`💰 Pago: monto=$${montoTotalPago} (${pagosNormalizados.length} parte(s)), totalCombinado=$${combinedTotal}, yaPagado=$${combinedPagado}, saldo=$${saldoRestanteCombinado}`);
 
     // Validar el monto contra el total combinado
-    if (monto > saldoRestanteCombinado + 1) {
+    if (montoTotalPago > saldoRestanteCombinado + 1) {
       return res.status(400).json({
         success: false,
-        message: `El monto ($${monto.toLocaleString('es-CO')}) excede el saldo restante combinado ($${saldoRestanteCombinado.toLocaleString('es-CO')})`
+        message: `El monto ($${montoTotalPago.toLocaleString('es-CO')}) excede el saldo restante combinado ($${saldoRestanteCombinado.toLocaleString('es-CO')})`
       });
     }
 
-    // Distribuir el pago entre todas las sub-órdenes
-    let montoRestante = monto;
+    // Distribuir el/los pagos entre todas las sub-órdenes
+    let montoRestante = montoTotalPago;
     let todasCompletas = true;
     const ordenesPagadas = [];
+    const partesPendientes = pagosNormalizados.map(p => ({ metodo: p.metodo, monto: p.monto }));
 
     for (const currentOrder of ordersToPay) {
       const saldoOrden = currentOrder.total - (currentOrder.totalPagado || 0);
-      const montoParaEstaOrden = Math.min(montoRestante, saldoOrden);
+      let porAsignar = Math.min(montoRestante, saldoOrden);
 
-      console.log(`  ➡️ Procesando orden ${currentOrder._id}: total=$${currentOrder.total}, saldo=$${saldoOrden}, montoAsignar=$${montoParaEstaOrden}`);
+      console.log(`  ➡️ Procesando orden ${currentOrder._id}: total=$${currentOrder.total}, saldo=$${saldoOrden}, montoAsignar=$${porAsignar}`);
 
-      if (montoParaEstaOrden <= 0) {
+      if (porAsignar <= 0) {
         if (currentOrder.totalPagado >= currentOrder.total) {
           console.log(`  ⏭️ Orden ${currentOrder._id} ya está pagada completamente`);
         } else {
@@ -1523,16 +1542,33 @@ router.post('/:id/pago-parcial', protect, checkPermission('editarPedidos'), asyn
         continue;
       }
 
-      // Registrar el pago en esta sub-orden
+      // Registrar el/los pagos en esta sub-orden
       if (!currentOrder.pagos) currentOrder.pagos = [];
-      currentOrder.pagos.push({
-        metodo,
-        monto: montoParaEstaOrden,
-        fecha: new Date()
-      });
+      const pagosRegistradosEnOrden = [];
 
-      currentOrder.totalPagado = (currentOrder.totalPagado || 0) + montoParaEstaOrden;
-      montoRestante -= montoParaEstaOrden;
+      while (porAsignar > 0 && partesPendientes.length > 0) {
+        const parte = partesPendientes[0];
+        const tomar = Math.min(porAsignar, parte.monto);
+        if (tomar <= 0) {
+          partesPendientes.shift();
+          continue;
+        }
+
+        currentOrder.pagos.push({
+          metodo: parte.metodo,
+          monto: tomar,
+          fecha: new Date()
+        });
+        pagosRegistradosEnOrden.push(`${parte.metodo}:$${tomar}`);
+
+        currentOrder.totalPagado = (currentOrder.totalPagado || 0) + tomar;
+        porAsignar -= tomar;
+        montoRestante -= tomar;
+        parte.monto -= tomar;
+        if (parte.monto <= 0) partesPendientes.shift();
+      }
+
+      console.log(`  ✅ Pagos asignados en ${currentOrder._id}: ${pagosRegistradosEnOrden.join(', ')}`);
 
       const estaCompleta = currentOrder.totalPagado >= currentOrder.total;
 
@@ -1591,7 +1627,7 @@ router.post('/:id/pago-parcial', protect, checkPermission('editarPedidos'), asyn
     await order.populate('items.producto', 'nombre categoria precio');
 
     const totalPagadoFinal = ordersToPay.reduce((sum, o) => sum + (o.totalPagado || 0), 0);
-    console.log(`✅ Pago finalizado: $${monto} (${metodo}) en ${ordersToPay.length} órdenes. Total combinado: $${totalPagadoFinal}/${combinedTotal}`);
+    console.log(`✅ Pago finalizado: $${montoTotalPago} (${pagosNormalizados.map(p => p.metodo).join('+')}) en ${ordersToPay.length} órdenes. Total combinado: $${totalPagadoFinal}/${combinedTotal}`);
 
     res.json({
       success: true,

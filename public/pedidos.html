@@ -4192,7 +4192,6 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             // NO limpiar aquí - se limpiará después de actualizar
         }
 
-        // Debe estar ASÍ:
         async function confirmarMetodoPago(metodoPago) {
             console.log('✅ Método de pago confirmado:', metodoPago);
             console.log('📦 Order ID actual:', currentOrderIdForPayment);
@@ -4203,69 +4202,28 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 return;
             }
 
-            // Guardar el método de pago
             metodoPagoSeleccionado = metodoPago;
-
-            // Cerrar modal de método de pago
             document.getElementById('modalMetodoPago').style.display = 'none';
+            window._pagosMixtosParaPago = null;
 
-            // Obtener datos del pedido para mostrar el monto
+            if (metodoPago === 'transferencia') {
+                await pagarMontoCompleto();
+                return;
+            }
+
             const order = allLoadedOrders.find(o => o._id === currentOrderIdForPayment);
             const totalPedido = order ? order.total : 0;
             const totalPagado = order ? (order.totalPagado || 0) : 0;
             const saldoRestante = totalPedido - totalPagado;
 
-            // Configurar método de pago y mostrar/u ocultar campos parciales
-            const metodoSeleccionado = document.getElementById('pagoMetodoSeleccionado');
-            const campoParcial = document.getElementById('campoPagoParcial');
-            const divCantidadRecibida = document.getElementById('divCantidadRecibida');
-
-            // Mostrar el método seleccionado
-            if (metodoPago === 'efectivo') {
-                metodoSeleccionado.textContent = '💵 Efectivo';
-                // Mostrar total y campo de cantidad recibida para efectivo
-                divCantidadRecibida.style.display = 'block';
-                // Configurar el input de cantidad recibida
-                const inputCantidadRecibida = document.getElementById('inputCantidadRecibida');
-                inputCantidadRecibida.value = '';
-                // Calcular cambio en tiempo real
-                inputCantidadRecibida.oninput = function() {
-                    const montoPagado = parseFloat(this.value) || 0;
-                    const cambio = montoPagado - totalPedido;
-                    document.getElementById('montoCambio').textContent = cambio >= 0 ? `$${cambio.toLocaleString('es-CO')}` : `$0`;
-                    document.getElementById('textoCambio').textContent = cambio >= 0 ? 'Su cambio es:' : 'Falta por pagar:';
-                };
-            } else if (metodoPago === 'mixto') {
-                metodoSeleccionado.textContent = '💰 Mixto';
-                // Mostrar campo de pago parcial para mixto
-                divCantidadRecibida.style.display = 'block';
-                // Para mixto, el input Monto Pago ya está configurado, solo ocultamos el de cantidad recibida
-                // o lo dejamos vacío
-                document.getElementById('inputCantidadRecibida').value = '';
-                document.getElementById('montoCambio').textContent = '$0';
-                document.getElementById('textoCambio').textContent = '';
-            } else {
-                // transferencia u otros
-                metodoSeleccionado.textContent = '📱 Transferencia';
-                // Ocultar campos parciales
-                divCantidadRecibida.style.display = 'none';
-            }
-
-            // Configurar modal de monto
             document.getElementById('montoTotalPedido').textContent = `$${totalPedido.toLocaleString('es-CO')}`;
-            const inputMonto = document.getElementById('inputMontoPago');
-            inputMonto.value = '';
-            inputMonto.max = saldoRestante;
-            inputMonto.placeholder = `Máximo: $${saldoRestante.toLocaleString('es-CO')}`;
-            document.getElementById('porcentajePago').textContent = '';
-            document.getElementById('btnPagoCompleto').textContent = `Pago Completo ($${saldoRestante.toLocaleString('es-CO')})`;
+            document.getElementById('montoSaldoRestante').textContent = `$${saldoRestante.toLocaleString('es-CO')}`;
 
-            // Si hay pagos previos, mostrar resumen
             const resumenPagos = document.getElementById('resumenPagosPrevios');
-            if (totalPagado > 0 && order.pagos && order.pagos.length > 0) {
+            if (totalPagado > 0 && order && order.pagos && order.pagos.length > 0) {
                 const pagosHTML = order.pagos.map(p =>
                     `<div style="display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0;">
-                        <span>${p.metodo === 'efectivo' ? '💵' : p.metodo === 'mixto' ? '💰' : '📱'} ${p.metodo === 'efectivo' ? 'Efectivo' : p.metodo === 'mixto' ? 'Mixto' : 'Transferencia'}</span>
+                        <span>${p.metodo === 'efectivo' ? '💵' : '📱'} ${p.metodo === 'efectivo' ? 'Efectivo' : 'Transferencia'}</span>
                         <span style="font-weight: 600;">$${p.monto.toLocaleString('es-CO')}</span>
                     </div>`
                 ).join('');
@@ -4284,51 +4242,162 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 resumenPagos.style.display = 'none';
             }
 
-            // Mostrar modal de monto
+            const badge = document.getElementById('pagoMetodoSeleccionado');
+            const bloqueEfectivo = document.getElementById('bloquePagoEfectivo');
+            const bloqueMixto = document.getElementById('bloquePagoMixto');
+
+            if (metodoPago === 'efectivo') {
+                badge.textContent = '💵 Efectivo';
+                badge.style.background = '#f0fff4';
+                badge.style.color = '#38a169';
+                badge.style.borderColor = '#c6f6d5';
+                bloqueMixto.style.display = 'none';
+                bloqueEfectivo.style.display = 'block';
+                document.getElementById('inputCantidadRecibida').value = '';
+                document.getElementById('btnConfirmarPagoEfectivo').textContent = `Confirmar Pago ($${saldoRestante.toLocaleString('es-CO')})`;
+                calcularCambioEfectivo();
+            } else if (metodoPago === 'mixto') {
+                badge.textContent = '💰 Mixto';
+                badge.style.background = '#fffbeb';
+                badge.style.color = '#A9881D';
+                badge.style.borderColor = '#f6e05e';
+                bloqueEfectivo.style.display = 'none';
+                bloqueMixto.style.display = 'block';
+                window._metodoMixtoPrincipal = 'efectivo';
+                document.getElementById('inputMontoMixto').value = '';
+                document.getElementById('inputMontoMixto').max = Math.max(0, saldoRestante - 1);
+                document.getElementById('inputEfectivoRecibidoMixto').value = '';
+                seleccionarMetodoMixtoPrincipal('efectivo');
+            }
+
             document.getElementById('modalMontoPago').style.display = 'flex';
         }
 
-        function actualizarPorcentajePago() {
-            const input = document.getElementById('inputMontoPago');
-            const monto = parseFloat(input.value) || 0;
+        function calcularCambioEfectivo() {
             const order = allLoadedOrders.find(o => o._id === currentOrderIdForPayment);
-            const totalPedido = order ? order.total : 0;
-            const saldoRestante = totalPedido - (order ? (order.totalPagado || 0) : 0);
+            const saldoRestante = order ? order.total - (order.totalPagado || 0) : 0;
+            const recibido = parseFloat(document.getElementById('inputCantidadRecibida').value) || 0;
+            const diferencia = recibido - saldoRestante;
+            const textoEl = document.getElementById('textoCambio');
+            const montoEl = document.getElementById('montoCambio');
 
-            const porcentajeLabel = document.getElementById('porcentajePago');
-
-            if (monto <= 0) {
-                porcentajeLabel.textContent = '';
-                return;
-            }
-
-            if (monto > saldoRestante) {
-                porcentajeLabel.textContent = `⚠️ Excede el saldo restante`;
-                porcentajeLabel.style.color = '#e53e3e';
-                return;
-            }
-
-            const porcentajeDelTotal = Math.round((monto / totalPedido) * 100);
-            const porcentajeDelRestante = Math.round((monto / saldoRestante) * 100);
-
-            if (porcentajeDelRestante >= 100) {
-                porcentajeLabel.textContent = `✅ Paga el 100% del saldo restante`;
-                porcentajeLabel.style.color = '#38a169';
+            if (diferencia < 0 && recibido > 0) {
+                textoEl.textContent = 'Falta por pagar:';
+                montoEl.textContent = `$${Math.abs(diferencia).toLocaleString('es-CO')}`;
+                textoEl.style.color = '#e53e3e';
+                montoEl.style.color = '#e53e3e';
             } else {
-                porcentajeLabel.textContent = `Paga ${porcentajeDelTotal}% del total (${porcentajeDelRestante}% del restante)`;
-                porcentajeLabel.style.color = '#183A37';
+                textoEl.textContent = 'Cambio a devolver:';
+                montoEl.textContent = `$${Math.max(0, diferencia).toLocaleString('es-CO')}`;
+                textoEl.style.color = '#2d3748';
+                montoEl.style.color = '#38a169';
             }
         }
 
-        function calcularCambioEfectivo() {
-            const input = document.getElementById('inputCantidadRecibida');
-            const totalPedido = document.getElementById('montoTotalPedido')
-                ? parseFloat(document.getElementById('montoTotalPedido').textContent.replace('$', '').replace(/,/g, '')) : 0;
-            const montoPagado = parseFloat(input.value) || 0;
-            const cambio = montoPagado - totalPedido;
-            document.getElementById('montoCambio').textContent = cambio >= 0 ? `$${cambio.toLocaleString('es-CO')}` : '$0';
-            const textoDiv = document.getElementById('textoCambio');
-            textoDiv.textContent = cambio >= 0 ? 'Su cambio es:' : 'Falta por pagar:';
+        function seleccionarMetodoMixtoPrincipal(metodo) {
+            window._metodoMixtoPrincipal = metodo === 'transferencia' ? 'transferencia' : 'efectivo';
+            const esEfectivo = window._metodoMixtoPrincipal === 'efectivo';
+            const btnEf = document.getElementById('btnMixtoMetodoEfectivo');
+            const btnTr = document.getElementById('btnMixtoMetodoTransferencia');
+
+            btnEf.style.background = esEfectivo ? '#38a169' : 'white';
+            btnEf.style.color = esEfectivo ? 'white' : '#4a5568';
+            btnEf.style.borderColor = esEfectivo ? '#38a169' : '#cbd5e0';
+
+            btnTr.style.background = esEfectivo ? 'white' : '#183A37';
+            btnTr.style.color = esEfectivo ? '#4a5568' : 'white';
+            btnTr.style.borderColor = esEfectivo ? '#cbd5e0' : '#183A37';
+
+            actualizarPagoMixto();
+        }
+
+        function actualizarPagoMixto() {
+            const order = allLoadedOrders.find(o => o._id === currentOrderIdForPayment);
+            const saldoRestante = order ? order.total - (order.totalPagado || 0) : 0;
+            const metodoPrincipal = window._metodoMixtoPrincipal === 'transferencia' ? 'transferencia' : 'efectivo';
+            const metodoResto = metodoPrincipal === 'efectivo' ? 'transferencia' : 'efectivo';
+            const monto = parseFloat(document.getElementById('inputMontoMixto').value) || 0;
+            const resto = saldoRestante - monto;
+
+            document.getElementById('montoAPagarMixto').textContent = `$${saldoRestante.toLocaleString('es-CO')}`;
+            document.getElementById('desgloseMetodoPrincipal').textContent = metodoPrincipal === 'efectivo' ? '💵 Efectivo' : '📱 Transferencia';
+            document.getElementById('desgloseMontoPrincipal').textContent = `$${Math.max(0, monto).toLocaleString('es-CO')}`;
+            document.getElementById('desgloseMetodoResto').textContent = (metodoResto === 'efectivo' ? '💵 Efectivo' : '📱 Transferencia') + ' (resto)';
+            document.getElementById('desgloseMontoResto').textContent = `$${Math.max(0, resto).toLocaleString('es-CO')}`;
+
+            const msg = document.getElementById('mensajePagoMixto');
+            if (monto <= 0) {
+                msg.textContent = `Ingrese cuánto paga en ${metodoPrincipal === 'efectivo' ? 'efectivo' : 'transferencia'}; el resto se paga con el otro método.`;
+                msg.style.color = '#718096';
+            } else if (monto >= saldoRestante) {
+                msg.textContent = '⚠️ Debe ser menor al saldo restante. Si paga todo igual, use Efectivo o Transferencia.';
+                msg.style.color = '#e53e3e';
+            } else {
+                msg.textContent = '✅ El pedido quedará pago completo con ambos métodos.';
+                msg.style.color = '#38a169';
+            }
+
+            actualizarVueltasMixto();
+        }
+
+        function actualizarVueltasMixto() {
+            const order = allLoadedOrders.find(o => o._id === currentOrderIdForPayment);
+            const saldoRestante = order ? order.total - (order.totalPagado || 0) : 0;
+            const metodoPrincipal = window._metodoMixtoPrincipal === 'transferencia' ? 'transferencia' : 'efectivo';
+            const monto = parseFloat(document.getElementById('inputMontoMixto').value) || 0;
+            const efectivoParte = Math.max(0, metodoPrincipal === 'efectivo' ? monto : (saldoRestante - monto));
+            const recibido = parseFloat(document.getElementById('inputEfectivoRecibidoMixto').value) || 0;
+            const diferencia = recibido - efectivoParte;
+
+            const textoEl = document.getElementById('textoCambioMixto');
+            const montoEl = document.getElementById('montoCambioMixto');
+
+            if (diferencia < 0 && recibido > 0 && efectivoParte > 0) {
+                textoEl.textContent = 'Falta en efectivo:';
+                montoEl.textContent = `$${Math.abs(diferencia).toLocaleString('es-CO')}`;
+                textoEl.style.color = '#e53e3e';
+                montoEl.style.color = '#e53e3e';
+            } else {
+                textoEl.textContent = 'Cambio a devolver:';
+                montoEl.textContent = `$${Math.max(0, diferencia).toLocaleString('es-CO')}`;
+                textoEl.style.color = '#2d3748';
+                montoEl.style.color = '#38a169';
+            }
+        }
+
+        async function confirmarPagoEfectivo() {
+            await pagarMontoCompleto();
+        }
+
+        async function confirmarPagoMixto() {
+            const order = allLoadedOrders.find(o => o._id === currentOrderIdForPayment);
+            const saldoRestante = order ? order.total - (order.totalPagado || 0) : 0;
+            const monto = parseFloat(document.getElementById('inputMontoMixto').value);
+
+            if (!monto || monto <= 0) {
+                Swal.fire({ icon: 'error', text: 'Ingrese un monto válido mayor a 0', timer: 2500, showConfirmButton: false });
+                return;
+            }
+            if (monto >= saldoRestante) {
+                Swal.fire({
+                    icon: 'error',
+                    text: `Para pago mixto el monto debe ser menor al saldo restante ($${saldoRestante.toLocaleString('es-CO')}). Si paga todo igual, use Efectivo o Transferencia.`,
+                    timer: 3500,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            const metodoPrincipal = window._metodoMixtoPrincipal === 'transferencia' ? 'transferencia' : 'efectivo';
+            const metodoResto = metodoPrincipal === 'efectivo' ? 'transferencia' : 'efectivo';
+
+            window._pagosMixtosParaPago = [
+                { metodo: metodoPrincipal, monto: monto },
+                { metodo: metodoResto, monto: saldoRestante - monto }
+            ];
+            metodoPagoSeleccionado = 'mixto';
+
+            await registrarPagoParcial(saldoRestante);
         }
 
         async function pagarMontoCompleto() {
@@ -4337,86 +4406,23 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             await registrarPagoParcial(saldoRestante);
         }
 
-        async function pagarMontoParcial() {
-            const input = document.getElementById('inputMontoPago');
-            const monto = parseFloat(input.value);
-
-            if (!monto || monto <= 0) {
-                Swal.fire({ icon: 'error', text: 'Ingrese un monto válido', timer: 2000, showConfirmButton: false });
-                return;
-            }
-
-            const order = allLoadedOrders.find(o => o._id === currentOrderIdForPayment);
-            const saldoRestante = order ? order.total - (order.totalPagado || 0) : 0;
-
-            if (monto > saldoRestante) {
-                Swal.fire({ icon: 'error', text: `El monto excede el saldo restante ($${saldoRestante.toLocaleString('es-CO')})`, timer: 2000, showConfirmButton: false });
-                return;
-            }
-
-            await registrarPagoParcial(monto);
-        }
-
         async function registrarPagoParcial(monto) {
-            const token = localStorage.getItem('token');
             const orderId = currentOrderIdForPayment;
-            const order = allLoadedOrders.find(o => o._id === orderId);
-            const saldoRestante = order ? order.total - (order.totalPagado || 0) : 0;
-            const esPagoCompleto = monto >= saldoRestante;
-
-            // Cerrar modal de monto
             document.getElementById('modalMontoPago').style.display = 'none';
 
-            if (esPagoCompleto) {
-                window._montoParaPago = monto;
-                clienteNombreSeleccionado = '';
-                clienteCcNitSeleccionado = '';
-                clienteEmailSeleccionado = '';
-                await obtenerDatosPedidoParaImprimir(orderId);
-                document.getElementById('modalConfirmarImpresion').style.display = 'flex';
-            } else {
-                // Pago parcial - registrar directamente sin datos de cliente
-                try {
-                    const response = await fetch(`${API_URL}/orders/${orderId}/pago-parcial`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        body: JSON.stringify({
-                            metodo: metodoPagoSeleccionado,
-                            monto: monto
-                        })
-                    });
+            window._montoParaPago = monto;
+            clienteNombreSeleccionado = '';
+            clienteCcNitSeleccionado = '';
+            clienteEmailSeleccionado = '';
+            await obtenerDatosPedidoParaImprimir(orderId);
+            document.getElementById('modalConfirmarImpresion').style.display = 'flex';
+        }
 
-                    const data = await response.json();
-
-                    if (data.success) {
-                        const nuevoSaldo = data.saldoRestante;
-                        Swal.fire({
-                            icon: 'success',
-                            title: '💰 Pago registrado',
-                            html: `<div style="text-align: center;">
-                                <div style="font-size: 28px; font-weight: 800; color: #38a169; margin: 10px 0;">$${monto.toLocaleString('es-CO')}</div>
-                                <div style="font-size: 14px; color: #718096;">${metodoPagoSeleccionado === 'efectivo' ? '💵 Efectivo' : '📱 Transferencia'}</div>
-                                <div style="margin-top: 12px; padding: 8px; background: #FEE2E2; border-radius: 8px; color: #e53e3e; font-weight: 600;">
-                                    Saldo restante: $${nuevoSaldo.toLocaleString('es-CO')}
-                                </div>
-                            </div>`,
-                            timer: 3000,
-                            showConfirmButton: false
-                        });
-
-                        currentOrderIdForPayment = null;
-                        await loadOrders(true);
-                    } else {
-                        Swal.fire({ icon: 'error', text: data.message, timer: 3000, showConfirmButton: false });
-                    }
-                } catch (error) {
-                    console.error('Error al registrar pago parcial:', error);
-                    Swal.fire({ icon: 'error', text: 'Error al registrar el pago', timer: 3000, showConfirmButton: false });
-                }
-            }
+        function cancelarConfirmacionImpresion() {
+            document.getElementById('modalConfirmarImpresion').style.display = 'none';
+            window._montoParaPago = null;
+            window._pagosMixtosParaPago = null;
+            document.getElementById('modalMetodoPago').style.display = 'flex';
         }
 
         async function obtenerDatosPedidoParaImprimir(orderId) {
@@ -4549,7 +4555,8 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                         tipo: 'electronica',
                         clienteNombre: nombreSnapshot,
                         clienteCcNit: ccSnapshot,
-                        clienteEmail: emailSnapshot
+                        clienteEmail: emailSnapshot,
+                        metodoPago: metodoPagoSeleccionado
                     })
                 });
 
@@ -4591,12 +4598,15 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
         }
 
         async function procesarPostImpresion() {
-            // Registrar el pago final usando pago-parcial API
             const orderIdTemp = currentOrderIdForPayment;
             const clienteNombreTemp = clienteNombreSeleccionado;
             const clienteCcNitTemp = clienteCcNitSeleccionado;
             const clienteEmailTemp = clienteEmailSeleccionado;
             const montoFinal = window._montoParaPago || (pedidoParaImprimir ? pedidoParaImprimir.total : 0);
+            const pagosMixtosTemp = Array.isArray(window._pagosMixtosParaPago) && window._pagosMixtosParaPago.length > 0
+                ? window._pagosMixtosParaPago
+                : null;
+            const metodoFallback = pagosMixtosTemp ? 'mixto' : metodoPagoSeleccionado;
 
             currentOrderIdForPayment = null;
             pedidoParaImprimir = null;
@@ -4604,22 +4614,32 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             clienteCcNitSeleccionado = '';
             clienteEmailSeleccionado = '';
             window._montoParaPago = null;
+            window._pagosMixtosParaPago = null;
 
             try {
                 const token = localStorage.getItem('token');
+                const bodyPago = pagosMixtosTemp
+                    ? {
+                        pagos: pagosMixtosTemp,
+                        monto: montoFinal,
+                        clienteNombre: clienteNombreTemp,
+                        clienteCcNit: clienteCcNitTemp,
+                        clienteEmail: clienteEmailTemp
+                    }
+                    : {
+                        metodo: metodoPagoSeleccionado,
+                        monto: montoFinal,
+                        clienteNombre: clienteNombreTemp,
+                        clienteCcNit: clienteCcNitTemp,
+                        clienteEmail: clienteEmailTemp
+                    };
                 const response = await fetch(`${API_URL}/orders/${orderIdTemp}/pago-parcial`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
-                    body: JSON.stringify({
-                        metodo: metodoPagoSeleccionado,
-                        monto: montoFinal,
-                        clienteNombre: clienteNombreTemp,
-                        clienteCcNit: clienteCcNitTemp,
-                        clienteEmail: clienteEmailTemp
-                    })
+                    body: JSON.stringify(bodyPago)
                 });
 
                 const data = await response.json();
@@ -4633,8 +4653,7 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 }
             } catch (error) {
                 console.error('Error al registrar pago final:', error);
-                // Fallback al método antiguo
-                await actualizarEstadoPedido(orderIdTemp, 'entregado', metodoPagoSeleccionado, clienteNombreTemp, clienteCcNitTemp);
+                await actualizarEstadoPedido(orderIdTemp, 'entregado', metodoFallback, clienteNombreTemp, clienteCcNitTemp);
             }
         }
 
@@ -4737,7 +4756,7 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             comandos.push(LF);
 
             // Método de pago
-            const metodoPagoTexto = metodoPagoSeleccionado === 'transferencia' ? 'TRANSFERENCIA' : 'EFECTIVO';
+            const metodoPagoTexto = metodoPagoSeleccionado === 'transferencia' ? 'TRANSFERENCIA' : metodoPagoSeleccionado === 'mixto' ? 'MIXTO' : 'EFECTIVO';
             agregarTexto(comandos, `Metodo de pago: ${metodoPagoTexto}`);
             comandos.push(LF, LF);
 
@@ -5863,50 +5882,89 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 </div>
             </div>
 
-            <button id="btnPagoCompleto" onclick="pagarMontoCompleto()"
-                style="width: 100%; padding: 1rem; background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-bottom: 1rem; box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);">
-                Pago Completo
-            </button>
-
-            <div style="position: relative; text-align: center; margin-bottom: 1rem;">
-                <div style="border-top: 1px solid #e2e8f0; position: absolute; top: 50%; left: 0; right: 0;"></div>
-                <span
-                    style="background: white; padding: 0 12px; position: relative; font-size: 12px; color: #a0aec0; font-weight: 600;">O
-                    PAGAR UN MONTO PARCIAL</span>
-            </div>
-
-            <div style="margin-bottom: 0.5rem;">
-                <div style="position: relative;">
-                    <span
-                        style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 700; color: #2d3748;">$</span>
-                    <input type="number" id="inputMontoPago" oninput="actualizarPorcentajePago()"
-                        style="width: 100%; padding: 14px 14px 14px 30px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 18px; font-weight: 700; transition: all 0.2s; box-sizing: border-box;"
-                        placeholder="0" min="1">
-                </div>
-
-                <!-- Campo para efectivo: cantidad recibida y cambio -->
-                <div id="divCantidadRecibida" style="display: none; margin-top: 1rem; padding: 0.75rem; background: #f7fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Efectivo</div>
-                    <div style="position: relative;">
+            <div id="bloquePagoEfectivo" style="display: none; margin-bottom: 1rem;">
+                <div style="padding: 0.85rem; background: #f0fff4; border: 1px solid #c6f6d5; border-radius: 10px;">
+                    <div style="font-size: 13px; color: #2f855a; font-weight: 700; margin-bottom: 6px;">💵 Dinero recibido</div>
+                    <div style="position: relative; margin-bottom: 10px;">
                         <span
-                            style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 16px; color: #2d3748;">$</span>
+                            style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 700; color: #2d3748;">$</span>
                         <input type="number" id="inputCantidadRecibida" oninput="calcularCambioEfectivo()"
-                            style="width: 100%; padding: 12px 14px 12px 30px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 16px; font-weight: 600; transition: all 0.2s; box-sizing: border-box;"
+                            style="width: 100%; padding: 12px 12px 12px 28px; border: 2px solid #c6f6d5; border-radius: 8px; font-size: 18px; font-weight: 700; box-sizing: border-box; background: white;"
                             placeholder="0" min="0">
                     </div>
-                    <div style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #e53e3e; font-weight: 600;" id="montoCambio">$0</span>
-                    <div style="position: absolute; left: 10px; top: 80%; transform: translateY(-50%); font-size: 12px; color: #718096;" id="textoCambio">Su cambio es:</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px dashed #c6f6d5;">
+                        <span id="textoCambio" style="font-size: 14px; font-weight: 700; color: #2d3748;">Cambio a devolver:</span>
+                        <span id="montoCambio" style="font-size: 20px; font-weight: 800; color: #38a169;">$0</span>
+                    </div>
+                    <div style="font-size: 11px; color: #718096; margin-top: 4px; text-align: center;">Solo es un cálculo de ayuda, no se guarda.</div>
                 </div>
-
-                <div id="porcentajePago"
-                    style="font-size: 13px; font-weight: 600; margin-top: 6px; min-height: 20px; text-align: center;">
-                </div>
+                <button id="btnConfirmarPagoEfectivo" onclick="confirmarPagoEfectivo()"
+                    style="width: 100%; padding: 1rem; background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 1rem; box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);">
+                    Confirmar Pago
+                </button>
             </div>
 
-            <button onclick="pagarMontoParcial()"
-                style="width: 100%; padding: 0.85rem; background: linear-gradient(135deg, #183A37 0%, #2B2118 100%); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; margin-bottom: 0.75rem;">
-                Confirmar Pago Parcial
-            </button>
+            <div id="bloquePagoMixto" style="display: none; margin-bottom: 1rem;">
+                <div style="margin-bottom: 0.85rem;">
+                    <div style="font-size: 13px; font-weight: 700; color: #2d3748; margin-bottom: 6px;">¿Cuánto van a pagar?</div>
+                    <div style="position: relative;">
+                        <span
+                            style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 700; color: #2d3748;">$</span>
+                        <input type="number" id="inputMontoMixto" oninput="actualizarPagoMixto()"
+                            style="width: 100%; padding: 13px 14px 13px 30px; border: 2px solid #D4A853; border-radius: 10px; font-size: 18px; font-weight: 700; box-sizing: border-box;"
+                            placeholder="0" min="1">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 0.85rem;">
+                    <div style="font-size: 13px; font-weight: 700; color: #2d3748; margin-bottom: 6px;">¿Con qué método de pago?</div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <button type="button" id="btnMixtoMetodoEfectivo" onclick="seleccionarMetodoMixtoPrincipal('efectivo')"
+                            style="padding: 0.75rem 0.5rem; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 2px solid #38a169; background: #38a169; color: white;">
+                            💵 Efectivo
+                        </button>
+                        <button type="button" id="btnMixtoMetodoTransferencia" onclick="seleccionarMetodoMixtoPrincipal('transferencia')"
+                            style="padding: 0.75rem 0.5rem; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 2px solid #cbd5e0; background: white; color: #4a5568;">
+                            📱 Transferencia
+                        </button>
+                    </div>
+                </div>
+
+                <div style="background: #fffbeb; border: 1px solid #f6e05e; border-radius: 10px; padding: 10px 12px; margin-bottom: 0.75rem;">
+                    <div style="font-size: 12px; font-weight: 700; color: #A9881D; margin-bottom: 6px;">💰 Monto a pagar: <span id="montoAPagarMixto">$0</span></div>
+                    <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: #2d3748; padding: 2px 0;">
+                        <span id="desgloseMetodoPrincipal">💵 Efectivo</span>
+                        <span id="desgloseMontoPrincipal">$0</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: #2d3748; padding: 2px 0;">
+                        <span id="desgloseMetodoResto">📱 Transferencia (resto)</span>
+                        <span id="desgloseMontoResto">$0</span>
+                    </div>
+                </div>
+
+                <div id="mensajePagoMixto" style="font-size: 12px; font-weight: 600; min-height: 18px; text-align: center; margin-bottom: 8px; color: #718096;"></div>
+
+                <div id="divEfectivoRecibidoMixto" style="padding: 0.75rem; background: #f0fff4; border: 1px solid #c6f6d5; border-radius: 10px; margin-bottom: 0.85rem;">
+                    <div style="font-size: 12px; color: #2f855a; font-weight: 700; margin-bottom: 6px;">💵 Dinero recibido en efectivo (para calcular vueltas)</div>
+                    <div style="position: relative; margin-bottom: 8px;">
+                        <span
+                            style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: 700; color: #2d3748;">$</span>
+                        <input type="number" id="inputEfectivoRecibidoMixto" oninput="actualizarVueltasMixto()"
+                            style="width: 100%; padding: 10px 12px 10px 28px; border: 2px solid #c6f6d5; border-radius: 8px; font-size: 16px; font-weight: 700; box-sizing: border-box; background: white;"
+                            placeholder="0" min="0">
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span id="textoCambioMixto" style="font-size: 13px; font-weight: 700; color: #2d3748;">Cambio a devolver:</span>
+                        <span id="montoCambioMixto" style="font-size: 18px; font-weight: 800; color: #38a169;">$0</span>
+                    </div>
+                    <div style="font-size: 10px; color: #718096; margin-top: 3px; text-align: center;">Solo cálculo visual, no se guarda.</div>
+                </div>
+
+                <button id="btnConfirmarPagoMixto" onclick="confirmarPagoMixto()"
+                    style="width: 100%; padding: 0.95rem; background: linear-gradient(135deg, #A9881D 0%, #D4A853 100%); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 0.75rem; box-shadow: 0 4px 12px rgba(169, 136, 29, 0.3);">
+                    Confirmar Pago Mixto
+                </button>
+            </div>
 
             <button
                 onclick="document.getElementById('modalMontoPago').style.display = 'none'; document.getElementById('modalMetodoPago').style.display = 'flex';"
@@ -5937,6 +5995,11 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 <button onclick="confirmarImpresion(false)"
                     style="padding: 0.9rem; background: #EDE3CD; color: #2B2118; border: 1px solid #D8CDB3; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s;">
                     No
+                </button>
+
+                <button onclick="cancelarConfirmacionImpresion()"
+                    style="padding: 0.6rem; background: transparent; color: #718096; border: 1px solid #D8CDB3; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                    Cancelar
                 </button>
             </div>
         </div>

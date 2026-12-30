@@ -168,7 +168,7 @@
             });
 
             const metodoPago = typeof metodoPagoSeleccionado !== 'undefined' ? metodoPagoSeleccionado : 'efectivo';
-            const metodoPagoTexto = metodoPago === 'transferencia' ? 'TRANSFERENCIA' : 'EFECTIVO';
+            const metodoPagoTexto = metodoPago === 'transferencia' ? 'TRANSFERENCIA' : metodoPago === 'mixto' ? 'MIXTO' : 'EFECTIVO';
 
             const currUser = typeof currentUser !== 'undefined' ? currentUser : {};
             const nombreRestaurante = currUser.nombreRestaurante || 'RESTAURANTE';
@@ -217,6 +217,12 @@
             texto += separador('-') + '\n';
 
             texto += '\n' + center(metodoPagoTexto) + '\n';
+            if (metodoPago === 'mixto' && typeof window !== 'undefined' && Array.isArray(window._pagosMixtosParaPago)) {
+                window._pagosMixtosParaPago.forEach(p => {
+                    const etiqueta = p.metodo === 'transferencia' ? 'Transferencia:' : 'Efectivo:';
+                    texto += col2(etiqueta, `$${Number(p.monto || 0).toLocaleString('es-CO')}`) + '\n';
+                });
+            }
             texto += separador('-') + '\n';
 
             pedidoParaImprimir.items.forEach(item => {
