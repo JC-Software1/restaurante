@@ -4215,13 +4215,48 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             const totalPagado = order ? (order.totalPagado || 0) : 0;
             const saldoRestante = totalPedido - totalPagado;
 
+            // Configurar método de pago y mostrar/u ocultar campos parciales
+            const metodoSeleccionado = document.getElementById('pagoMetodoSeleccionado');
+            const campoParcial = document.getElementById('campoPagoParcial');
+            const divCantidadRecibida = document.getElementById('divCantidadRecibida');
+
+            // Mostrar el método seleccionado
+            if (metodoPago === 'efectivo') {
+                metodoSeleccionado.textContent = '💵 Efectivo';
+                // Mostrar total y campo de cantidad recibida para efectivo
+                divCantidadRecibida.style.display = 'block';
+                // Configurar el input de cantidad recibida
+                const inputCantidadRecibida = document.getElementById('inputCantidadRecibida');
+                inputCantidadRecibida.value = '';
+                // Calcular cambio en tiempo real
+                inputCantidadRecibida.oninput = function() {
+                    const montoPagado = parseFloat(this.value) || 0;
+                    const cambio = montoPagado - totalPedido;
+                    document.getElementById('montoCambio').textContent = cambio >= 0 ? `$${cambio.toLocaleString('es-CO')}` : `$0`;
+                    document.getElementById('textoCambio').textContent = cambio >= 0 ? 'Su cambio es:' : 'Falta por pagar:';
+                };
+            } else if (metodoPago === 'mixto') {
+                metodoSeleccionado.textContent = '💰 Mixto';
+                // Mostrar campo de pago parcial para mixto
+                divCantidadRecibida.style.display = 'block';
+                // Para mixto, el input Monto Pago ya está configurado, solo ocultamos el de cantidad recibida
+                // o lo dejamos vacío
+                document.getElementById('inputCantidadRecibida').value = '';
+                document.getElementById('montoCambio').textContent = '$0';
+                document.getElementById('textoCambio').textContent = '';
+            } else {
+                // transferencia u otros
+                metodoSeleccionado.textContent = '📱 Transferencia';
+                // Ocultar campos parciales
+                divCantidadRecibida.style.display = 'none';
+            }
+
             // Configurar modal de monto
             document.getElementById('montoTotalPedido').textContent = `$${totalPedido.toLocaleString('es-CO')}`;
-            document.getElementById('montoSaldoRestante').textContent = `$${saldoRestante.toLocaleString('es-CO')}`;
-            document.getElementById('pagoMetodoSeleccionado').textContent = metodoPago === 'efectivo' ? '💵 Efectivo' : '📱 Transferencia';
-            document.getElementById('inputMontoPago').value = '';
-            document.getElementById('inputMontoPago').max = saldoRestante;
-            document.getElementById('inputMontoPago').placeholder = `Máximo: $${saldoRestante.toLocaleString('es-CO')}`;
+            const inputMonto = document.getElementById('inputMontoPago');
+            inputMonto.value = '';
+            inputMonto.max = saldoRestante;
+            inputMonto.placeholder = `Máximo: $${saldoRestante.toLocaleString('es-CO')}`;
             document.getElementById('porcentajePago').textContent = '';
             document.getElementById('btnPagoCompleto').textContent = `Pago Completo ($${saldoRestante.toLocaleString('es-CO')})`;
 
@@ -4230,7 +4265,7 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
             if (totalPagado > 0 && order.pagos && order.pagos.length > 0) {
                 const pagosHTML = order.pagos.map(p =>
                     `<div style="display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0;">
-                        <span>${p.metodo === 'efectivo' ? '💵' : '📱'} ${p.metodo === 'efectivo' ? 'Efectivo' : 'Transferencia'}</span>
+                        <span>${p.metodo === 'efectivo' ? '💵' : p.metodo === 'mixto' ? '💰' : '📱'} ${p.metodo === 'efectivo' ? 'Efectivo' : p.metodo === 'mixto' ? 'Mixto' : 'Transferencia'}</span>
                         <span style="font-weight: 600;">$${p.monto.toLocaleString('es-CO')}</span>
                     </div>`
                 ).join('');
@@ -4283,6 +4318,17 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                 porcentajeLabel.textContent = `Paga ${porcentajeDelTotal}% del total (${porcentajeDelRestante}% del restante)`;
                 porcentajeLabel.style.color = '#183A37';
             }
+        }
+
+        function calcularCambioEfectivo() {
+            const input = document.getElementById('inputCantidadRecibida');
+            const totalPedido = document.getElementById('montoTotalPedido')
+                ? parseFloat(document.getElementById('montoTotalPedido').textContent.replace('$', '').replace(/,/g, '')) : 0;
+            const montoPagado = parseFloat(input.value) || 0;
+            const cambio = montoPagado - totalPedido;
+            document.getElementById('montoCambio').textContent = cambio >= 0 ? `$${cambio.toLocaleString('es-CO')}` : '$0';
+            const textoDiv = document.getElementById('textoCambio');
+            textoDiv.textContent = cambio >= 0 ? 'Su cambio es:' : 'Falta por pagar:';
         }
 
         async function pagarMontoCompleto() {
@@ -5775,6 +5821,12 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                     <span style="font-size: 24px;">📱</span>
                     <span>Transferencia</span>
                 </button>
+
+                <button onclick="confirmarMetodoPago('mixto')"
+                    style="padding: 1rem; background: linear-gradient(135deg, #A9881D 0%, #D4A853 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <span style="font-size: 24px;">💰</span>
+                    <span>Mixto</span>
+                </button>
             </div>
 
             <button onclick="cerrarModalMetodoPago()"
@@ -5831,6 +5883,21 @@ if (['mesero', 'cajero', 'admin'].includes(currentUser.rol)) {
                         style="width: 100%; padding: 14px 14px 14px 30px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 18px; font-weight: 700; transition: all 0.2s; box-sizing: border-box;"
                         placeholder="0" min="1">
                 </div>
+
+                <!-- Campo para efectivo: cantidad recibida y cambio -->
+                <div id="divCantidadRecibida" style="display: none; margin-top: 1rem; padding: 0.75rem; background: #f7fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Efectivo</div>
+                    <div style="position: relative;">
+                        <span
+                            style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 16px; color: #2d3748;">$</span>
+                        <input type="number" id="inputCantidadRecibida" oninput="calcularCambioEfectivo()"
+                            style="width: 100%; padding: 12px 14px 12px 30px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 16px; font-weight: 600; transition: all 0.2s; box-sizing: border-box;"
+                            placeholder="0" min="0">
+                    </div>
+                    <div style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #e53e3e; font-weight: 600;" id="montoCambio">$0</span>
+                    <div style="position: absolute; left: 10px; top: 80%; transform: translateY(-50%); font-size: 12px; color: #718096;" id="textoCambio">Su cambio es:</div>
+                </div>
+
                 <div id="porcentajePago"
                     style="font-size: 13px; font-weight: 600; margin-top: 6px; min-height: 20px; text-align: center;">
                 </div>

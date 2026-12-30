@@ -36,11 +36,11 @@ const consoleTime = console.time;
 const consoleTimeEnd = console.timeEnd;
 
 // Reemplazar console.time con medición de rendimiento
-console.time = function(label) {
+console.time = function (label) {
   performance.mark(`start-${label}`);
 };
 
-console.timeEnd = function(label) {
+console.timeEnd = function (label) {
   performance.mark(`end-${label}`);
   performance.measure(label, `start-${label}`, `end-${label}`);
   const measure = performance.getEntriesByName(label)[0];
