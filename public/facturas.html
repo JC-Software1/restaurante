@@ -360,6 +360,42 @@
             justify-content: center;
         }
 
+        .header-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        a.btn-dian {
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: 1px solid #A9881D;
+            background: linear-gradient(135deg, #C9A227 0%, #A9881D 100%);
+            color: #1C1915;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            white-space: nowrap;
+            text-decoration: none;
+            box-shadow: 0 4px 14px rgba(201, 162, 39, 0.3);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        a.btn-dian:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(201, 162, 39, 0.45);
+            color: #1C1915;
+            text-decoration: none;
+        }
+
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -781,7 +817,9 @@
         @media (max-width: 640px) {
             .container { padding: 1.25rem; }
             .page-header { flex-direction: column; }
-            .page-header .btn-primary { align-self: stretch; }
+            .page-header .header-actions { width: 100%; }
+            .page-header .btn-primary,
+            .page-header .btn-dian { flex: 1 1 100%; align-self: stretch; }
             .stats-grid { grid-template-columns: 1fr 1fr; }
             .filter-row { grid-template-columns: 1fr; }
             .search-field { grid-column: auto; }
@@ -862,7 +900,10 @@
                     <h1 class="page-title"><span data-icon="facturas"></span><span>Historial de Facturas</span></h1>
                     <p class="page-subtitle">Consulta las facturas emitidas, verifica su estado y accede a sus comprobantes.</p>
                 </div>
-                <button class="btn-primary" onclick="loadFacturas()"><span class="btn-icon-slot" data-icon="actualizar"></span><span>Actualizar</span></button>
+                <div class="header-actions">
+                    <a href="https://catalogo-vpfe.dian.gov.co/User/Login" class="btn-dian" title="Portal oficial de Facturación Gratuita de la DIAN"><span class="btn-icon-slot" data-icon="externo"></span><span>Factura Electrónica DIAN</span></a>
+                    <button class="btn-primary" onclick="loadFacturas()"><span class="btn-icon-slot" data-icon="actualizar"></span><span>Actualizar</span></button>
+                </div>
             </div>
 
             <div class="stats-grid">
