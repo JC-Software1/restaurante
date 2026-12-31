@@ -127,6 +127,7 @@
             '.jc-fe-doc-number { font-size: 22px; font-weight: 800; color: #F5EFE1; letter-spacing: 0.4px; }',
             '.jc-fe-status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }',
             '.jc-fe-status-pill.procesada { background: rgba(46, 125, 91, 0.26); color: #A7F3D0; border: 1px solid rgba(167, 243, 208, 0.35); }',
+            '.jc-fe-status-pill.pos { background: rgba(245, 239, 225, 0.14); color: #F5EFE1; border: 1px solid rgba(245, 239, 225, 0.35); }',
             '.jc-fe-status-pill.pendiente { background: rgba(183, 121, 31, 0.25); color: #FDE68A; border: 1px solid rgba(253, 230, 138, 0.35); }',
             '.jc-fe-status-pill.error { background: rgba(192, 57, 43, 0.28); color: #FECACA; border: 1px solid rgba(254, 202, 202, 0.35); }',
 
@@ -270,6 +271,20 @@
         return res.value || null;
     }
 
+    function isElectronicDocument(fe, p) {
+        var feObj = fe || {};
+        var pay = p || {};
+        var tipo = String(pay.tipo || feObj.tipo || '').toLowerCase();
+        if (tipo === 'pos') return false;
+        var estado = String(pay.estado || feObj.estado || '').toUpperCase();
+        if (estado !== 'PROCESADA') return false;
+        var numero = String(pay.numero || feObj.numero || '').trim();
+        if (!numero || numero.toLowerCase() === 'sin número' || numero.toLowerCase() === 'sin numero') return false;
+        var cufe = String(pay.cufe || feObj.cufe || '').trim();
+        var uuid = String(feObj.uuid || '').trim();
+        return Boolean(cufe || uuid || pay.justEmitted || tipo === 'electronica');
+    }
+
     function normalizeInvoiceData(payload) {
         var p = payload || {};
         var order = p.order || {};
@@ -286,8 +301,11 @@
         var clienteCcNit = p.clienteCcNit || order.clienteCcNit || '222222222222';
         var clienteEmail = p.clienteEmail || order.clienteEmail || '';
 
-        var numero = p.numero || fe.numero || 'Sin número';
-        var estado = String(p.estado || fe.estado || 'PROCESADA').toUpperCase();
+        var esElectronica = isElectronicDocument(fe, p);
+        var rawNumero = String(p.numero || fe.numero || '').trim();
+        var shortId = String(order._id || order.id || p._id || p.id || '').slice(-6).toUpperCase();
+        var numero = rawNumero && rawNumero !== 'Sin número' ? rawNumero : (esElectronica ? 'Sin número' : (shortId ? '#' + shortId : 'POS'));
+        var estado = String(p.estado || fe.estado || (esElectronica ? 'PROCESADA' : '')).toUpperCase();
         var fechaEmision = p.fechaEmision || fe.fechaEmision || order.createdAt || new Date().toISOString();
         var cufe = p.cufe || fe.cufe || '';
         var dianUrl = safeUrl(p.dianUrl || fe.dianUrl || '');
@@ -324,15 +342,16 @@
             resolutionNumber: emisor.resolutionNumber || '',
             numero: numero,
             estado: estado,
+            esElectronica: esElectronica,
             fechaEmision: fechaEmision,
             mesa: p.mesa || order.mesa || '',
             metodoPago: formatMetodoPago(p.metodoPago || order.metodoPago || ''),
             clienteNombre: clienteNombre,
             clienteCcNit: clienteCcNit,
             clienteEmail: clienteEmail,
-            cufe: cufe,
-            dianUrl: dianUrl,
-            qrUrl: qrUrl,
+            cufe: esElectronica ? cufe : '',
+            dianUrl: esElectronica ? dianUrl : '',
+            qrUrl: esElectronica ? qrUrl : '',
             items: items,
             total: total,
             alreadyEmitted: Boolean(p.alreadyEmitted),
@@ -342,8 +361,10 @@
 
     function buildInvoiceContentHtml(data) {
         var dateParts = formatDateParts(data.fechaEmision);
-        var statusClass = data.estado === 'PROCESADA' ? 'procesada' : (data.estado === 'ERROR' ? 'error' : 'pendiente');
-        var statusLabel = data.estado === 'PROCESADA' ? 'Validada DIAN' : (data.estado === 'ERROR' ? 'Error' : 'Pendiente');
+        var esElectronica = Boolean(data.esElectronica);
+        var docKicker = esElectronica ? 'Factura Electrónica' : 'Factura POS';
+        var statusClass = esElectronica ? (data.estado === 'PROCESADA' ? 'procesada' : (data.estado === 'ERROR' ? 'error' : 'pendiente')) : 'pos';
+        var statusLabel = esElectronica ? (data.estado === 'PROCESADA' ? 'Validada DIAN' : (data.estado === 'ERROR' ? 'Error' : 'Pendiente')) : 'Comprobante POS';
 
         var emisorLines = [];
         if (data.nitFormatted) emisorLines.push(escapeHtml(data.nitFormatted));
@@ -352,9 +373,16 @@
 
         var bannerHtml = '';
         if (data.justEmitted) {
-            var bannerText = data.alreadyEmitted
-                ? 'Esta orden ya contaba con la factura ' + escapeHtml(data.numero) + ' validada.'
-                : 'Factura electrónica emitida y validada ante la DIAN.' + (data.clienteEmail ? ' Enviada a ' + escapeHtml(data.clienteEmail) : '');
+            var bannerText;
+            if (esElectronica) {
+                bannerText = data.alreadyEmitted
+                    ? 'Esta orden ya contaba con la factura ' + escapeHtml(data.numero) + ' validada.'
+                    : 'Factura electrónica emitida y validada ante la DIAN.' + (data.clienteEmail ? ' Enviada a ' + escapeHtml(data.clienteEmail) : '');
+            } else {
+                bannerText = data.alreadyEmitted
+                    ? 'Esta orden ya contaba con el comprobante POS ' + escapeHtml(data.numero) + '.'
+                    : 'Comprobante Factura POS generado.';
+            }
             bannerHtml = '<div class="jc-fe-banner"><span>' + bannerText + '</span></div>';
         }
 
@@ -374,9 +402,9 @@
         ];
         if (data.mesa) metaLines.push('<div class="jc-fe-meta-line"><strong>Mesa:</strong> ' + escapeHtml(data.mesa) + '</div>');
         if (data.metodoPago) metaLines.push('<div class="jc-fe-meta-line"><strong>Método de pago:</strong> ' + escapeHtml(data.metodoPago) + '</div>');
-        if (data.resolutionNumber) metaLines.push('<div class="jc-fe-meta-line"><strong>Resolución DIAN:</strong> ' + escapeHtml(data.resolutionNumber) + '</div>');
+        if (esElectronica && data.resolutionNumber) metaLines.push('<div class="jc-fe-meta-line"><strong>Resolución DIAN:</strong> ' + escapeHtml(data.resolutionNumber) + '</div>');
 
-        var cufeHtml = data.cufe
+        var cufeHtml = (esElectronica && data.cufe)
             ? '<div class="jc-fe-cufe-box">' +
                 '<div class="jc-fe-cufe-head">' +
                     '<span class="jc-fe-card-title" style="margin:0;">CUFE</span>' +
@@ -384,7 +412,9 @@
                 '</div>' +
                 '<div class="jc-fe-cufe-val">' + escapeHtml(data.cufe) + '</div>' +
               '</div>'
-            : '<div class="jc-fe-cufe-box"><span class="jc-fe-card-title" style="margin:0;">Documento Electrónico</span><div class="jc-fe-cufe-val">Comprobante emitido desde CAJOMA</div></div>';
+            : (esElectronica
+                ? '<div class="jc-fe-cufe-box"><span class="jc-fe-card-title" style="margin:0;">CUFE</span><div class="jc-fe-cufe-val">Factura electrónica validada ante la DIAN</div></div>'
+                : '<div class="jc-fe-cufe-box"><span class="jc-fe-card-title" style="margin:0;">Factura POS</span><div class="jc-fe-cufe-val" style="font-family: inherit; font-size: 12px;">Comprobante de venta en punto de venta · Sin validación electrónica en la DIAN</div></div>');
 
         return '' +
             '<div class="jc-fe-header">' +
@@ -398,7 +428,7 @@
                     '</div>' +
                 '</div>' +
                 '<div class="jc-fe-doc-col">' +
-                    '<span class="jc-fe-doc-kicker">Factura Electrónica</span>' +
+                    '<span class="jc-fe-doc-kicker">' + docKicker + '</span>' +
                     '<div class="jc-fe-doc-number">' + escapeHtml(data.numero) + '</div>' +
                     '<span class="jc-fe-status-pill ' + statusClass + '">' + escapeHtml(statusLabel) + '</span>' +
                 '</div>' +
@@ -415,7 +445,7 @@
                         (data.clienteEmail ? '<div class="jc-fe-meta-line"><strong>Correo:</strong> ' + escapeHtml(data.clienteEmail) + '</div>' : '') +
                     '</div>' +
                     '<div class="jc-fe-card">' +
-                        '<div class="jc-fe-card-title">Detalles de Emisión</div>' +
+                        '<div class="jc-fe-card-title">' + (esElectronica ? 'Detalles de Emisión' : 'Detalles de la Factura POS') + '</div>' +
                         metaLines.join('') +
                     '</div>' +
                 '</div>' +
@@ -499,6 +529,7 @@
         var data = normalizeInvoiceData(payload);
         currentInvoicePayload = data;
         currentPrintHandler = payload && typeof payload.onPrint === 'function' ? payload.onPrint : null;
+        overlay.setAttribute('aria-label', data.esElectronica ? 'Factura Electrónica' : 'Factura POS');
 
         var bodyEl = document.getElementById('jcFacturaModalBody');
         var footerEl = document.getElementById('jcFacturaModalFooter');
@@ -507,10 +538,10 @@
         var footerBtns = [];
         var printLabel = currentPrintHandler ? 'Imprimir POS / PDF' : 'Imprimir / PDF';
         footerBtns.push('<button type="button" class="jc-fe-btn jc-fe-btn-primary" id="jcFePrintBtn">' + iconSvg('imprimir') + '<span>' + printLabel + '</span></button>');
-        if (data.dianUrl) {
+        if (data.esElectronica && data.dianUrl) {
             footerBtns.push('<a class="jc-fe-btn jc-fe-btn-dian" href="' + escapeHtml(data.dianUrl) + '" target="_blank" rel="noopener">' + iconSvg('externo') + '<span>Verificar en DIAN</span></a>');
         }
-        if (data.qrUrl) {
+        if (data.esElectronica && data.qrUrl) {
             footerBtns.push('<a class="jc-fe-btn jc-fe-btn-qr" href="' + escapeHtml(data.qrUrl) + '" target="_blank" rel="noopener">' + iconSvg('qr') + '<span>Ver QR</span></a>');
         }
         footerBtns.push('<button type="button" class="jc-fe-btn jc-fe-btn-close" id="jcFeCloseBtn">Cerrar</button>');
@@ -541,7 +572,7 @@
         } catch (e) {}
         var printableData = Object.assign({}, data, { logoUrl: absoluteLogo, justEmitted: false });
 
-        return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Factura ' + escapeHtml(data.numero) + '</title>' +
+        return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>' + (printableData.esElectronica ? 'Factura Electrónica ' : 'Factura POS ') + escapeHtml(data.numero) + '</title>' +
             '<link rel="preconnect" href="https://fonts.googleapis.com">' +
             '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
             '<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +

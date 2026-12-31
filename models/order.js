@@ -196,6 +196,7 @@ const orderSchema = new mongoose.Schema({
     cufe: { type: String, default: null },         // CUFE de la factura DIAN
     numero: { type: String, default: null },       // Número generado (ej. SETT1)
     estado: { type: String, default: null },       // status desde MATIAS
+    tipo: { type: String, enum: ['electronica', 'pos'], default: null }, // Tipo de documento emitido
     fechaEmision: { type: Date, default: null },
     xmlUrl: { type: String, default: null },       // Link al XML
     pdfUrl: { type: String, default: null },       // Link al PDF

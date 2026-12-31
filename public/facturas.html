@@ -651,6 +651,11 @@
             color: #2E7D5B;
         }
 
+        .invoice-status.pos {
+            background: rgba(24, 58, 55, 0.11);
+            color: #183A37;
+        }
+
         .invoice-status.pendiente {
             background: rgba(183, 121, 31, 0.16);
             color: #B7791F;
@@ -1004,14 +1009,14 @@
                 <div class="stat-card">
                     <div class="stat-icon gold"><span data-icon="facturas"></span></div>
                     <div>
-                        <div class="stat-label">Total emitidas</div>
+                        <div class="stat-label">Total facturas</div>
                         <div class="stat-value" id="statTotal">–</div>
                     </div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon green"><span data-icon="visto"></span></div>
                     <div>
-                        <div class="stat-label">Procesadas</div>
+                        <div class="stat-label">Electrónicas validadas</div>
                         <div class="stat-value" id="statProcesadas">–</div>
                     </div>
                 </div>
@@ -1038,10 +1043,9 @@
                         <input id="searchInput" class="form-input" type="search" placeholder="Buscar por cliente, número, NIT, correo o CUFE…" autocomplete="off">
                     </div>
                     <select id="filterEstado" class="form-select">
-                        <option value="">Todos los estados</option>
-                        <option value="PROCESADA">Procesada</option>
-                        <option value="PENDIENTE">Pendiente</option>
-                        <option value="ERROR">Error</option>
+                        <option value="">Todos los documentos</option>
+                        <option value="ELECTRONICA">Factura Electrónica</option>
+                        <option value="POS">Factura POS</option>
                     </select>
                     <select id="filterMes" class="form-select">
                         <option value="">Todos los meses</option>
@@ -1174,6 +1178,24 @@
             return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
         }
 
+        function esFacturaElectronica(factura) {
+            if (!factura || !factura.facturaElectronica) return false;
+            const fe = factura.facturaElectronica;
+            const tipo = String(fe.tipo || '').toLowerCase();
+            if (tipo === 'pos') return false;
+            if (String(fe.estado || '').toUpperCase() !== 'PROCESADA') return false;
+            const numero = String(fe.numero || '').trim();
+            if (!numero || numero.toLowerCase() === 'sin número' || numero.toLowerCase() === 'sin numero') return false;
+            return Boolean(String(fe.cufe || '').trim() || String(fe.uuid || '').trim() || tipo === 'electronica');
+        }
+
+        function getNumeroDisplayFactura(factura) {
+            const fe = factura.facturaElectronica || {};
+            const numero = String(fe.numero || '').trim();
+            if (numero && numero !== 'Sin número') return numero;
+            return '#' + String(factura.id || '').slice(-6).toUpperCase();
+        }
+
         function getFechaFactura(factura) {
             return factura.fechaFactura || factura.facturaElectronica.fechaEmision || factura.createdAt;
         }
@@ -1198,9 +1220,11 @@
                 createdAt: order.createdAt,
                 fechaFactura: order.fechaFactura || null,
                 facturaElectronica: {
-                    numero: fe.numero || 'Sin número',
-                    estado: String(fe.estado || 'PENDIENTE').toUpperCase(),
-                    fechaEmision: fe.fechaEmision || order.createdAt,
+                    numero: fe.numero || '',
+                    estado: String(fe.estado || '').toUpperCase(),
+                    tipo: fe.tipo || null,
+                    uuid: fe.uuid || '',
+                    fechaEmision: fe.fechaEmision || null,
                     cufe: fe.cufe || '',
                     dianUrl: fe.dianUrl || '',
                     qrUrl: fe.qrUrl || ''
@@ -1286,7 +1310,7 @@
         function updateStats(lista) {
             document.getElementById('statTotal').textContent = lista.length;
             document.getElementById('statProcesadas').textContent = lista.filter(function (factura) {
-                return factura.facturaElectronica.estado === 'PROCESADA';
+                return esFacturaElectronica(factura) && factura.facturaElectronica.estado === 'PROCESADA';
             }).length;
             document.getElementById('statMonto').textContent = fmt(lista.reduce(function (sum, factura) {
                 return sum + factura.total;
@@ -1310,11 +1334,14 @@
                     factura.mesa,
                     factura.metodoPago,
                     fe.numero,
+                    getNumeroDisplayFactura(factura),
                     fe.cufe
                 ].join(' ').toLowerCase();
 
+                const esEle = esFacturaElectronica(factura);
                 if (query && text.indexOf(query) === -1) return false;
-                if (estado && fe.estado !== estado) return false;
+                if (estado === 'ELECTRONICA' && !esEle) return false;
+                if (estado === 'POS' && esEle) return false;
                 if (mes && monthKey(getFechaFactura(factura)) !== mes) return false;
                 return true;
             });
@@ -1323,11 +1350,15 @@
             renderTable(filtered);
         }
 
-        function statusMarkup(estado) {
-            const label = estado === 'PROCESADA' ? 'Procesada' : estado === 'ERROR' ? 'Error' : 'Pendiente';
-            const className = estado === 'PROCESADA' ? 'procesada' : estado === 'ERROR' ? 'error' : 'pendiente';
-            const iconName = estado === 'PROCESADA' ? 'visto' : estado === 'ERROR' ? 'error' : 'reloj';
-            return '<span class="invoice-status ' + className + '">' + icon(iconName) + '<span>' + label + '</span></span>';
+        function statusMarkup(factura) {
+            const fe = factura.facturaElectronica || {};
+            if (esFacturaElectronica(factura)) {
+                return '<span class="invoice-status procesada">' + icon('visto') + '<span>Validada DIAN</span></span>';
+            }
+            if (String(fe.estado || '').toUpperCase() === 'ERROR') {
+                return '<span class="invoice-status error">' + icon('error') + '<span>Error</span></span>';
+            }
+            return '<span class="invoice-status pos">' + icon('imprimir') + '<span>Factura POS</span></span>';
         }
 
         function renderTable(lista) {
@@ -1340,19 +1371,22 @@
 
             const rows = lista.map(function (factura) {
                 const fe = factura.facturaElectronica;
+                const esEle = esFacturaElectronica(factura);
                 const date = fmtDate(getFechaFactura(factura));
-                const dianUrl = safeUrl(fe.dianUrl);
-                const qrUrl = safeUrl(fe.qrUrl);
-                const cufe = String(fe.cufe || '');
+                const dianUrl = esEle ? safeUrl(fe.dianUrl) : '';
+                const qrUrl = esEle ? safeUrl(fe.qrUrl) : '';
+                const cufe = esEle ? String(fe.cufe || '') : '';
                 const shortCufe = cufe ? cufe.substring(0, 12) + '…' : '–';
 
                 const verAction = '<button type="button" class="table-action ver" data-ver-factura="' + escapeHtml(factura.id) + '">' + icon('facturas') + '<span>Ver</span></button>';
                 const imprimirAction = '<button type="button" class="table-action imprimir" data-imprimir-factura="' + escapeHtml(factura.id) + '" title="Imprimir factura POS">' + icon('imprimir') + '<span>Imprimir</span></button>';
                 const editarAction = '<button type="button" class="table-action editar" data-editar-fecha="' + escapeHtml(factura.id) + '" title="Editar fecha de la factura"><svg class="jc-icon" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg><span>Editar</span></button>';
 
-                const dianAction = dianUrl
-                    ? '<a class="table-action dian" href="' + escapeHtml(dianUrl) + '" target="_blank" rel="noopener">' + icon('externo') + '<span>DIAN</span></a>'
-                    : '<span class="table-action dian disabled">' + icon('externo') + '<span>DIAN</span></span>';
+                const dianAction = !esEle
+                    ? ''
+                    : (dianUrl
+                        ? '<a class="table-action dian" href="' + escapeHtml(dianUrl) + '" target="_blank" rel="noopener">' + icon('externo') + '<span>DIAN</span></a>'
+                        : '<span class="table-action dian disabled">' + icon('externo') + '<span>DIAN</span></span>');
 
                 const qrAction = qrUrl
                     ? '<a class="table-action qr" href="' + escapeHtml(qrUrl) + '" target="_blank" rel="noopener">' + icon('qr') + '<span>QR</span></a>'
@@ -1370,10 +1404,10 @@
                     : '';
 
                 return '<tr>'
-                    + '<td><span class="invoice-number">' + icon('facturas') + escapeHtml(fe.numero) + '</span></td>'
+                    + '<td><span class="invoice-number">' + icon('facturas') + escapeHtml(getNumeroDisplayFactura(factura)) + '</span></td>'
                     + '<td><div class="client-inline"><span class="client-name">' + escapeHtml(factura.clienteNombre) + '</span>' + nit + '</div>' + email + '</td>'
                     + '<td><span class="amount">' + fmt(factura.total) + '</span></td>'
-                    + '<td>' + statusMarkup(fe.estado) + '</td>'
+                    + '<td>' + statusMarkup(factura) + '</td>'
                     + '<td><span class="cufe-text" title="' + escapeHtml(cufe) + '">' + escapeHtml(shortCufe) + '</span></td>'
                     + '<td><div class="date-text">' + escapeHtml(date.fecha) + '</div><div class="time-text">' + escapeHtml(date.hora) + '</div></td>'
                     + '<td><div class="actions-cell">' + verAction + imprimirAction + editarAction + dianAction + qrAction + cufeAction + '</div></td>'
@@ -1382,7 +1416,7 @@
 
             wrap.innerHTML = '<table class="data-table">'
                 + '<thead><tr>'
-                + '<th>Número</th><th>Cliente</th><th>Monto</th><th>Estado</th><th>CUFE</th><th>Fecha emisión</th><th>Acciones</th>'
+                + '<th>Número</th><th>Cliente</th><th>Monto</th><th>Tipo / Estado</th><th>CUFE</th><th>Fecha</th><th>Acciones</th>'
                 + '</tr></thead><tbody>' + rows + '</tbody></table>';
         }
 
@@ -1471,12 +1505,12 @@
             let fechaActual = new Date(getFechaFactura(factura));
             if (Number.isNaN(fechaActual.getTime())) fechaActual = new Date();
 
-            const esProcesada = factura.facturaElectronica.estado === 'PROCESADA';
+            const esProcesada = esFacturaElectronica(factura);
             let restablecerOriginal = false;
 
             const formHtml =
                 '<div class="editar-fecha-form">' +
-                    '<div class="editar-fecha-meta">Factura <strong>' + escapeHtml(factura.facturaElectronica.numero) + '</strong> · ' + escapeHtml(factura.clienteNombre) + '</div>' +
+                    '<div class="editar-fecha-meta">' + (esProcesada ? 'Factura Electrónica' : 'Factura POS') + ' <strong>' + escapeHtml(getNumeroDisplayFactura(factura)) + '</strong> · ' + escapeHtml(factura.clienteNombre) + '</div>' +
                     '<div class="editar-fecha-row">' +
                         '<div class="editar-fecha-field">' +
                             '<label class="editar-fecha-label" for="editarFechaInput">Fecha</label>' +
@@ -1609,6 +1643,7 @@
                     const factura = allFacturas.find(function (item) { return item.id === id; });
                     if (factura && window.jcFacturaUI) {
                         window.jcFacturaUI.openInvoiceModal({
+                            tipo: factura.facturaElectronica.tipo || null,
                             facturaElectronica: factura.facturaElectronica,
                             order: factura,
                             emisor: emisorInfo,
