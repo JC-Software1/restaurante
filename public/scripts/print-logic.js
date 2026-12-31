@@ -158,8 +158,13 @@
             }
         }
 
-        function generarTextoFactura() {
-            const fecha = new Date(pedidoParaImprimir.createdAt);
+        function generarTextoFactura(pedidoCustom) {
+            const pedido = pedidoCustom || (typeof pedidoParaImprimir !== 'undefined' ? pedidoParaImprimir : null);
+            if (!pedido) return '';
+            const esPersonalizado = Boolean(pedidoCustom);
+            const fechaBase = pedido.fechaFactura || pedido.createdAt;
+            let fecha = new Date(fechaBase);
+            if (Number.isNaN(fecha.getTime())) fecha = new Date();
             const fechaStr = fecha.toLocaleDateString('es-CO', {
                 day: '2-digit', month: '2-digit', year: 'numeric'
             });
@@ -167,17 +172,21 @@
                 hour: '2-digit', minute: '2-digit'
             });
 
-            const metodoPago = typeof metodoPagoSeleccionado !== 'undefined' ? metodoPagoSeleccionado : 'efectivo';
+            const metodoPagoRaw = esPersonalizado
+                ? (pedido.metodoPago || 'efectivo')
+                : (typeof metodoPagoSeleccionado !== 'undefined' ? metodoPagoSeleccionado : 'efectivo');
+            const metodoPago = String(metodoPagoRaw || 'efectivo').toLowerCase();
             const metodoPagoTexto = metodoPago === 'transferencia' ? 'TRANSFERENCIA' : metodoPago === 'mixto' ? 'MIXTO' : 'EFECTIVO';
 
-            const currUser = typeof currentUser !== 'undefined' ? currentUser : {};
-            const nombreRestaurante = currUser.nombreRestaurante || 'RESTAURANTE';
-            const nitRestaurante = currUser.nitRestaurante ? `NIT: ${currUser.nitRestaurante}` : '';
+            const currUser = typeof currentUser !== 'undefined' && currentUser ? currentUser : {};
+            const nombreRestaurante = pedido.restauranteNombre || currUser.nombreRestaurante || 'RESTAURANTE';
+            const nitValor = pedido.nitRestaurante || currUser.nitRestaurante || '';
+            const nitRestaurante = nitValor ? `NIT: ${nitValor}` : '';
 
-            const cliNom = typeof clienteNombreSeleccionado !== 'undefined' ? clienteNombreSeleccionado : '';
-            const cliCcNit = typeof clienteCcNitSeleccionado !== 'undefined' ? clienteCcNitSeleccionado : '';
-            const clienteNom = pedidoParaImprimir.clienteNombre || cliNom || '';
-            const clienteNit = pedidoParaImprimir.clienteCcNit || cliCcNit || '';
+            const cliNom = esPersonalizado ? '' : (typeof clienteNombreSeleccionado !== 'undefined' ? clienteNombreSeleccionado : '');
+            const cliCcNit = esPersonalizado ? '' : (typeof clienteCcNitSeleccionado !== 'undefined' ? clienteCcNitSeleccionado : '');
+            const clienteNom = pedido.clienteNombre || cliNom || '';
+            const clienteNit = pedido.clienteCcNit || cliCcNit || '';
 
             const ancho = 32;
             function center(texto) {
@@ -212,23 +221,32 @@
                 texto += col2('Cliente:', clienteNom.toUpperCase()) + '\n';
                 if (clienteNit) texto += col2('CC/NIT:', clienteNit) + '\n';
             }
-            texto += col2('Mesa:', pedidoParaImprimir.mesa) + '\n';
-            texto += col2('Pedido:', '#' + pedidoParaImprimir._id.slice(-6).toUpperCase()) + '\n';
+            texto += col2('Mesa:', pedido.mesa || '') + '\n';
+            texto += col2('Pedido:', '#' + String(pedido._id || '').slice(-6).toUpperCase()) + '\n';
             texto += separador('-') + '\n';
 
             texto += '\n' + center(metodoPagoTexto) + '\n';
-            if (metodoPago === 'mixto' && typeof window !== 'undefined' && Array.isArray(window._pagosMixtosParaPago)) {
-                window._pagosMixtosParaPago.forEach(p => {
+            if (metodoPago === 'mixto') {
+                let detalleMixto = [];
+                if (esPersonalizado) {
+                    detalleMixto = obtenerDetalleMixtoDesdePagos(pedido.pagos);
+                } else if (typeof window !== 'undefined' && Array.isArray(window._pagosMixtosParaPago)) {
+                    detalleMixto = window._pagosMixtosParaPago;
+                }
+                detalleMixto.forEach(p => {
                     const etiqueta = p.metodo === 'transferencia' ? 'Transferencia:' : 'Efectivo:';
                     texto += col2(etiqueta, `$${Number(p.monto || 0).toLocaleString('es-CO')}`) + '\n';
                 });
             }
             texto += separador('-') + '\n';
 
-            pedidoParaImprimir.items.forEach(item => {
-                const nombre = item.productoInfo ? item.productoInfo.nombre : (item.nombreProducto || 'Producto');
-                const cantidad = item.cantidad;
-                const precio = item.precio;
+            const itemsPedido = Array.isArray(pedido.items) ? pedido.items : [];
+            itemsPedido.forEach(item => {
+                const nombre = (item.productoInfo && item.productoInfo.nombre)
+                    || (item.producto && typeof item.producto === 'object' && item.producto.nombre)
+                    || item.nombreProducto || item.nombre || 'Producto';
+                const cantidad = Number(item.cantidad || 1);
+                const precio = Number(item.precio || 0);
                 const subtotal = cantidad * precio;
 
                 texto += '\n' + nombre + '\n';
@@ -236,7 +254,7 @@
             });
 
             texto += '\n' + separador('=') + '\n';
-            texto += col2('TOTAL:', `$${pedidoParaImprimir.total.toLocaleString('es-CO')}`) + '\n';
+            texto += col2('TOTAL:', `$${Number(pedido.total || 0).toLocaleString('es-CO')}`) + '\n';
             texto += separador('-') + '\n\n';
 
             texto += center('¡Gracias por su compra!') + '\n';
@@ -246,12 +264,35 @@
             return texto;
         }
 
-        function imprimirVentanaNueva() {
-            const textoFactura = generarTextoFactura();
+        function obtenerDetalleMixtoDesdePagos(pagos) {
+            const totales = { efectivo: 0, transferencia: 0 };
+            (Array.isArray(pagos) ? pagos : []).forEach(p => {
+                const m = String((p && p.metodo) || '').toLowerCase();
+                const monto = Number((p && p.monto) || 0);
+                if (m === 'efectivo' || m === 'transferencia') {
+                    if (monto > 0) totales[m] += monto;
+                }
+            });
+            const detalle = [];
+            if (totales.efectivo > 0) detalle.push({ metodo: 'efectivo', monto: totales.efectivo });
+            if (totales.transferencia > 0) detalle.push({ metodo: 'transferencia', monto: totales.transferencia });
+            return detalle;
+        }
+
+        function imprimirVentanaNueva(pedidoCustom) {
+            const textoFactura = generarTextoFactura(pedidoCustom);
+            const textoSeguro = textoFactura
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
 
             const win = window.open('', '_blank', 'width=380,height=600,menubar=no,toolbar=no,location=no,status=no');
             if (!win) {
-                Swal.fire('Error', 'Permite ventanas emergentes para imprimir', 'error');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire('Error', 'Permite ventanas emergentes para imprimir', 'error');
+                } else if (typeof alert !== 'undefined') {
+                    alert('Permite ventanas emergentes para imprimir');
+                }
                 return;
             }
 
@@ -281,7 +322,7 @@
         }
     </style>
 </head>
-<body>${textoFactura}</body>
+<body>${textoSeguro}</body>
 </html>`);
             win.document.close();
             win.focus();

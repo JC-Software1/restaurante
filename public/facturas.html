@@ -742,6 +742,99 @@
             border-color: rgba(201, 162, 39, 0.35);
         }
 
+        .table-action.editar {
+            color: #8A640E;
+            background: rgba(201, 162, 39, 0.12);
+            border-color: rgba(201, 162, 39, 0.45);
+        }
+
+        .table-action.editar:hover {
+            background: rgba(201, 162, 39, 0.22);
+        }
+
+        .table-action.imprimir {
+            color: #183A37;
+            background: rgba(24, 58, 55, 0.08);
+            border-color: rgba(24, 58, 55, 0.3);
+        }
+
+        .editar-fecha-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 10px;
+            text-align: left;
+        }
+
+        .editar-fecha-meta {
+            font-size: 13px;
+            color: #6B614F;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .editar-fecha-row {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 12px;
+        }
+
+        .editar-fecha-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .editar-fecha-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #6B614F;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .editar-fecha-input {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #D8CDB3;
+            border-radius: 12px;
+            background: #FBF7EE;
+            color: #2B2118;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .editar-fecha-input:focus {
+            border-color: #C9A227;
+            box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.18);
+        }
+
+        .editar-fecha-nota {
+            font-size: 12px;
+            line-height: 1.45;
+            color: #6B614F;
+            background: rgba(201, 162, 39, 0.1);
+            border: 1px solid rgba(201, 162, 39, 0.3);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .editar-fecha-btn-reset {
+            align-self: flex-start;
+            border: none;
+            background: transparent;
+            color: #183A37;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            text-decoration: underline;
+            cursor: pointer;
+            padding: 2px 0;
+        }
+
         .table-action.disabled {
             opacity: 0.4;
             pointer-events: none;
@@ -833,6 +926,7 @@
         }
     </style>
     <link rel="stylesheet" href="/theme.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
     <script src="/performance-mode.js" defer></script>
@@ -1080,9 +1174,12 @@
             return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
         }
 
+        function getFechaFactura(factura) {
+            return factura.fechaFactura || factura.facturaElectronica.fechaEmision || factura.createdAt;
+        }
+
         function sortDate(factura) {
-            const value = factura.facturaElectronica.fechaEmision || factura.createdAt;
-            const date = new Date(value);
+            const date = new Date(getFechaFactura(factura));
             return Number.isNaN(date.getTime()) ? 0 : date.getTime();
         }
 
@@ -1093,11 +1190,13 @@
                 mesa: order.mesa || '',
                 total: Number(order.total || 0),
                 items: Array.isArray(order.items) ? order.items : [],
+                pagos: Array.isArray(order.pagos) ? order.pagos : [],
                 clienteNombre: order.clienteNombre || 'Consumidor Final',
                 clienteCcNit: order.clienteCcNit || '',
                 clienteEmail: order.clienteEmail || '',
                 metodoPago: order.metodoPago || '',
                 createdAt: order.createdAt,
+                fechaFactura: order.fechaFactura || null,
                 facturaElectronica: {
                     numero: fe.numero || 'Sin número',
                     estado: String(fe.estado || 'PENDIENTE').toUpperCase(),
@@ -1168,7 +1267,7 @@
             const meses = new Set();
 
             allFacturas.forEach(function (factura) {
-                const key = monthKey(factura.facturaElectronica.fechaEmision);
+                const key = monthKey(getFechaFactura(factura));
                 if (key) meses.add(key);
             });
 
@@ -1216,7 +1315,7 @@
 
                 if (query && text.indexOf(query) === -1) return false;
                 if (estado && fe.estado !== estado) return false;
-                if (mes && monthKey(fe.fechaEmision) !== mes) return false;
+                if (mes && monthKey(getFechaFactura(factura)) !== mes) return false;
                 return true;
             });
 
@@ -1241,13 +1340,15 @@
 
             const rows = lista.map(function (factura) {
                 const fe = factura.facturaElectronica;
-                const date = fmtDate(fe.fechaEmision);
+                const date = fmtDate(getFechaFactura(factura));
                 const dianUrl = safeUrl(fe.dianUrl);
                 const qrUrl = safeUrl(fe.qrUrl);
                 const cufe = String(fe.cufe || '');
                 const shortCufe = cufe ? cufe.substring(0, 12) + '…' : '–';
 
                 const verAction = '<button type="button" class="table-action ver" data-ver-factura="' + escapeHtml(factura.id) + '">' + icon('facturas') + '<span>Ver</span></button>';
+                const imprimirAction = '<button type="button" class="table-action imprimir" data-imprimir-factura="' + escapeHtml(factura.id) + '" title="Imprimir factura POS">' + icon('imprimir') + '<span>Imprimir</span></button>';
+                const editarAction = '<button type="button" class="table-action editar" data-editar-fecha="' + escapeHtml(factura.id) + '" title="Editar fecha de la factura"><svg class="jc-icon" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg><span>Editar</span></button>';
 
                 const dianAction = dianUrl
                     ? '<a class="table-action dian" href="' + escapeHtml(dianUrl) + '" target="_blank" rel="noopener">' + icon('externo') + '<span>DIAN</span></a>'
@@ -1275,7 +1376,7 @@
                     + '<td>' + statusMarkup(fe.estado) + '</td>'
                     + '<td><span class="cufe-text" title="' + escapeHtml(cufe) + '">' + escapeHtml(shortCufe) + '</span></td>'
                     + '<td><div class="date-text">' + escapeHtml(date.fecha) + '</div><div class="time-text">' + escapeHtml(date.hora) + '</div></td>'
-                    + '<td><div class="actions-cell">' + verAction + dianAction + qrAction + cufeAction + '</div></td>'
+                    + '<td><div class="actions-cell">' + verAction + imprimirAction + editarAction + dianAction + qrAction + cufeAction + '</div></td>'
                     + '</tr>';
             }).join('');
 
@@ -1305,6 +1406,180 @@
             }
         }
 
+        function pad2(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function toDateInputValue(date) {
+            return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+        }
+
+        function toTimeInputValue(date) {
+            return pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+        }
+
+        function getEmisorParaTicket() {
+            let usuarioLocal = {};
+            try {
+                usuarioLocal = JSON.parse(localStorage.getItem('usuario') || sessionStorage.getItem('usuario') || '{}') || {};
+            } catch (e) {}
+            const nitBase = emisorInfo.nit || usuarioLocal.nitRestaurante || '';
+            const nitTexto = nitBase && emisorInfo.dv && String(nitBase).indexOf('-') === -1
+                ? nitBase + '-' + emisorInfo.dv
+                : nitBase;
+            return {
+                nombreRestaurante: emisorInfo.nombreRestaurante || emisorInfo.nombreEmpresa || usuarioLocal.nombreRestaurante || 'RESTAURANTE',
+                nitRestaurante: nitTexto
+            };
+        }
+
+        function imprimirFacturaDesdeHistorial(facturaId) {
+            const factura = allFacturas.find(function (item) { return item.id === facturaId; });
+            if (!factura) {
+                showToast('No se encontró la factura para imprimir');
+                return;
+            }
+            if (typeof window.imprimirVentanaNueva !== 'function') {
+                showToast('No se pudo cargar el módulo de impresión');
+                return;
+            }
+
+            const emisor = getEmisorParaTicket();
+            const fechaFactura = getFechaFactura(factura);
+            const pedidoTicket = {
+                _id: factura.id,
+                mesa: factura.mesa || '',
+                items: Array.isArray(factura.items) ? factura.items : [],
+                total: Number(factura.total || 0),
+                metodoPago: factura.metodoPago || 'efectivo',
+                pagos: Array.isArray(factura.pagos) ? factura.pagos : [],
+                clienteNombre: factura.clienteNombre || '',
+                clienteCcNit: factura.clienteCcNit || '',
+                fechaFactura: fechaFactura,
+                createdAt: fechaFactura,
+                restauranteNombre: emisor.nombreRestaurante,
+                nitRestaurante: emisor.nitRestaurante
+            };
+
+            window.imprimirVentanaNueva(pedidoTicket);
+        }
+
+        async function editarFechaFactura(facturaId) {
+            const factura = allFacturas.find(function (item) { return item.id === facturaId; });
+            if (!factura || typeof Swal === 'undefined') return;
+
+            let fechaActual = new Date(getFechaFactura(factura));
+            if (Number.isNaN(fechaActual.getTime())) fechaActual = new Date();
+
+            const esProcesada = factura.facturaElectronica.estado === 'PROCESADA';
+            let restablecerOriginal = false;
+
+            const formHtml =
+                '<div class="editar-fecha-form">' +
+                    '<div class="editar-fecha-meta">Factura <strong>' + escapeHtml(factura.facturaElectronica.numero) + '</strong> · ' + escapeHtml(factura.clienteNombre) + '</div>' +
+                    '<div class="editar-fecha-row">' +
+                        '<div class="editar-fecha-field">' +
+                            '<label class="editar-fecha-label" for="editarFechaInput">Fecha</label>' +
+                            '<input id="editarFechaInput" type="date" class="editar-fecha-input" value="' + toDateInputValue(fechaActual) + '" min="2000-01-01" max="2100-12-31">' +
+                        '</div>' +
+                        '<div class="editar-fecha-field">' +
+                            '<label class="editar-fecha-label" for="editarHoraInput">Hora</label>' +
+                            '<input id="editarHoraInput" type="time" class="editar-fecha-input" value="' + toTimeInputValue(fechaActual) + '">' +
+                        '</div>' +
+                    '</div>' +
+                    (esProcesada ? '<div class="editar-fecha-nota">Nota: la factura electrónica ya validada en la DIAN conserva su fecha fiscal en el XML. Este cambio se verá en el historial y en la factura POS al imprimirla.</div>' : '') +
+                    (factura.fechaFactura ? '<button type="button" id="btnRestablecerFechaFactura" class="editar-fecha-btn-reset">Volver a la fecha original</button>' : '') +
+                '</div>';
+
+            const result = await Swal.fire({
+                title: 'Editar fecha de la factura',
+                html: formHtml,
+                showCancelButton: true,
+                confirmButtonText: 'Guardar fecha',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#183A37',
+                cancelButtonColor: '#6B614F',
+                showLoaderOnConfirm: true,
+                focusConfirm: false,
+                customClass: {
+                    popup: 'jc-fe-swal-popup',
+                    title: 'jc-fe-swal-title',
+                    confirmButton: 'jc-fe-swal-btn-confirm',
+                    cancelButton: 'jc-fe-swal-btn-cancel'
+                },
+                didOpen: function () {
+                    const container = Swal.getContainer();
+                    if (container) container.style.zIndex = '10050';
+                    const btnReset = document.getElementById('btnRestablecerFechaFactura');
+                    if (btnReset) {
+                        btnReset.addEventListener('click', function () {
+                            restablecerOriginal = true;
+                            Swal.clickConfirm();
+                        });
+                    }
+                },
+                preConfirm: async function () {
+                    let bodyPayload;
+                    if (restablecerOriginal) {
+                        bodyPayload = { fecha: null };
+                    } else {
+                        const fechaVal = (document.getElementById('editarFechaInput') ? document.getElementById('editarFechaInput').value : '').trim();
+                        const horaVal = (document.getElementById('editarHoraInput') ? document.getElementById('editarHoraInput').value : '').trim();
+                        const mFecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaVal);
+                        const mHora = /^(\d{2}):(\d{2})$/.exec(horaVal);
+                        if (!mFecha || !mHora) {
+                            Swal.showValidationMessage('Ingresa una fecha y hora válidas');
+                            return false;
+                        }
+                        const anio = Number(mFecha[1]);
+                        const mes = Number(mFecha[2]);
+                        const dia = Number(mFecha[3]);
+                        const hora = Number(mHora[1]);
+                        const minuto = Number(mHora[2]);
+                        if (anio < 2000 || anio > 2100 || mes < 1 || mes > 12 || dia < 1 || hora > 23 || minuto > 59) {
+                            Swal.showValidationMessage('La fecha u hora está fuera de rango');
+                            return false;
+                        }
+                        const nuevaFecha = new Date(anio, mes - 1, dia, hora, minuto, 0, 0);
+                        if (Number.isNaN(nuevaFecha.getTime()) || nuevaFecha.getDate() !== dia || nuevaFecha.getMonth() !== mes - 1) {
+                            Swal.showValidationMessage('La fecha ingresada no existe en el calendario');
+                            return false;
+                        }
+                        bodyPayload = { fecha: nuevaFecha.toISOString() };
+                    }
+
+                    try {
+                        const res = await fetch(API_URL + '/facturacion/' + encodeURIComponent(facturaId) + '/fecha', {
+                            method: 'PATCH',
+                            headers: authHeaders(),
+                            body: JSON.stringify(bodyPayload)
+                        });
+                        const json = await res.json().catch(function () { return {}; });
+                        if (!res.ok || !json.success) {
+                            Swal.showValidationMessage(json.message || 'No fue posible actualizar la fecha');
+                            return false;
+                        }
+                        return json;
+                    } catch (err) {
+                        Swal.showValidationMessage('Error de conexión al guardar la fecha');
+                        return false;
+                    }
+                },
+                allowOutsideClick: function () {
+                    return !Swal.isLoading();
+                }
+            });
+
+            if (result.isConfirmed && result.value) {
+                const data = result.value.data || {};
+                factura.fechaFactura = data.fechaFactura || null;
+                allFacturas.sort(function (a, b) { return sortDate(b) - sortDate(a); });
+                buildMonthFilter();
+                applyFilters();
+                showToast(data.fechaFactura ? 'Fecha de la factura actualizada' : 'Fecha original restablecida');
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             hydrateIcons();
             populateSidebar();
@@ -1318,6 +1593,16 @@
             document.getElementById('filterEstado').addEventListener('change', applyFilters);
             document.getElementById('filterMes').addEventListener('change', applyFilters);
             document.getElementById('tableWrap').addEventListener('click', function (event) {
+                const imprimirBtn = event.target.closest('[data-imprimir-factura]');
+                if (imprimirBtn) {
+                    imprimirFacturaDesdeHistorial(imprimirBtn.getAttribute('data-imprimir-factura'));
+                    return;
+                }
+                const editarBtn = event.target.closest('[data-editar-fecha]');
+                if (editarBtn) {
+                    editarFechaFactura(editarBtn.getAttribute('data-editar-fecha'));
+                    return;
+                }
                 const verBtn = event.target.closest('[data-ver-factura]');
                 if (verBtn) {
                     const id = verBtn.getAttribute('data-ver-factura');
@@ -1327,9 +1612,11 @@
                             facturaElectronica: factura.facturaElectronica,
                             order: factura,
                             emisor: emisorInfo,
+                            fechaEmision: getFechaFactura(factura),
                             clienteNombre: factura.clienteNombre,
                             clienteCcNit: factura.clienteCcNit,
-                            clienteEmail: factura.clienteEmail
+                            clienteEmail: factura.clienteEmail,
+                            onPrint: function () { imprimirFacturaDesdeHistorial(id); }
                         });
                     }
                     return;
@@ -1341,6 +1628,7 @@
             loadFacturas();
         });
     </script>
+    <script src="scripts/print-logic.js"></script>
     <script src="scripts/factura-electronica-ui.js"></script>
     <script src="/floating-actions.js" defer></script>
 </body>

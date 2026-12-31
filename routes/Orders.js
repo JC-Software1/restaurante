@@ -501,6 +501,7 @@ router.get('/', protect, checkPermission('verPedidos'), async (req, res) => {
       clienteCcNit: 1,
       clienteEmail: 1,
       facturaElectronica: 1,
+      fechaFactura: 1,
       hubOrderGroup: 1,
       meseroHubId: 1,
       mesero: 1

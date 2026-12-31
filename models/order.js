@@ -185,6 +185,12 @@ const orderSchema = new mongoose.Schema({
   },
   
   // ✅ FACTURACIÓN ELECTRÓNICA MATIAS
+  // ✅ Fecha personalizada de la factura (editable en Historial de Facturas)
+  fechaFactura: {
+    type: Date,
+    default: null
+  },
+
   facturaElectronica: {
     uuid: { type: String, default: null },         // ID en MATIAS API
     cufe: { type: String, default: null },         // CUFE de la factura DIAN

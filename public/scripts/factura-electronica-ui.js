@@ -10,6 +10,7 @@
     var STYLE_ID = 'jc-factura-ui-styles';
     var MODAL_ID = 'jcFacturaModalOverlay';
     var currentInvoicePayload = null;
+    var currentPrintHandler = null;
 
     function escapeHtml(value) {
         return String(value == null ? '' : value)
@@ -497,13 +498,15 @@
         var overlay = ensureModalElement();
         var data = normalizeInvoiceData(payload);
         currentInvoicePayload = data;
+        currentPrintHandler = payload && typeof payload.onPrint === 'function' ? payload.onPrint : null;
 
         var bodyEl = document.getElementById('jcFacturaModalBody');
         var footerEl = document.getElementById('jcFacturaModalFooter');
         bodyEl.innerHTML = buildInvoiceContentHtml(data);
 
         var footerBtns = [];
-        footerBtns.push('<button type="button" class="jc-fe-btn jc-fe-btn-primary" id="jcFePrintBtn">' + iconSvg('imprimir') + '<span>Imprimir / PDF</span></button>');
+        var printLabel = currentPrintHandler ? 'Imprimir POS / PDF' : 'Imprimir / PDF';
+        footerBtns.push('<button type="button" class="jc-fe-btn jc-fe-btn-primary" id="jcFePrintBtn">' + iconSvg('imprimir') + '<span>' + printLabel + '</span></button>');
         if (data.dianUrl) {
             footerBtns.push('<a class="jc-fe-btn jc-fe-btn-dian" href="' + escapeHtml(data.dianUrl) + '" target="_blank" rel="noopener">' + iconSvg('externo') + '<span>Verificar en DIAN</span></a>');
         }
@@ -514,6 +517,10 @@
         footerEl.innerHTML = footerBtns.join('');
 
         document.getElementById('jcFePrintBtn').addEventListener('click', function () {
+            if (currentPrintHandler) {
+                currentPrintHandler();
+                return;
+            }
             printInvoice(currentInvoicePayload);
         });
         document.getElementById('jcFeCloseBtn').addEventListener('click', closeInvoiceModal);

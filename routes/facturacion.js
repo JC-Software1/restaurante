@@ -204,5 +204,64 @@ router.get('/historial', protect, async (req, res) => {
     }
 });
 
+// 4. Editar fecha de la factura (solo afecta el historial y la reimpresión POS; no altera createdAt ni el XML DIAN)
+router.patch('/:orderId/fecha', protect, async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        const mongoose = require('mongoose');
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({ success: false, message: 'ID de factura inválido' });
+        }
+
+        const query = { _id: orderId };
+        if (req.user && req.user.rol === 'superadmin') {
+            // Superadmin puede editar cualquier factura
+        } else if (req.userIdsRestaurante && req.userIdsRestaurante.length > 0) {
+            query.userId = { $in: req.userIdsRestaurante };
+        } else {
+            query.userId = req.user._id;
+        }
+
+        const order = await Order.findOne(query);
+        if (!order) {
+            return res.status(404).json({ success: false, message: 'Factura no encontrada' });
+        }
+
+        const { fecha } = req.body || {};
+        if (fecha === null || fecha === undefined || fecha === '') {
+            order.fechaFactura = null;
+        } else {
+            const nuevaFecha = new Date(fecha);
+            if (Number.isNaN(nuevaFecha.getTime())) {
+                return res.status(400).json({ success: false, message: 'La fecha enviada no es válida' });
+            }
+            const anio = nuevaFecha.getUTCFullYear();
+            if (anio < 2000 || anio > 2100) {
+                return res.status(400).json({ success: false, message: 'La fecha debe estar entre los años 2000 y 2100' });
+            }
+            order.fechaFactura = nuevaFecha;
+        }
+
+        await order.save();
+
+        const fechaOriginal = order.facturaElectronica && order.facturaElectronica.fechaEmision
+            ? order.facturaElectronica.fechaEmision
+            : order.createdAt;
+
+        res.json({
+            success: true,
+            message: order.fechaFactura ? 'Fecha de la factura actualizada' : 'Se restableció la fecha original',
+            data: {
+                _id: order._id,
+                fechaFactura: order.fechaFactura,
+                fechaEfectiva: order.fechaFactura || fechaOriginal
+            }
+        });
+    } catch (error) {
+        console.error('Error al editar fecha de factura:', error);
+        res.status(500).json({ success: false, message: error.message || 'Error al actualizar la fecha' });
+    }
+});
+
 module.exports = router;
 
