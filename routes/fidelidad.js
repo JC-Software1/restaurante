@@ -144,7 +144,7 @@ function buildPublicCardPayload(cliente, adminUser, baseUrl) {
 
 function getRequestBaseUrl(req) {
   const proto = (req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
-  const host = req.get('host') || 'restaurante-8cji.onrender.com';
+  const host = req.get('host') || 'restaurante-1-1bo2.onrender.com';
   return `${proto}://${host}`;
 }
 

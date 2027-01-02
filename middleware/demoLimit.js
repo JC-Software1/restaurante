@@ -84,6 +84,7 @@ function middlewareRutasDemo(req, res, next) {
   const metodo = String(req.method || 'GET').toUpperCase();
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(metodo)) return next();
   if (/\/api\/auth\//.test(String(req.originalUrl || req.path || ''))) return next();
+  if (/\/api\/push\/notificar-usuario\/?$/.test(String(req.originalUrl || req.path || ''))) return next();
   return middlewareDemoGlobal(req, res, next);
 }
 

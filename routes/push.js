@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
+const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const PushToken = require('../models/PushToken');
+const User = require('../models/User');
 
 // Registrar token push (clientes con mesa o personal autenticado)
 router.post('/register', async (req, res) => {
@@ -138,5 +141,95 @@ async function unregisterHandler(req, res) {
 
 router.delete('/unregister', unregisterHandler);
 router.post('/unregister', unregisterHandler);
+
+router.post('/notificar-usuario', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.split(' ')[1];
+        if (!token) {
+            return res.status(401).json({ success: false, message: 'No autorizado' });
+        }
+
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion'
+        );
+        const superadmin = await User.findById(decoded.id || decoded.userId);
+        if (!superadmin || superadmin.rol !== 'superadmin') {
+            return res.status(403).json({ success: false, message: 'Solo el superadministrador puede enviar notificaciones' });
+        }
+
+        const { userId, titulo, mensaje } = req.body || {};
+        const tituloLimpio = typeof titulo === 'string' ? titulo.trim() : '';
+        const mensajeLimpio = typeof mensaje === 'string' ? mensaje.trim() : '';
+
+        if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+            return res.status(400).json({ success: false, message: 'Usuario inválido' });
+        }
+        if (!tituloLimpio || !mensajeLimpio) {
+            return res.status(400).json({ success: false, message: 'El título y el mensaje son obligatorios' });
+        }
+        if (tituloLimpio.length > 100 || mensajeLimpio.length > 1000) {
+            return res.status(400).json({ success: false, message: 'El título o el mensaje exceden el límite permitido' });
+        }
+
+        const destinatario = await User.findById(userId).select('_id nombre email');
+        if (!destinatario) {
+            return res.status(404).json({ success: false, message: 'Usuario no encontrado' });
+        }
+
+        const tokens = await PushToken.find({ userId: destinatario._id, active: true });
+        if (tokens.length === 0) {
+            return res.json({
+                success: false,
+                enviados: 0,
+                total: 0,
+                message: `${destinatario.nombre || 'El usuario'} no tiene dispositivos con notificaciones activadas`
+            });
+        }
+
+        const { sendPushNotification } = require('../services/pushNotification');
+        let enviados = 0;
+
+        for (const tokenDoc of tokens) {
+            const pagina = tokenDoc.pagina ? String(tokenDoc.pagina).trim() : '';
+            const clickAction = pagina
+                ? (pagina.startsWith('/') ? pagina : `/${pagina}`)
+                : '/pedidos.html';
+
+            const result = await sendPushNotification(
+                tokenDoc.token,
+                tituloLimpio,
+                mensajeLimpio,
+                {
+                    emoji: '📢',
+                    estado: 'notificacion_admin',
+                    notificacionId: tokenDoc._id ? String(tokenDoc._id) : '',
+                    click_action: clickAction
+                }
+            );
+
+            if (result.success) enviados++;
+            tokenDoc.lastUsed = new Date();
+            await tokenDoc.save();
+        }
+
+        return res.json({
+            success: enviados > 0,
+            enviados,
+            total: tokens.length,
+            message: enviados > 0
+                ? `Notificación enviada a ${enviados} de ${tokens.length} dispositivo${tokens.length === 1 ? '' : 's'} de ${destinatario.nombre || 'el usuario'}`
+                : 'No se pudo entregar la notificación a ningún dispositivo'
+        });
+    } catch (error) {
+        console.error('❌ Error enviando notificación a usuario:', error);
+        return res.status(error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError' ? 401 : 500).json({
+            success: false,
+            message: error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError'
+                ? 'Token inválido'
+                : 'Error al enviar la notificación'
+        });
+    }
+});
 
 module.exports = router;

@@ -60,7 +60,7 @@ function buildGoogleWalletSaveUrl({ cliente, config, restauranteNombre, logoUrl,
   const logoRaw = String(logoUrl || '').trim();
   const safeLogoUrl = (/^https:\/\//i.test(logoRaw) && !/\.svg(\?|$)/i.test(logoRaw))
     ? logoRaw
-    : 'https://restaurante-8cji.onrender.com/icon-192.png';
+    : 'https://restaurante-1-1bo2.onrender.com/icon-192.png';
 
   const loyaltyClass = {
     id: classId,
@@ -123,6 +123,7 @@ function buildGoogleWalletSaveUrl({ cliente, config, restauranteNombre, logoUrl,
       loyaltyObjects: [loyaltyObject]
     },
     origins: [
+      'https://restaurante-1-1bo2.onrender.com',
       'https://restaurante-8cji.onrender.com',
       'http://localhost:3000',
       'http://127.0.0.1:3000'
