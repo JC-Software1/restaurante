@@ -1,4 +1,4 @@
-const API_URL = 'https://restaurante-8cji.onrender.com/api/auth';
+const API_URL = window.API_CONFIG.getAuthUrl();
 
 async function verificarSesion() {
     const token = localStorage.getItem('token');

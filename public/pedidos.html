@@ -2711,6 +2711,7 @@
         }
     </style>
     <link rel="stylesheet" href="/theme.css">
+    <script src="/api-config.js"></script>
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
 
@@ -2979,7 +2980,7 @@
     </div>
 
     <script>
-        const API_URL = 'https://restaurante-8cji.onrender.com/api';
+        const API_URL = window.API_CONFIG.getApiUrl();
         let currentUser = null;
         let availableProducts = [];
         let selectedItems = [];

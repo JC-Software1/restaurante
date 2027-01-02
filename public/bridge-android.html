@@ -208,6 +208,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="/api-config.js"></script>
 </head>
 <body>
     <div class="header">
@@ -350,7 +351,7 @@
         //  CAJOMA PRINT BRIDGE - ANDROID PWA
         // ============================================================
 
-        const API_BASE = 'https://restaurante-8cji.onrender.com/api';
+        const API_BASE = window.API_CONFIG.getApiUrl();
         const POLL_INTERVAL = 5000;
 
         // State

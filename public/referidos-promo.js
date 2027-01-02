@@ -344,7 +344,7 @@
     if (!code) {
       const apiBase = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
         ? 'http://localhost:4000/api/auth'
-        : 'https://restaurante-8cji.onrender.com/api/auth';
+        : window.API_CONFIG.getAuthUrl();
       try {
         const resp = await fetch(`${apiBase}/me`, {
           headers: { 'Authorization': `Bearer ${token}` }

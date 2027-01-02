@@ -12,6 +12,7 @@
     <meta property="og:image" content="/logo.svg">
     <meta property="og:type" content="website">
 
+    <script src="/api-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/app-config.js"></script>
     <script src="/performance-mode.js" defer></script>
@@ -235,7 +236,7 @@
     </div>
 
     <script>
-        const API_URL = 'https://restaurante-8cji.onrender.com/api';
+        const API_URL = window.API_CONFIG.getApiUrl();
         let currentUser = null;
         let codigoActual = '';
 

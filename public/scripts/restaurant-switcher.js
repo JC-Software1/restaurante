@@ -7,7 +7,7 @@
 */
 
 (function () {
-    const API_BASE = 'https://restaurante-8cji.onrender.com/api/auth';
+    const API_BASE = window.API_CONFIG.getAuthUrl();
     let isFetching = false;
 
     // switchRestaurant stays available globally for any UI that needs it

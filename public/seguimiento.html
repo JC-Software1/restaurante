@@ -10,6 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/manifest.json">
+<script src="/api-config.js"></script>
 <script src="/pwa-init.js" defer></script>
 
     <style>
@@ -1212,7 +1213,7 @@
 
     <script>
         // Usar la URL de producción directamente
-        const API_URL = 'https://restaurante-8cji.onrender.com/api';
+        const API_URL = window.API_CONFIG.getApiUrl();
         // const API_URL = '/api';
         let orderData = null;
         let previousStatus = null;

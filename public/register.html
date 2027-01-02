@@ -14,6 +14,7 @@
     <meta property="og:type" content="website">
 
     <link rel="stylesheet" href="/theme.css">
+    <script src="/api-config.js"></script>
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -560,7 +561,7 @@
     </div>
 
     <script>
-        const API_URL = 'https://restaurante-8cji.onrender.com/api/auth';
+        const API_URL = window.API_CONFIG.getAuthUrl();
         const PRECIO_MENSUAL_DEFAULT = (window.CAJOMA_CONFIG && Number(window.CAJOMA_CONFIG.PRECIO_MENSUAL)) || 40000;
         const DESCUENTO_REFERIDO = (window.CAJOMA_CONFIG && Number(window.CAJOMA_CONFIG.DESCUENTO_REFERIDO_PORCENTAJE)) || 25;
 

@@ -12,7 +12,108 @@ const PORT = 3001;
 const baseDir = process.pkg ? path.dirname(process.execPath) : __dirname;
 const CONFIG_PATH = path.join(baseDir, 'config.json');
 const PRINTED_PATH = path.join(baseDir, 'printed.json');
-const API_BASE = 'https://restaurante-8cji.onrender.com/api';
+const API_PRIMARY = 'https://restaurante-1-1bo2.onrender.com/api';
+const API_BACKUP = 'https://restaurante-8cji.onrender.com/api';
+
+function esApiValida(url) {
+    return url === API_PRIMARY || url === API_BACKUP;
+}
+
+function otraApi(url) {
+    return url === API_PRIMARY ? API_BACKUP : API_PRIMARY;
+}
+
+function mesActualBogota() {
+    try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Bogota', year: 'numeric', month: '2-digit'
+        }).formatToParts(new Date());
+        let y = '', m = '';
+        parts.forEach(p => { if (p.type === 'year') y = p.value; if (p.type === 'month') m = p.value; });
+        if (y && m) return `${y}-${m}`;
+    } catch (e) {}
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function guardarConfigSeguro() {
+    try { fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2)); } catch (e) {}
+}
+
+function normalizarMesApi() {
+    const mes = mesActualBogota();
+    if (config.apiMonth !== mes) {
+        config.apiOrigin = API_PRIMARY;
+        config.apiMonth = mes;
+        guardarConfigSeguro();
+        console.log(`[API] Nuevo mes (${mes}): usando servidor Principal.`);
+    }
+    if (!esApiValida(config.apiOrigin)) {
+        config.apiOrigin = API_PRIMARY;
+    }
+}
+
+let forcedApiOrigin = null;
+let lastGlobalSyncAt = 0;
+
+function getApiBase() {
+    normalizarMesApi();
+    return forcedApiOrigin || config.apiOrigin;
+}
+
+async function fetchConTimeout(url, opts, timeoutMs) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs || 60000);
+    try {
+        return await fetch(url, Object.assign({}, opts || {}, { signal: ctrl.signal }));
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function esRespuestaServidorCaido(res) {
+    if (res.status === 502 || res.status === 503 || res.status === 504) return true;
+    const ct = String(res.headers.get('content-type') || '');
+    return res.status >= 500 && ct.includes('text/html');
+}
+
+async function sincronizarModoGlobalApi() {
+    if (Date.now() - lastGlobalSyncAt < 45000) return;
+    lastGlobalSyncAt = Date.now();
+    const candidatos = [config.apiOrigin, otraApi(config.apiOrigin || API_PRIMARY)];
+    for (const origen of candidatos) {
+        if (!esApiValida(origen)) continue;
+        try {
+            const r = await fetchConTimeout(`${origen}/system/api-routing`, { cache: 'no-store' }, 8000);
+            if (r.status === 404 || r.status === 405) return;
+            if (!r.ok) continue;
+            const body = await r.json();
+            if (body && body.success && body.data) {
+                const fo = body.data.forcedOrigin;
+                const valido = fo && esApiValida(`${String(fo).replace(/\/+$/, '')}/api`) ? `${String(fo).replace(/\/+$/, '')}/api` : null;
+                forcedApiOrigin = valido;
+            }
+            return;
+        } catch (e) {}
+    }
+}
+
+async function fetchApiGetConRespaldo(pathAndQuery, opts) {
+    normalizarMesApi();
+    const baseInicial = getApiBase();
+    try {
+        const res = await fetchConTimeout(`${baseInicial}${pathAndQuery}`, opts, 60000);
+        if (!esRespuestaServidorCaido(res) || forcedApiOrigin) return res;
+    } catch (e) {
+        if (forcedApiOrigin) throw e;
+    }
+
+    const baseRespaldo = otraApi(baseInicial);
+    config.apiOrigin = baseRespaldo;
+    guardarConfigSeguro();
+    console.log(`⚠️ [API] ${baseInicial} no respondió / sin horas. Cambiando Print Bridge a ${baseRespaldo}`);
+    return fetchConTimeout(`${baseRespaldo}${pathAndQuery}`, opts, 60000);
+}
 
 let config = {
     userId: '',
@@ -104,12 +205,15 @@ function initPrinter(pConfig) {
 }
 
 async function startPolling() {
+    normalizarMesApi();
+    sincronizarModoGlobalApi();
+    setInterval(sincronizarModoGlobalApi, 60000);
     setInterval(async () => {
         if (!config.active || !config.userId || !config.token) return;
         try {
             const states = ['pendiente', 'preparando'];
             for (const estado of states) {
-                const response = await fetch(`${API_BASE}/orders?userId=${config.userId}&estado=${estado}`, {
+                const response = await fetchApiGetConRespaldo(`/orders?userId=${encodeURIComponent(config.userId)}&estado=${estado}`, {
                     headers: { 'Authorization': `Bearer ${config.token}` }
                 });
                 const data = await response.json();
@@ -243,6 +347,7 @@ app.get('/', (req, res) => {
                 <div class="status ${config.active ? 'active' : 'inactive'}">
                     ${config.active ? '🟢 VIGILANDO PEDIDOS' : '🔴 SIN VINCULAR'}
                 </div>
+                <p style="font-size:11px;color:#94a3b8;text-align:center;word-break:break-all;">Servidor API: ${getApiBase()}</p>
                 <div id="printers">
                     <p style="font-size:11px; color:#94a3b8; margin:0 0 5px 0">🖨️ Impresoras detectadas:</p>
                     <div id="list" style="font-size:10px; color:#38bdf8">Cargando...</div>
@@ -286,7 +391,8 @@ app.post('/save-config', (req, res) => {
         config.userId = decoded.userId; config.token = decoded.token; config.printer = decoded.printer;
         config.imprimirClon = decoded.imprimirClon || false;
         config.active = true;
-        fs.writeFileSync(CONFIG_PATH, JSON.stringify(config));
+        normalizarMesApi();
+        guardarConfigSeguro();
         res.json({ success: true, message: "Vinculación exitosa." });
     } catch (e) { res.status(400).json({ success: false, message: "Código inválido." }); }
 });

@@ -453,6 +453,7 @@
         }
     </style>
     <link rel="stylesheet" href="/theme.css">
+    <script src="/api-config.js"></script>
     <script src="/theme.js" defer></script>
     <script src="/icons.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -497,6 +498,45 @@
             <div class="stat-card">
                 <h3>Bloqueados</h3>
                 <div class="number" id="usuariosBloqueados" style="color: var(--danger);">0</div>
+            </div>
+        </div>
+
+        <div class="card" id="cardServidoresApi" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <div>
+                    <h2>Servidores API (Render)</h2>
+                    <p class="section-note">Principal (1bo2) al inicio de cada mes. Si se agota de horas o falla, cambia sola al Respaldo (8cji) sin tocar Netlify. Cada día 1 vuelve automáticamente a la Principal.</p>
+                </div>
+                <div class="card-header-actions">
+                    <button type="button" class="btn-edit-fecha" onclick="probarServidoresAhora(this)">Probar servidores</button>
+                    <button type="button" class="btn-edit-fecha" onclick="usarPrincipalLocal()">Usar Principal aquí</button>
+                    <button type="button" class="btn-edit-fecha" onclick="cargarEstadoRutasApi(true)">Actualizar</button>
+                </div>
+            </div>
+            <div style="padding: 18px 20px;">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px;">
+                    <div style="border:1px solid var(--gray-200, #EAE3D5);border-radius:12px;padding:14px;">
+                        <div style="font-size:12px;color:var(--gray-500, #666);font-weight:600;">Servidor activo en este dispositivo</div>
+                        <div id="apiLocalActivo" style="font-size:16px;font-weight:800;margin-top:6px;">Cargando...</div>
+                        <div id="apiLocalDetalle" style="font-size:12px;color:var(--gray-500, #666);margin-top:6px;word-break:break-word;"></div>
+                    </div>
+                    <div style="border:1px solid var(--gray-200, #EAE3D5);border-radius:12px;padding:14px;">
+                        <div style="font-size:12px;color:var(--gray-500, #666);font-weight:600;">Modo global guardado en BD</div>
+                        <div id="apiModoGlobal" style="font-size:16px;font-weight:800;margin-top:6px;">Cargando...</div>
+                        <div id="apiModoGlobalDetalle" style="font-size:12px;color:var(--gray-500, #666);margin-top:6px;"></div>
+                    </div>
+                </div>
+                <div id="apiPruebasResultado" style="font-size:12px;margin-bottom:12px;color:var(--gray-600, #444);"></div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <label for="apiRoutingModeSelect" style="font-size:13px;font-weight:700;">Configuración global (todos los dispositivos):</label>
+                    <select id="apiRoutingModeSelect" style="flex:1;min-width:260px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;">
+                        <option value="AUTO">Automático: Principal (1bo2) → Respaldo (8cji) si falla · vuelve el día 1</option>
+                        <option value="PRIMARY">Forzar SIEMPRE Principal (restaurante-1-1bo2)</option>
+                        <option value="SECONDARY">Forzar SIEMPRE Respaldo (restaurante-8cji)</option>
+                    </select>
+                    <button type="button" id="btnGuardarRutaGlobal" style="background:linear-gradient(135deg,#1F1C17 0%,#332E26 100%);color:#F5EFE1;border:none;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px;" onclick="guardarModoGlobalRutas(this)">Guardar global</button>
+                </div>
+                <p style="font-size:12px;color:var(--gray-500, #666);margin:10px 0 0;">El cambio global queda en MongoDB y se propaga solo a todos los equipos abiertos en menos de 1 minuto. En modo "Forzar" no hay salto automático; selecciona "Automático" para reactivarlo.</p>
             </div>
         </div>
 
@@ -585,7 +625,7 @@
 
     <script src="/app-config.js"></script>
     <script>
-        const API_URL = 'https://restaurante-8cji.onrender.com/api/auth';
+        const API_URL = window.API_CONFIG.getAuthUrl();
         const PRECIO_MENSUAL_DEFAULT = (window.CAJOMA_CONFIG && Number(window.CAJOMA_CONFIG.PRECIO_MENSUAL)) || 40000;
         let todosLosUsuarios = [];
         let todasLasSolicitudes = [];
@@ -604,6 +644,124 @@
             localStorage.setItem('cajoma_precio_mensual', String(valor));
             renderizarSolicitudes();
             Swal.fire({ icon: 'success', title: 'Guardado', text: `Valor mensual: ${formatearCOP(valor)}`, timer: 1800, showConfirmButton: false });
+        }
+
+        function renderEstadoLocalRutas() {
+            if (!window.API_CONFIG) return;
+            const st = window.API_CONFIG.getStatus();
+            const elActivo = document.getElementById('apiLocalActivo');
+            const elDetalle = document.getElementById('apiLocalDetalle');
+            if (elActivo) {
+                elActivo.textContent = st.label;
+                elActivo.style.color = st.forcedOrigin ? '#B7791F' : (st.usingBackup ? '#B7791F' : '#2E7D5B');
+            }
+            if (elDetalle) {
+                elDetalle.textContent = st.effectiveOrigin + (st.lastFailReason ? ' · ' + st.lastFailReason : '');
+            }
+        }
+
+        function renderGlobalRutaDesdeStatus(st, syncSelect) {
+            if (!st) return;
+            const elModo = document.getElementById('apiModoGlobal');
+            const elDet = document.getElementById('apiModoGlobalDetalle');
+            const select = document.getElementById('apiRoutingModeSelect');
+            const pOrigin = window.API_CONFIG ? window.API_CONFIG.PRIMARY_ORIGIN : '';
+            if (elModo) {
+                if (st.mode === 'forzado') {
+                    elModo.textContent = st.forcedOrigin === pOrigin ? 'Forzado: Principal (1bo2)' : 'Forzado: Respaldo (8cji)';
+                    elModo.style.color = '#B7791F';
+                } else {
+                    elModo.textContent = 'Automático (1bo2 → 8cji · día 1)';
+                    elModo.style.color = '#2E7D5B';
+                }
+            }
+            if (elDet) {
+                elDet.textContent = st.forcedUpdatedAt
+                    ? 'Actualizado: ' + new Date(st.forcedUpdatedAt).toLocaleString('es-CO')
+                    : 'Sin configuración manual guardada (usa automático por defecto)';
+            }
+            if (select && syncSelect) {
+                select.value = st.forcedOrigin ? (st.forcedOrigin === pOrigin ? 'PRIMARY' : 'SECONDARY') : 'AUTO';
+            }
+        }
+
+        async function cargarEstadoRutasApi(syncSelect) {
+            renderEstadoLocalRutas();
+            if (!window.API_CONFIG) return;
+            try {
+                const st = await window.API_CONFIG.refreshGlobal(true);
+                renderGlobalRutaDesdeStatus(st || window.API_CONFIG.getStatus(), !!syncSelect);
+            } catch (e) {
+                renderGlobalRutaDesdeStatus(window.API_CONFIG.getStatus(), !!syncSelect);
+            }
+        }
+
+        async function guardarModoGlobalRutas(btn) {
+            const select = document.getElementById('apiRoutingModeSelect');
+            const raw = select ? select.value : 'AUTO';
+            const forcedOrigin = raw === 'AUTO' ? null : (raw === 'PRIMARY' ? window.API_CONFIG.PRIMARY_ORIGIN : window.API_CONFIG.SECONDARY_ORIGIN);
+
+            if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(window.API_CONFIG.getApiUrl() + '/system/api-routing', {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ forcedOrigin: forcedOrigin })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'No se pudo guardar la configuración');
+                }
+                window.API_CONFIG.applyGlobalOverride(data.data.forcedOrigin, data.data.updatedAt);
+                renderEstadoLocalRutas();
+                renderGlobalRutaDesdeStatus(window.API_CONFIG.getStatus(), true);
+                Swal.fire({ icon: 'success', title: 'Configuración guardada', text: data.message, timer: 3000, showConfirmButton: false });
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Error', text: error.message || 'No se pudo guardar' });
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Guardar global'; }
+            }
+        }
+
+        function usarPrincipalLocal() {
+            if (!window.API_CONFIG) return;
+            window.API_CONFIG.usePrimaryNow();
+            renderEstadoLocalRutas();
+            renderGlobalRutaDesdeStatus(window.API_CONFIG.getStatus(), false);
+            Swal.fire({ icon: 'success', title: 'Este equipo usa la Principal', text: 'Si la Principal no responde por horas/caida, volverá a saltar sola al Respaldo.', timer: 2600, showConfirmButton: false });
+        }
+
+        async function probarServidoresAhora(btn) {
+            if (!window.API_CONFIG) return;
+            const out = document.getElementById('apiPruebasResultado');
+            if (btn) { btn.disabled = true; btn.textContent = 'Probando...'; }
+            if (out) out.textContent = 'Probando conexión con ambos servidores (si alguno está dormido puede tardar hasta ~45 s al despertar)...';
+            try {
+                const res = await Promise.all([
+                    window.API_CONFIG.testOrigin(window.API_CONFIG.PRIMARY_ORIGIN),
+                    window.API_CONFIG.testOrigin(window.API_CONFIG.SECONDARY_ORIGIN)
+                ]);
+                if (out) {
+                    out.innerHTML = res.map(function (r) {
+                        const color = r.healthy ? '#2E7D5B' : '#C0392B';
+                        const estado = r.healthy ? 'Disponible (' + (r.ms / 1000).toFixed(1) + ' s)' : 'No responde / suspendido';
+                        return '<div style="margin-bottom:4px;"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + color + ';margin-right:6px;"></span><strong>' + r.label + ':</strong> ' + estado + '</div>';
+                    }).join('');
+                }
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Probar servidores'; }
+            }
+        }
+
+        if (window.API_CONFIG) {
+            window.API_CONFIG.onChange(function (st) {
+                renderEstadoLocalRutas();
+                renderGlobalRutaDesdeStatus(st, false);
+            });
         }
 
         // Verificar autenticación al cargar
@@ -632,6 +790,7 @@
                 document.getElementById('userName').textContent = data.usuario.nombre;
                 const precioInput = document.getElementById('precioMensualConfig');
                 if (precioInput) precioInput.value = obtenerPrecioMensual();
+                cargarEstadoRutasApi(true);
                 await cargarUsuarios();
                 await cargarSolicitudes();
             } catch (error) {

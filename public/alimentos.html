@@ -2188,6 +2188,7 @@
         .sidebar-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
 
     </style>
+    <script src="/api-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/referidos-promo.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2587,7 +2588,7 @@
     </div>
 
     <script>
-        const API_URL = 'https://restaurante-8cji.onrender.com/api';
+        const API_URL = window.API_CONFIG.getApiUrl();
 
         function toggleFixedLoteActions(open) {
             const display = open ? 'inline-flex' : 'none';

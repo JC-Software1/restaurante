@@ -72,7 +72,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
   etag: true,
   lastModified: true,
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html')) {
+    if (filePath.endsWith('.html') || filePath.endsWith('api-config.js')) {
       res.setHeader('Cache-Control', 'no-cache');
     } else if (filePath.match(/\.(js|css)$/)) {
       res.setHeader('Cache-Control', 'public, max-age=604800');
@@ -86,6 +86,19 @@ app.use(express.static(path.join(__dirname, 'public'), {
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('✅ Conectado a MongoDB Atlas'))
   .catch((err) => console.error('❌ Error de conexión a MongoDB:', err.message));
+
+// ✅ Configuración pública de enrutamiento entre los dos Render (antes del límite demo)
+app.use('/api/system/api-routing', require('./routes/apiRouting'));
+
+app.get('/api/health', (req, res) => {
+  res.json({
+    success: true,
+    ok: true,
+    service: 'jc-api',
+    host: req.get('host') || null,
+    time: new Date().toISOString()
+  });
+});
 
 // ⭐ LÍMITE GLOBAL DE 3 ACCIONES PARA CUENTA DEMO
 app.use('/api', middlewareRutasDemo);
