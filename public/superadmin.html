@@ -590,6 +590,7 @@
                     <p class="section-note">Visualiza y administra cuentas por tipo. En computador se muestran en 2 columnas.</p>
                 </div>
                 <div class="card-header-actions">
+                    <button id="btnNotificarTodos" class="btn-seleccionar" onclick="abrirModalNotificarTodos()">📢 Notificar a todos</button>
                     <button id="btnModoSeleccion" class="btn-seleccionar" onclick="alternarModoSeleccion()">☑ Seleccionar</button>
                     <button id="btnEliminarSeleccion" class="btn-eliminar-seleccion" onclick="eliminarSeleccionados()" disabled>🗑 Eliminar (0)</button>
                 </div>
@@ -1357,7 +1358,7 @@
     <div id="modalNotificar"
         style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 2000; align-items: center; justify-content: center; padding: 1rem;">
         <div style="background: white; border-radius: 12px; padding: 2rem; max-width: 500px; width: 100%;">
-            <h2 style="margin-bottom: 0.5rem; font-size: 1.5rem;">🔔 Notificar usuario</h2>
+            <h2 id="modalNotificarTitulo" style="margin-bottom: 0.5rem; font-size: 1.5rem;">🔔 Notificar usuario</h2>
             <p style="margin-bottom: 1.25rem; color: var(--text-light);">
                 Destinatario: <strong id="modalNotificarNombre"></strong>
             </p>
@@ -1442,10 +1443,22 @@
         });
 
         let usuarioIdNotificar = null;
+        let modoNotificarTodos = false;
 
         function abrirModalNotificar(userId, nombreUsuario) {
             usuarioIdNotificar = userId;
+            modoNotificarTodos = false;
+            document.getElementById('modalNotificarTitulo').textContent = '🔔 Notificar usuario';
             document.getElementById('modalNotificarNombre').textContent = nombreUsuario || 'Usuario';
+            document.getElementById('formNotificar').reset();
+            document.getElementById('modalNotificar').style.display = 'flex';
+        }
+
+        function abrirModalNotificarTodos() {
+            usuarioIdNotificar = null;
+            modoNotificarTodos = true;
+            document.getElementById('modalNotificarTitulo').textContent = '📢 Notificar a todos';
+            document.getElementById('modalNotificarNombre').textContent = 'Todos los usuarios con notificaciones activadas';
             document.getElementById('formNotificar').reset();
             document.getElementById('modalNotificar').style.display = 'flex';
         }
@@ -1454,6 +1467,7 @@
             document.getElementById('modalNotificar').style.display = 'none';
             document.getElementById('formNotificar').reset();
             usuarioIdNotificar = null;
+            modoNotificarTodos = false;
         }
 
         document.getElementById('formNotificar').addEventListener('submit', async (e) => {
@@ -1463,7 +1477,7 @@
             const mensaje = document.getElementById('inputNotifMensaje').value.trim();
             const btnEnviar = document.getElementById('btnEnviarNotificacion');
 
-            if (!usuarioIdNotificar || !titulo || !mensaje) {
+            if ((!modoNotificarTodos && !usuarioIdNotificar) || !titulo || !mensaje) {
                 Swal.fire({ icon: 'warning', text: 'Completa el título y el mensaje', timer: 2500, showConfirmButton: false });
                 return;
             }
@@ -1473,13 +1487,17 @@
 
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`${window.API_CONFIG.getApiUrl()}/push/notificar-usuario`, {
+                const endpoint = modoNotificarTodos ? '/push/notificar-todos' : '/push/notificar-usuario';
+                const payload = modoNotificarTodos
+                    ? { titulo, mensaje }
+                    : { userId: usuarioIdNotificar, titulo, mensaje };
+                const response = await fetch(`${window.API_CONFIG.getApiUrl()}${endpoint}`, {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ userId: usuarioIdNotificar, titulo, mensaje })
+                    body: JSON.stringify(payload)
                 });
 
                 const data = await response.json();

@@ -142,35 +142,84 @@ async function unregisterHandler(req, res) {
 router.delete('/unregister', unregisterHandler);
 router.post('/unregister', unregisterHandler);
 
+async function verificarSuperadmin(req) {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) return { status: 401, message: 'No autorizado' };
+
+    const decoded = jwt.verify(
+        token,
+        process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion'
+    );
+    const superadmin = await User.findById(decoded.id || decoded.userId);
+    if (!superadmin || superadmin.rol !== 'superadmin') {
+        return { status: 403, message: 'Solo el superadministrador puede enviar notificaciones' };
+    }
+    return { superadmin };
+}
+
+function validarContenidoNotificacion(body) {
+    const titulo = typeof body?.titulo === 'string' ? body.titulo.trim() : '';
+    const mensaje = typeof body?.mensaje === 'string' ? body.mensaje.trim() : '';
+    if (!titulo || !mensaje) {
+        return { error: 'El título y el mensaje son obligatorios' };
+    }
+    if (titulo.length > 100 || mensaje.length > 1000) {
+        return { error: 'El título o el mensaje exceden el límite permitido' };
+    }
+    return { titulo, mensaje };
+}
+
+async function enviarNotificacionATokens(tokens, titulo, mensaje) {
+    const { sendPushNotification } = require('../services/pushNotification');
+    let enviados = 0;
+
+    for (const tokenDoc of tokens) {
+        const pagina = tokenDoc.pagina ? String(tokenDoc.pagina).trim() : '';
+        const clickAction = pagina
+            ? (pagina.startsWith('/') ? pagina : `/${pagina}`)
+            : '/pedidos.html';
+
+        const result = await sendPushNotification(
+            tokenDoc.token,
+            titulo,
+            mensaje,
+            {
+                emoji: '📢',
+                estado: 'notificacion_admin',
+                notificacionId: tokenDoc._id ? String(tokenDoc._id) : '',
+                click_action: clickAction
+            }
+        );
+
+        if (result.success) enviados++;
+        tokenDoc.lastUsed = new Date();
+        await tokenDoc.save();
+    }
+
+    return enviados;
+}
+
+function responderErrorNotificacion(res, error, etiqueta) {
+    console.error(`❌ Error ${etiqueta}:`, error);
+    const tokenInvalido = error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError';
+    return res.status(tokenInvalido ? 401 : 500).json({
+        success: false,
+        message: tokenInvalido ? 'Token inválido' : 'Error al enviar la notificación'
+    });
+}
+
 router.post('/notificar-usuario', async (req, res) => {
     try {
-        const token = req.headers.authorization?.split(' ')[1];
-        if (!token) {
-            return res.status(401).json({ success: false, message: 'No autorizado' });
-        }
+        const auth = await verificarSuperadmin(req);
+        if (auth.message) return res.status(auth.status).json({ success: false, message: auth.message });
 
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET || 'secreto-super-seguro-cambiar-en-produccion'
-        );
-        const superadmin = await User.findById(decoded.id || decoded.userId);
-        if (!superadmin || superadmin.rol !== 'superadmin') {
-            return res.status(403).json({ success: false, message: 'Solo el superadministrador puede enviar notificaciones' });
-        }
-
-        const { userId, titulo, mensaje } = req.body || {};
-        const tituloLimpio = typeof titulo === 'string' ? titulo.trim() : '';
-        const mensajeLimpio = typeof mensaje === 'string' ? mensaje.trim() : '';
-
+        const { userId } = req.body || {};
         if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(400).json({ success: false, message: 'Usuario inválido' });
         }
-        if (!tituloLimpio || !mensajeLimpio) {
-            return res.status(400).json({ success: false, message: 'El título y el mensaje son obligatorios' });
-        }
-        if (tituloLimpio.length > 100 || mensajeLimpio.length > 1000) {
-            return res.status(400).json({ success: false, message: 'El título o el mensaje exceden el límite permitido' });
-        }
+
+        const contenido = validarContenidoNotificacion(req.body);
+        if (contenido.error) return res.status(400).json({ success: false, message: contenido.error });
 
         const destinatario = await User.findById(userId).select('_id nombre email');
         if (!destinatario) {
@@ -187,31 +236,7 @@ router.post('/notificar-usuario', async (req, res) => {
             });
         }
 
-        const { sendPushNotification } = require('../services/pushNotification');
-        let enviados = 0;
-
-        for (const tokenDoc of tokens) {
-            const pagina = tokenDoc.pagina ? String(tokenDoc.pagina).trim() : '';
-            const clickAction = pagina
-                ? (pagina.startsWith('/') ? pagina : `/${pagina}`)
-                : '/pedidos.html';
-
-            const result = await sendPushNotification(
-                tokenDoc.token,
-                tituloLimpio,
-                mensajeLimpio,
-                {
-                    emoji: '📢',
-                    estado: 'notificacion_admin',
-                    notificacionId: tokenDoc._id ? String(tokenDoc._id) : '',
-                    click_action: clickAction
-                }
-            );
-
-            if (result.success) enviados++;
-            tokenDoc.lastUsed = new Date();
-            await tokenDoc.save();
-        }
+        const enviados = await enviarNotificacionATokens(tokens, contenido.titulo, contenido.mensaje);
 
         return res.json({
             success: enviados > 0,
@@ -222,13 +247,50 @@ router.post('/notificar-usuario', async (req, res) => {
                 : 'No se pudo entregar la notificación a ningún dispositivo'
         });
     } catch (error) {
-        console.error('❌ Error enviando notificación a usuario:', error);
-        return res.status(error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError' ? 401 : 500).json({
-            success: false,
-            message: error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError'
-                ? 'Token inválido'
-                : 'Error al enviar la notificación'
+        return responderErrorNotificacion(res, error, 'enviando notificación a usuario');
+    }
+});
+
+router.post('/notificar-todos', async (req, res) => {
+    try {
+        const auth = await verificarSuperadmin(req);
+        if (auth.message) return res.status(auth.status).json({ success: false, message: auth.message });
+
+        const contenido = validarContenidoNotificacion(req.body);
+        if (contenido.error) return res.status(400).json({ success: false, message: contenido.error });
+
+        const usuarios = await User.find({ esDemo: { $ne: true } }).select('_id');
+        const userIds = usuarios.map(u => u._id);
+        const tokens = userIds.length
+            ? await PushToken.find({ userId: { $in: userIds }, active: true })
+            : [];
+
+        if (tokens.length === 0) {
+            return res.json({
+                success: false,
+                enviados: 0,
+                total: 0,
+                usuariosAlcanzados: 0,
+                message: 'No hay usuarios con dispositivos y notificaciones activadas'
+            });
+        }
+
+        const enviados = await enviarNotificacionATokens(tokens, contenido.titulo, contenido.mensaje);
+        const usuariosAlcanzados = new Set(
+            tokens.filter(t => t.userId).map(t => String(t.userId))
+        ).size;
+
+        return res.json({
+            success: enviados > 0,
+            enviados,
+            total: tokens.length,
+            usuariosAlcanzados,
+            message: enviados > 0
+                ? `Notificación enviada a ${enviados} de ${tokens.length} dispositivo${tokens.length === 1 ? '' : 's'} (${usuariosAlcanzados} usuario${usuariosAlcanzados === 1 ? '' : 's'})`
+                : 'No se pudo entregar la notificación a ningún dispositivo'
         });
+    } catch (error) {
+        return responderErrorNotificacion(res, error, 'enviando notificación a todos');
     }
 });
 
